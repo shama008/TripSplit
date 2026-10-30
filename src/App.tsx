@@ -7,15 +7,31 @@ import { PackingTab } from './components/PackingTab';
 import { ExpensesTab } from './components/ExpensesTab';
 import { SettlementsTab } from './components/SettlementsTab';
 import { IdeasTab } from './components/IdeasTab';
+import { AddExpenseModal } from './components/modals/AddExpenseModal';
+import { AddPackingItemModal } from './components/modals/AddPackingItemModal';
+import { AddItineraryModal } from './components/modals/AddItineraryModal';
+import { ExportReportModal } from './components/modals/ExportReportModal';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
 
+  // Modals state
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [isAddPackingOpen, setIsAddPackingOpen] = useState(false);
+  const [isAddItineraryOpen, setIsAddItineraryOpen] = useState(false);
+  const [isExportReportOpen, setIsExportReportOpen] = useState(false);
+
   const {
     trip,
     resetToDemo,
+    addExpense,
+    deleteExpense,
+    addPackingItem,
     togglePackingItem,
+    deletePackingItem,
+    addItineraryItem,
     toggleItineraryStatus,
+    deleteItineraryItem,
     settleDebt,
     balances,
     simplifiedDebts,
@@ -31,6 +47,7 @@ export default function App() {
         onResetDemo={resetToDemo}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        onOpenExportModal={() => setIsExportReportOpen(true)}
       />
 
       {/* Main Container */}
@@ -50,6 +67,8 @@ export default function App() {
           <ItineraryTab
             trip={trip}
             onToggleStatus={toggleItineraryStatus}
+            onOpenAddModal={() => setIsAddItineraryOpen(true)}
+            onDeleteItem={deleteItineraryItem}
           />
         )}
 
@@ -57,6 +76,8 @@ export default function App() {
           <PackingTab
             trip={trip}
             onToggleItem={togglePackingItem}
+            onOpenAddModal={() => setIsAddPackingOpen(true)}
+            onDeleteItem={deletePackingItem}
           />
         )}
 
@@ -64,6 +85,8 @@ export default function App() {
           <ExpensesTab
             trip={trip}
             totalSpending={totalSpending}
+            onOpenAddModal={() => setIsAddExpenseOpen(true)}
+            onDeleteExpense={deleteExpense}
           />
         )}
 
@@ -83,7 +106,7 @@ export default function App() {
                 resetToDemo();
                 setActiveTab('overview');
               } else {
-                alert('Шаблон завантажено! На наступному етапі ви зможете додавати власні кастомні подорожі.');
+                alert('Шаблон завантажено! Тепер ви можете вільно редагувати та додавати будь-які чеки, маршрути та речі.');
               }
             }}
           />
@@ -105,6 +128,37 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Interactive Modals */}
+      <AddExpenseModal
+        isOpen={isAddExpenseOpen}
+        onClose={() => setIsAddExpenseOpen(false)}
+        trip={trip}
+        onAddExpense={addExpense}
+      />
+
+      <AddPackingItemModal
+        isOpen={isAddPackingOpen}
+        onClose={() => setIsAddPackingOpen(false)}
+        trip={trip}
+        onAddItem={addPackingItem}
+      />
+
+      <AddItineraryModal
+        isOpen={isAddItineraryOpen}
+        onClose={() => setIsAddItineraryOpen(false)}
+        trip={trip}
+        onAddItem={addItineraryItem}
+      />
+
+      <ExportReportModal
+        isOpen={isExportReportOpen}
+        onClose={() => setIsExportReportOpen(false)}
+        trip={trip}
+        balances={balances}
+        simplifiedDebts={simplifiedDebts}
+        totalSpending={totalSpending}
+      />
     </div>
   );
 }

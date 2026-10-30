@@ -1,4 +1,4 @@
-import { Compass, RotateCcw, MapPin, Calendar, Sparkles } from 'lucide-react';
+import { Compass, RotateCcw, MapPin, Calendar, Sparkles, FileText } from 'lucide-react';
 import { Trip } from '../domain/types';
 
 interface NavbarProps {
@@ -6,9 +6,16 @@ interface NavbarProps {
   onResetDemo: () => void;
   activeTab: string;
   onTabChange: (tabId: string) => void;
+  onOpenExportModal: () => void;
 }
 
-export function Navbar({ trip, onResetDemo, activeTab, onTabChange }: NavbarProps) {
+export function Navbar({
+  trip,
+  onResetDemo,
+  activeTab,
+  onTabChange,
+  onOpenExportModal,
+}: NavbarProps) {
   const tabs = [
     { id: 'overview', label: 'Головна', icon: '🌟' },
     { id: 'itinerary', label: 'Маршрут', icon: '📅' },
@@ -51,6 +58,15 @@ export function Navbar({ trip, onResetDemo, activeTab, onTabChange }: NavbarProp
 
           {/* Quick Actions */}
           <div className="flex items-center gap-2">
+            <button
+              onClick={onOpenExportModal}
+              title="Переглянути та експортувати офіційний звіт подорожі"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Звіт подорожі</span>
+            </button>
+
             <button
               onClick={onResetDemo}
               title="Перезавантажити демо-подорож Карпати"

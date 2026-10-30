@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { Trip } from '../domain/types';
-import { CheckCircle2, Circle, Users, CheckSquare } from 'lucide-react';
+import { CheckCircle2, Circle, Users, CheckSquare, Plus, Trash2 } from 'lucide-react';
 
 interface PackingTabProps {
   trip: Trip;
   onToggleItem: (itemId: string) => void;
+  onOpenAddModal: () => void;
+  onDeleteItem: (itemId: string) => void;
 }
 
-export function PackingTab({ trip, onToggleItem }: PackingTabProps) {
+export function PackingTab({
+  trip,
+  onToggleItem,
+  onOpenAddModal,
+  onDeleteItem,
+}: PackingTabProps) {
   const [filter, setFilter] = useState<'all' | 'group' | 'personal'>('all');
 
   const items = trip.packingList.filter((item) => {
@@ -39,11 +46,20 @@ export function PackingTab({ trip, onToggleItem }: PackingTabProps) {
             </p>
           </div>
 
-          <div className="text-right">
-            <span className="text-xs font-bold text-slate-500">Готовність компанії:</span>
-            <div className="text-2xl font-black text-slate-900">
-              {packedCount} / {totalCount} <span className="text-sm font-semibold text-indigo-600">({progressPct}%)</span>
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <span className="text-xs font-bold text-slate-500">Готовність:</span>
+              <div className="text-2xl font-black text-slate-900">
+                {packedCount} / {totalCount} <span className="text-sm font-semibold text-indigo-600">({progressPct}%)</span>
+              </div>
             </div>
+            <button
+              onClick={onOpenAddModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Додати річ</span>
+            </button>
           </div>
         </div>
 
@@ -92,68 +108,94 @@ export function PackingTab({ trip, onToggleItem }: PackingTabProps) {
 
       {/* Items List */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs divide-y divide-slate-100 overflow-hidden">
-        {items.map((item) => {
-          const participant = getParticipant(item.assignedToParticipantId);
-          return (
-            <div
-              key={item.id}
-              onClick={() => onToggleItem(item.id)}
-              className={`p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer transition hover:bg-slate-50 ${
-                item.isPacked ? 'bg-slate-50/50' : ''
-              }`}
+        {items.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <CheckSquare className="w-12 h-12 mx-auto mb-2 opacity-40" />
+            <p className="text-sm font-semibold">Список порожній</p>
+            <button
+              onClick={onOpenAddModal}
+              className="mt-3 text-xs font-bold text-indigo-600 hover:underline"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  className="shrink-0 text-slate-300 hover:text-indigo-600 transition"
-                  title={item.isPacked ? 'Позначити як не зібрано' : 'Позначити як зібрано'}
-                >
-                  {item.isPacked ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                  ) : (
-                    <Circle className="w-5 h-5 text-slate-300" />
-                  )}
-                </button>
-
-                <div className="min-w-0">
-                  <span
-                    className={`font-semibold text-sm sm:text-base block truncate ${
-                      item.isPacked ? 'line-through text-slate-400' : 'text-slate-900'
-                    }`}
+              + Додати першу річ
+            </button>
+          </div>
+        ) : (
+          items.map((item) => {
+            const participant = getParticipant(item.assignedToParticipantId);
+            return (
+              <div
+                key={item.id}
+                onClick={() => onToggleItem(item.id)}
+                className={`p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer transition hover:bg-slate-50 ${
+                  item.isPacked ? 'bg-slate-50/50' : ''
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    className="shrink-0 text-slate-300 hover:text-indigo-600 transition"
+                    title={item.isPacked ? 'Позначити як не зібрано' : 'Позначити як зібрано'}
                   >
-                    {item.title}
-                  </span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[11px] font-medium text-slate-400 capitalize">
-                      {item.category}
-                    </span>
-                    {item.isGroupItem && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                        <Users className="w-2.5 h-2.5" /> Спільне
-                      </span>
+                    {item.isPacked ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-slate-300" />
                     )}
+                  </button>
+
+                  <div className="min-w-0">
+                    <span
+                      className={`font-semibold text-sm sm:text-base block truncate ${
+                        item.isPacked ? 'line-through text-slate-400' : 'text-slate-900'
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[11px] font-medium text-slate-400 capitalize">
+                        {item.category}
+                      </span>
+                      {item.isGroupItem && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                          <Users className="w-2.5 h-2.5" /> Спільне
+                        </span>
+                      )}
+                    </div>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  {/* Responsible Participant Badge */}
+                  {participant ? (
+                    <div className="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200/80">
+                      <div
+                        className="w-4 h-4 rounded-full text-[10px] text-white flex items-center justify-center font-bold"
+                        style={{ backgroundColor: participant.avatarColor }}
+                      >
+                        {participant.name[0]}
+                      </div>
+                      <span className="text-xs font-semibold text-slate-700">
+                        Бере: <strong>{participant.name}</strong>
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-xs font-medium text-slate-400">Особисте</span>
+                  )}
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteItem(item.id);
+                    }}
+                    className="text-slate-300 hover:text-rose-500 p-1 transition"
+                    title="Видалити"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
-
-              {/* Responsible Participant Badge */}
-              {participant ? (
-                <div className="flex items-center gap-1.5 shrink-0 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200/80">
-                  <div
-                    className="w-4 h-4 rounded-full text-[10px] text-white flex items-center justify-center font-bold"
-                    style={{ backgroundColor: participant.avatarColor }}
-                  >
-                    {participant.name[0]}
-                  </div>
-                  <span className="text-xs font-semibold text-slate-700">
-                    Бере: <strong>{participant.name}</strong>
-                  </span>
-                </div>
-              ) : (
-                <span className="text-xs font-medium text-slate-400 shrink-0">Особисте</span>
-              )}
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
     </div>
   );

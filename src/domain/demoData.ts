@@ -220,3 +220,4 @@ export const DEMO_TRIP: Trip = {
   createdAt: '2026-05-10T12:00:00Z',
   updatedAt: '2026-05-15T18:00:00Z',
 };
+

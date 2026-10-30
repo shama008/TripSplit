@@ -1,13 +1,20 @@
 import { Trip } from '../domain/types';
-import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp } from 'lucide-react';
+import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface ExpensesTabProps {
   trip: Trip;
   totalSpending: number;
+  onOpenAddModal: () => void;
+  onDeleteExpense: (expenseId: string) => void;
 }
 
-export function ExpensesTab({ trip, totalSpending }: ExpensesTabProps) {
+export function ExpensesTab({
+  trip,
+  totalSpending,
+  onOpenAddModal,
+  onDeleteExpense,
+}: ExpensesTabProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const getParticipant = (id: string) => {
@@ -18,6 +25,25 @@ export function ExpensesTab({ trip, totalSpending }: ExpensesTabProps) {
 
   return (
     <div className="space-y-6">
+      {/* Header with Add Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            Спільні витрати та чеки
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Фіксуйте чеки у будь-якій валюті з автоматичним сплітом між друзями
+          </p>
+        </div>
+        <button
+          onClick={onOpenAddModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Додати новий чек</span>
+        </button>
+      </div>
+
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
@@ -39,9 +65,9 @@ export function ExpensesTab({ trip, totalSpending }: ExpensesTabProps) {
         <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Мультивалютність</span>
           <div className="text-2xl font-black text-emerald-600 mt-1">
-            UAH & EUR
+            UAH & EUR / USD / PLN
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">Курс 1 EUR = 44.5 ₴</p>
+          <p className="text-xs text-slate-500 mt-0.5">Автоматичний перерахунок у базу</p>
         </div>
       </div>
 
@@ -50,124 +76,150 @@ export function ExpensesTab({ trip, totalSpending }: ExpensesTabProps) {
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
             <Receipt className="w-5 h-5 text-indigo-600" />
-            Чеки та спільні витрати
+            Чеки подорожі
           </h3>
           <span className="text-xs font-semibold text-slate-500">
             {trip.expenses.length} транзакцій
           </span>
         </div>
 
-        <div className="divide-y divide-slate-100">
-          {trip.expenses.map((exp) => {
-            const payer = getParticipant(exp.paidById);
-            const isExpanded = expandedId === exp.id;
-            const amountInBase = exp.amount * (exp.exchangeRateToBase || 1);
+        {trip.expenses.length === 0 ? (
+          <div className="py-12 text-center text-slate-400">
+            <Receipt className="w-12 h-12 mx-auto mb-2 opacity-40" />
+            <p className="text-sm font-semibold">Чеків ще немає</p>
+            <button
+              onClick={onOpenAddModal}
+              className="mt-3 text-xs font-bold text-indigo-600 hover:underline"
+            >
+              + Додати перший чек
+            </button>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {trip.expenses.map((exp) => {
+              const payer = getParticipant(exp.paidById);
+              const isExpanded = expandedId === exp.id;
+              const amountInBase = exp.amount * (exp.exchangeRateToBase || 1);
 
-            return (
-              <div key={exp.id} className="transition hover:bg-slate-50/50">
-                <div
-                  onClick={() => setExpandedId(isExpanded ? null : exp.id)}
-                  className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
-                      <Receipt className="w-5 h-5" />
-                    </div>
-
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-slate-900 text-sm sm:text-base truncate">
-                        {exp.title}
-                      </h4>
-                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
-                        <span className="flex items-center gap-1 font-medium">
-                          <Calendar className="w-3 h-3 text-slate-400" />
-                          {exp.date}
-                        </span>
-                        <span>•</span>
-                        <span className="flex items-center gap-1">
-                          <CreditCard className="w-3 h-3 text-slate-400" />
-                          Оплатив: <strong className="text-slate-800">{payer?.name}</strong>
-                        </span>
-                        <span className="hidden sm:inline">•</span>
-                        <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
-                          {exp.splitType === 'equal' ? 'Порівну' : exp.splitType === 'shares' ? 'За частками' : 'Точний'}
-                        </span>
+              return (
+                <div key={exp.id} className="transition hover:bg-slate-50/50">
+                  <div
+                    onClick={() => setExpandedId(isExpanded ? null : exp.id)}
+                    className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
+                        <Receipt className="w-5 h-5" />
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="font-extrabold text-slate-900 text-base sm:text-lg">
-                        {exp.currency === 'UAH' ? (
-                          `${exp.amount.toLocaleString('uk-UA')} ₴`
-                        ) : (
-                          <span>
-                            {exp.amount} {exp.currency}{' '}
-                            <span className="text-xs font-semibold text-slate-500 block sm:inline">
-                              (~{Math.round(amountInBase).toLocaleString('uk-UA')} ₴)
-                            </span>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-slate-900 text-sm sm:text-base truncate">
+                          {exp.title}
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                          <span className="flex items-center gap-1 font-medium">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            {exp.date}
                           </span>
-                        )}
+                          <span>•</span>
+                          <span className="flex items-center gap-1">
+                            <CreditCard className="w-3 h-3 text-slate-400" />
+                            Оплатив: <strong className="text-slate-800">{payer?.name}</strong>
+                          </span>
+                          <span className="hidden sm:inline">•</span>
+                          <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">
+                            {exp.splitType === 'equal' ? 'Порівну' : exp.splitType === 'shares' ? 'За частками' : exp.splitType === 'percentage' ? 'Відсотки' : 'Точний'}
+                          </span>
+                        </div>
                       </div>
-                      <span className="text-[11px] text-slate-400 block sm:inline">
-                        на {exp.splits.length} учасників
-                      </span>
                     </div>
 
-                    <button className="text-slate-400 hover:text-slate-600 p-1">
-                      {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Expandable Split Allocations Breakdown */}
-                {isExpanded && (
-                  <div className="bg-slate-50/80 px-5 py-4 border-t border-slate-100">
-                    <h5 className="text-xs font-bold text-slate-600 mb-2.5">
-                      Деталізація часток за цим чеком:
-                    </h5>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {exp.splits.map((split) => {
-                        const person = getParticipant(split.participantId);
-                        const splitBase = split.amount * (exp.exchangeRateToBase || 1);
-                        return (
-                          <div
-                            key={split.participantId}
-                            className="bg-white p-2.5 rounded-lg border border-slate-200/70"
-                          >
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <div
-                                className="w-2.5 h-2.5 rounded-full"
-                                style={{ backgroundColor: person?.avatarColor }}
-                              />
-                              <span className="text-xs font-bold text-slate-800 truncate">
-                                {person?.name}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className="font-extrabold text-slate-900 text-base sm:text-lg">
+                          {exp.currency === 'UAH' ? (
+                            `${exp.amount.toLocaleString('uk-UA')} ₴`
+                          ) : (
+                            <span>
+                              {exp.amount} {exp.currency}{' '}
+                              <span className="text-xs font-semibold text-slate-500 block sm:inline">
+                                (~{Math.round(amountInBase).toLocaleString('uk-UA')} ₴)
                               </span>
-                            </div>
-                            <div className="text-xs font-extrabold text-indigo-600">
-                              {split.amount} {exp.currency}
-                              {exp.currency !== 'UAH' && (
-                                <span className="text-[10px] text-slate-400 font-normal ml-1">
-                                  ({Math.round(splitBase)} ₴)
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-slate-400 block sm:inline">
+                          на {exp.splits.length} учасників
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Видалити витрату "${exp.title}"?`)) {
+                            onDeleteExpense(exp.id);
+                          }
+                        }}
+                        className="text-slate-300 hover:text-rose-500 p-1 transition"
+                        title="Видалити чек"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+
+                      <button className="text-slate-400 hover:text-slate-600 p-1">
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </button>
                     </div>
-                    {exp.notes && (
-                      <p className="text-xs text-slate-500 mt-3 italic">
-                        Нотатка: {exp.notes}
-                      </p>
-                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+
+                  {/* Expandable Split Allocations Breakdown */}
+                  {isExpanded && (
+                    <div className="bg-slate-50/80 px-5 py-4 border-t border-slate-100">
+                      <h5 className="text-xs font-bold text-slate-600 mb-2.5">
+                        Деталізація часток за цим чеком:
+                      </h5>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {exp.splits.map((split) => {
+                          const person = getParticipant(split.participantId);
+                          const splitBase = split.amount * (exp.exchangeRateToBase || 1);
+                          return (
+                            <div
+                              key={split.participantId}
+                              className="bg-white p-2.5 rounded-lg border border-slate-200/70"
+                            >
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <div
+                                  className="w-2.5 h-2.5 rounded-full"
+                                  style={{ backgroundColor: person?.avatarColor }}
+                                />
+                                <span className="text-xs font-bold text-slate-800 truncate">
+                                  {person?.name}
+                                </span>
+                              </div>
+                              <div className="text-xs font-extrabold text-indigo-600">
+                                {split.amount} {exp.currency}
+                                {exp.currency !== 'UAH' && (
+                                  <span className="text-[10px] text-slate-400 font-normal ml-1">
+                                    ({Math.round(splitBase)} ₴)
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {exp.notes && (
+                        <p className="text-xs text-slate-500 mt-3 italic">
+                          Нотатка: {exp.notes}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

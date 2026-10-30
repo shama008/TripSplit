@@ -61,3 +61,4 @@ export const TRIP_TEMPLATES: TripTemplate[] = [
     suggestedHighlights: ['Ночівля біля озера Марічейка', 'Світанок на 2028 м', 'Повна тиша без звʼязку'],
   },
 ];
+

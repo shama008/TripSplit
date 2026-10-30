@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trip, SettlementPayment } from '../domain/types';
+import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
@@ -33,6 +33,38 @@ export function useTripStore() {
     setTrip(DEMO_TRIP);
   };
 
+  // Add new expense
+  const addExpense = (newExpense: Expense) => {
+    setTrip((prev) => ({
+      ...prev,
+      expenses: [newExpense, ...prev.expenses],
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Delete expense
+  const deleteExpense = (expenseId: string) => {
+    setTrip((prev) => ({
+      ...prev,
+      expenses: prev.expenses.filter((e) => e.id !== expenseId),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Add packing item
+  const addPackingItem = (item: Omit<PackingItem, 'id' | 'tripId'>) => {
+    const newItem: PackingItem = {
+      ...item,
+      id: `pk-${Date.now()}`,
+      tripId: trip.id,
+    };
+    setTrip((prev) => ({
+      ...prev,
+      packingList: [...prev.packingList, newItem],
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // Toggle packing item checkbox
   const togglePackingItem = (itemId: string) => {
     setTrip((prev) => ({
@@ -40,6 +72,29 @@ export function useTripStore() {
       packingList: prev.packingList.map((item) =>
         item.id === itemId ? { ...item, isPacked: !item.isPacked } : item
       ),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Delete packing item
+  const deletePackingItem = (itemId: string) => {
+    setTrip((prev) => ({
+      ...prev,
+      packingList: prev.packingList.filter((item) => item.id !== itemId),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Add itinerary item
+  const addItineraryItem = (item: Omit<ItineraryItem, 'id' | 'tripId'>) => {
+    const newItem: ItineraryItem = {
+      ...item,
+      id: `it-${Date.now()}`,
+      tripId: trip.id,
+    };
+    setTrip((prev) => ({
+      ...prev,
+      itinerary: [...prev.itinerary, newItem],
       updatedAt: new Date().toISOString(),
     }));
   };
@@ -55,6 +110,15 @@ export function useTripStore() {
         }
         return item;
       }),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Delete itinerary item
+  const deleteItineraryItem = (itemId: string) => {
+    setTrip((prev) => ({
+      ...prev,
+      itinerary: prev.itinerary.filter((item) => item.id !== itemId),
       updatedAt: new Date().toISOString(),
     }));
   };
@@ -77,6 +141,11 @@ export function useTripStore() {
       settlements: [...prev.settlements, newSettlement],
       updatedAt: new Date().toISOString(),
     }));
+  };
+
+  // Switch or load new trip
+  const loadNewTrip = (newTrip: Trip) => {
+    setTrip(newTrip);
   };
 
   // Computed financial figures
@@ -104,9 +173,16 @@ export function useTripStore() {
     trip,
     setTrip,
     resetToDemo,
+    addExpense,
+    deleteExpense,
+    addPackingItem,
     togglePackingItem,
+    deletePackingItem,
+    addItineraryItem,
     toggleItineraryStatus,
+    deleteItineraryItem,
     settleDebt,
+    loadNewTrip,
     balances,
     simplifiedDebts,
     totalSpending,
