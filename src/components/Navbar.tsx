@@ -1,4 +1,4 @@
-import { Compass, RotateCcw, MapPin, Calendar, Sparkles, FileText } from 'lucide-react';
+import { Compass, RotateCcw, MapPin, Calendar, Sparkles, FileText, Users } from 'lucide-react';
 import { Trip } from '../domain/types';
 
 interface NavbarProps {
@@ -7,6 +7,7 @@ interface NavbarProps {
   activeTab: string;
   onTabChange: (tabId: string) => void;
   onOpenExportModal: () => void;
+  onOpenParticipantsModal: () => void;
 }
 
 export function Navbar({
@@ -15,6 +16,7 @@ export function Navbar({
   activeTab,
   onTabChange,
   onOpenExportModal,
+  onOpenParticipantsModal,
 }: NavbarProps) {
   const tabs = [
     { id: 'overview', label: 'Головна', icon: '🌟' },
@@ -43,7 +45,7 @@ export function Navbar({
                 </span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                <span className="flex items-center gap-1 text-slate-700 font-semibold truncate max-w-[200px] sm:max-w-none">
+                <span className="flex items-center gap-1 text-slate-700 font-semibold truncate max-w-[180px] sm:max-w-none">
                   <MapPin className="w-3.5 h-3.5 text-indigo-500" />
                   {trip.name}
                 </span>
@@ -59,12 +61,21 @@ export function Navbar({
           {/* Quick Actions */}
           <div className="flex items-center gap-2">
             <button
+              onClick={onOpenParticipantsModal}
+              title="Редагувати імена або додати друзів"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition"
+            >
+              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Друзі ({trip.participants.length})</span>
+            </button>
+
+            <button
               onClick={onOpenExportModal}
               title="Переглянути та експортувати офіційний звіт подорожі"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition"
             >
               <FileText className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Звіт подорожі</span>
+              <span className="hidden sm:inline">Звіт</span>
             </button>
 
             <button
@@ -73,7 +84,7 @@ export function Navbar({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Скинути до демо</span>
+              <span className="hidden md:inline">Скинути</span>
             </button>
           </div>
         </div>

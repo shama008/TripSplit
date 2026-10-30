@@ -156,3 +156,4 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
     </div>
   );
 }
+

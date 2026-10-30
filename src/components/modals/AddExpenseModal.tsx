@@ -436,3 +436,4 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
     </div>
   );
 }
+

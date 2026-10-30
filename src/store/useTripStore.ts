@@ -1,10 +1,21 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem } from '../domain/types';
+import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem, Participant } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
 
 const STORAGE_KEY = 'tripsplit_active_trip_v1';
+
+const AVATAR_COLORS = [
+  '#10b981', // emerald
+  '#8b5cf6', // violet
+  '#0ea5e9', // sky
+  '#f59e0b', // amber
+  '#ec4899', // pink
+  '#6366f1', // indigo
+  '#14b8a6', // teal
+  '#f97316', // orange
+];
 
 export function useTripStore() {
   const [trip, setTrip] = useState<Trip>(() => {
@@ -31,6 +42,51 @@ export function useTripStore() {
   // Reset to initial demo data
   const resetToDemo = () => {
     setTrip(DEMO_TRIP);
+  };
+
+  // Switch or load new trip from template
+  const loadTrip = (newTrip: Trip) => {
+    setTrip(newTrip);
+  };
+
+  // Update participant name
+  const updateParticipantName = (id: string, newName: string) => {
+    if (!newName.trim()) return;
+    setTrip((prev) => ({
+      ...prev,
+      participants: prev.participants.map((p) =>
+        p.id === id ? { ...p, name: newName.trim() } : p
+      ),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Add new participant
+  const addParticipant = (name: string) => {
+    if (!name.trim()) return;
+    const newParticipant: Participant = {
+      id: `p-${Date.now()}`,
+      name: name.trim(),
+      avatarColor: AVATAR_COLORS[trip.participants.length % AVATAR_COLORS.length],
+    };
+    setTrip((prev) => ({
+      ...prev,
+      participants: [...prev.participants, newParticipant],
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Remove participant
+  const removeParticipant = (id: string) => {
+    if (trip.participants.length <= 2) {
+      alert('У подорожі має бути щонайменше 2 учасники!');
+      return;
+    }
+    setTrip((prev) => ({
+      ...prev,
+      participants: prev.participants.filter((p) => p.id !== id),
+      updatedAt: new Date().toISOString(),
+    }));
   };
 
   // Add new expense
@@ -143,11 +199,6 @@ export function useTripStore() {
     }));
   };
 
-  // Switch or load new trip
-  const loadNewTrip = (newTrip: Trip) => {
-    setTrip(newTrip);
-  };
-
   // Computed financial figures
   const participantIds = useMemo(() => trip.participants.map((p) => p.id), [trip.participants]);
 
@@ -173,6 +224,10 @@ export function useTripStore() {
     trip,
     setTrip,
     resetToDemo,
+    loadTrip,
+    updateParticipantName,
+    addParticipant,
+    removeParticipant,
     addExpense,
     deleteExpense,
     addPackingItem,
@@ -182,7 +237,6 @@ export function useTripStore() {
     toggleItineraryStatus,
     deleteItineraryItem,
     settleDebt,
-    loadNewTrip,
     balances,
     simplifiedDebts,
     totalSpending,

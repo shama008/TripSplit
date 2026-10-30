@@ -11,6 +11,8 @@ import { AddExpenseModal } from './components/modals/AddExpenseModal';
 import { AddPackingItemModal } from './components/modals/AddPackingItemModal';
 import { AddItineraryModal } from './components/modals/AddItineraryModal';
 import { ExportReportModal } from './components/modals/ExportReportModal';
+import { ManageParticipantsModal } from './components/modals/ManageParticipantsModal';
+import { createTripFromTemplate } from './domain/templates';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
@@ -20,10 +22,15 @@ export default function App() {
   const [isAddPackingOpen, setIsAddPackingOpen] = useState(false);
   const [isAddItineraryOpen, setIsAddItineraryOpen] = useState(false);
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
+  const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
 
   const {
     trip,
     resetToDemo,
+    loadTrip,
+    updateParticipantName,
+    addParticipant,
+    removeParticipant,
     addExpense,
     deleteExpense,
     addPackingItem,
@@ -39,6 +46,12 @@ export default function App() {
     packingProgress,
   } = useTripStore();
 
+  const handleSelectTemplate = (templateId: string) => {
+    const newTrip = createTripFromTemplate(templateId);
+    loadTrip(newTrip);
+    setActiveTab('overview');
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
       {/* Top Navbar */}
@@ -48,6 +61,7 @@ export default function App() {
         activeTab={activeTab}
         onTabChange={setActiveTab}
         onOpenExportModal={() => setIsExportReportOpen(true)}
+        onOpenParticipantsModal={() => setIsParticipantsOpen(true)}
       />
 
       {/* Main Container */}
@@ -101,14 +115,8 @@ export default function App() {
 
         {activeTab === 'ideas' && (
           <IdeasTab
-            onSelectTemplate={(templateId) => {
-              if (templateId === 'tmpl-karpaty') {
-                resetToDemo();
-                setActiveTab('overview');
-              } else {
-                alert('Шаблон завантажено! Тепер ви можете вільно редагувати та додавати будь-які чеки, маршрути та речі.');
-              }
-            }}
+            onSelectTemplate={handleSelectTemplate}
+            currentTripId={trip.id}
           />
         )}
       </main>
@@ -158,6 +166,15 @@ export default function App() {
         balances={balances}
         simplifiedDebts={simplifiedDebts}
         totalSpending={totalSpending}
+      />
+
+      <ManageParticipantsModal
+        isOpen={isParticipantsOpen}
+        onClose={() => setIsParticipantsOpen(false)}
+        trip={trip}
+        onUpdateName={updateParticipantName}
+        onAddParticipant={addParticipant}
+        onRemoveParticipant={removeParticipant}
       />
     </div>
   );

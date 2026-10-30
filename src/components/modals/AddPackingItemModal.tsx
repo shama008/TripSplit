@@ -145,3 +145,4 @@ export function AddPackingItemModal({ isOpen, onClose, trip, onAddItem }: AddPac
     </div>
   );
 }
+
