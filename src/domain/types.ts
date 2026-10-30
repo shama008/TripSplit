@@ -1,0 +1,126 @@
+export type CurrencyCode = 'USD' | 'EUR' | 'UAH' | 'PLN' | 'GBP';
+
+export interface CurrencyConfig {
+  code: CurrencyCode;
+  symbol: string;
+  name: string;
+  rateToBase: number; // multiplier to base currency
+}
+
+export interface Participant {
+  id: string;
+  name: string;
+  email?: string;
+  avatarColor: string;
+}
+
+export type ExpenseCategory =
+  | 'accommodation'
+  | 'food_drinks'
+  | 'transport'
+  | 'entertainment'
+  | 'shopping'
+  | 'services'
+  | 'other';
+
+export type SplitType = 'equal' | 'exact' | 'percentage' | 'shares';
+
+export interface SplitAllocation {
+  participantId: string;
+  amount: number;          // Allocated amount in the expense currency
+  specifiedValue?: number; // Raw entered value (percentage %, share weight, or exact amount)
+}
+
+export interface Expense {
+  id: string;
+  tripId: string;
+  title: string;
+  category: ExpenseCategory;
+  amount: number;              // Total expense amount in expense currency
+  currency: CurrencyCode;
+  exchangeRateToBase: number;  // Multiplier: amountInBase = amount * exchangeRateToBase
+  paidById: string;            // ID of participant who paid
+  splitType: SplitType;
+  splits: SplitAllocation[];
+  date: string;                // ISO string YYYY-MM-DD
+  notes?: string;
+  createdAt: string;
+}
+
+export interface SettlementPayment {
+  id: string;
+  tripId: string;
+  fromParticipantId: string;
+  toParticipantId: string;
+  amount: number;              // Amount in trip base currency
+  currency: CurrencyCode;
+  date: string;
+  notes?: string;
+}
+
+export interface ItineraryItem {
+  id: string;
+  tripId: string;
+  dayNumber: number;           // e.g. Day 1, Day 2
+  time?: string;               // e.g. "09:00"
+  title: string;
+  location?: string;
+  notes?: string;
+  status: 'planned' | 'visited' | 'skipped';
+  costEstimate?: number;
+}
+
+export type PackingCategory =
+  | 'documents'
+  | 'clothing'
+  | 'gear'
+  | 'first_aid'
+  | 'food'
+  | 'electronics'
+  | 'other';
+
+export interface PackingItem {
+  id: string;
+  tripId: string;
+  title: string;
+  category: PackingCategory;
+  isGroupItem: boolean;        // true = shared group gear, false = personal item
+  assignedToParticipantId?: string; // Who is responsible for bringing it
+  isPacked: boolean;
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  destination: string;
+  description?: string;
+  baseCurrency: CurrencyCode;
+  startDate?: string;
+  endDate?: string;
+  participants: Participant[];
+  expenses: Expense[];
+  settlements: SettlementPayment[];
+  itinerary: ItineraryItem[];
+  packingList: PackingItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Result of debt minimization algorithm
+ */
+export interface SimplifiedDebt {
+  fromParticipantId: string;
+  toParticipantId: string;
+  amount: number; // in base currency
+}
+
+/**
+ * Net summary for an individual participant
+ */
+export interface ParticipantSummary {
+  participantId: string;
+  totalPaid: number;      // in base currency
+  totalOwed: number;      // in base currency
+  netBalance: number;     // totalPaid - totalOwed (positive: is owed money; negative: owes money)
+}
