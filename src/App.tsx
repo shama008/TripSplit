@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTripStore } from './store/useTripStore';
+import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/Navbar';
+import { LandingPage } from './components/LandingPage';
 import { OverviewTab } from './components/OverviewTab';
 import { ItineraryTab } from './components/ItineraryTab';
 import { PackingTab } from './components/PackingTab';
@@ -12,10 +14,13 @@ import { AddPackingItemModal } from './components/modals/AddPackingItemModal';
 import { AddItineraryModal } from './components/modals/AddItineraryModal';
 import { ExportReportModal } from './components/modals/ExportReportModal';
 import { ManageParticipantsModal } from './components/modals/ManageParticipantsModal';
+import { CreateTripModal } from './components/modals/CreateTripModal';
 import { createTripFromTemplate } from './domain/templates';
+import { Trip } from './domain/types';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('overview');
+  const [activeTab, setActiveTab] = useState<string>('landing');
+  const { theme, toggleTheme } = useTheme();
 
   // Modals state
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -23,6 +28,7 @@ export default function App() {
   const [isAddItineraryOpen, setIsAddItineraryOpen] = useState(false);
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
+  const [isCreateTripOpen, setIsCreateTripOpen] = useState(false);
 
   const {
     trip,
@@ -52,8 +58,13 @@ export default function App() {
     setActiveTab('overview');
   };
 
+  const handleCreateTrip = (newTrip: Trip) => {
+    loadTrip(newTrip);
+    setActiveTab('overview');
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
       {/* Top Navbar */}
       <Navbar
         trip={trip}
@@ -62,72 +73,89 @@ export default function App() {
         onTabChange={setActiveTab}
         onOpenExportModal={() => setIsExportReportOpen(true)}
         onOpenParticipantsModal={() => setIsParticipantsOpen(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
       />
 
       {/* Main Container */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {activeTab === 'overview' && (
-          <OverviewTab
+      <main className="flex-1 w-full">
+        {activeTab === 'landing' && (
+          <LandingPage
             trip={trip}
-            balances={balances}
-            simplifiedDebts={simplifiedDebts}
-            totalSpending={totalSpending}
-            packingProgress={packingProgress}
-            onNavigateTab={setActiveTab}
+            onOpenTripWorkspace={() => setActiveTab('overview')}
+            onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
+            onOpenTemplates={() => setActiveTab('ideas')}
+            onLoadDemoTrip={() => { resetToDemo(); setActiveTab('overview'); }}
           />
         )}
 
-        {activeTab === 'itinerary' && (
-          <ItineraryTab
-            trip={trip}
-            onToggleStatus={toggleItineraryStatus}
-            onOpenAddModal={() => setIsAddItineraryOpen(true)}
-            onDeleteItem={deleteItineraryItem}
-          />
-        )}
+        {activeTab !== 'landing' && (
+          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+            {activeTab === 'overview' && (
+              <OverviewTab
+                trip={trip}
+                balances={balances}
+                simplifiedDebts={simplifiedDebts}
+                totalSpending={totalSpending}
+                packingProgress={packingProgress}
+                onNavigateTab={setActiveTab}
+              />
+            )}
 
-        {activeTab === 'packing' && (
-          <PackingTab
-            trip={trip}
-            onToggleItem={togglePackingItem}
-            onOpenAddModal={() => setIsAddPackingOpen(true)}
-            onDeleteItem={deletePackingItem}
-          />
-        )}
+            {activeTab === 'itinerary' && (
+              <ItineraryTab
+                trip={trip}
+                onToggleStatus={toggleItineraryStatus}
+                onOpenAddModal={() => setIsAddItineraryOpen(true)}
+                onDeleteItem={deleteItineraryItem}
+              />
+            )}
 
-        {activeTab === 'expenses' && (
-          <ExpensesTab
-            trip={trip}
-            totalSpending={totalSpending}
-            onOpenAddModal={() => setIsAddExpenseOpen(true)}
-            onDeleteExpense={deleteExpense}
-          />
-        )}
+            {activeTab === 'packing' && (
+              <PackingTab
+                trip={trip}
+                onToggleItem={togglePackingItem}
+                onOpenAddModal={() => setIsAddPackingOpen(true)}
+                onDeleteItem={deletePackingItem}
+              />
+            )}
 
-        {activeTab === 'settlements' && (
-          <SettlementsTab
-            trip={trip}
-            balances={balances}
-            simplifiedDebts={simplifiedDebts}
-            onSettleDebt={settleDebt}
-          />
-        )}
+            {activeTab === 'expenses' && (
+              <ExpensesTab
+                trip={trip}
+                totalSpending={totalSpending}
+                onOpenAddModal={() => setIsAddExpenseOpen(true)}
+                onDeleteExpense={deleteExpense}
+              />
+            )}
 
-        {activeTab === 'ideas' && (
-          <IdeasTab
-            onSelectTemplate={handleSelectTemplate}
-            currentTripId={trip.id}
-          />
+            {activeTab === 'settlements' && (
+              <SettlementsTab
+                trip={trip}
+                balances={balances}
+                simplifiedDebts={simplifiedDebts}
+                onSettleDebt={settleDebt}
+              />
+            )}
+
+            {activeTab === 'ideas' && (
+              <IdeasTab
+                onSelectTemplate={handleSelectTemplate}
+                currentTripId={trip.id}
+              />
+            )}
+          </div>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/80 bg-white py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="font-medium">
-            🧭 <strong>TripSplit</strong> • All-in-One Travel Planner & Expense Optimization OS
+            🧭 <strong>TripSplit</strong> • All-in-One Travel Planner &amp; Expense Optimization OS
           </p>
-          <div className="flex items-center gap-4 text-slate-400">
+          <div className="flex items-center gap-4 text-zinc-400 dark:text-zinc-500">
             <span>React 19 + TypeScript</span>
             <span>•</span>
             <span>Min-Cash-Flow Graph Engine</span>
@@ -175,6 +203,12 @@ export default function App() {
         onUpdateName={updateParticipantName}
         onAddParticipant={addParticipant}
         onRemoveParticipant={removeParticipant}
+      />
+
+      <CreateTripModal
+        isOpen={isCreateTripOpen}
+        onClose={() => setIsCreateTripOpen(false)}
+        onCreateTrip={handleCreateTrip}
       />
     </div>
   );

@@ -27,6 +27,8 @@ const CURRENCIES: { code: CurrencyCode; label: string; rate: number }[] = [
   { code: 'PLN', label: 'zł Злотий (PLN)', rate: 10.5 },
 ];
 
+const inputCls = 'w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition';
+
 export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpenseModalProps) {
   if (!isOpen) return null;
 
@@ -39,22 +41,16 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
 
-  // Equal split: who participates (array of IDs)
   const [equalIncluded, setEqualIncluded] = useState<Record<string, boolean>>(() => {
     const map: Record<string, boolean> = {};
-    trip.participants.forEach((p) => {
-      map[p.id] = true;
-    });
+    trip.participants.forEach((p) => { map[p.id] = true; });
     return map;
   });
 
-  // Custom values for Exact, % or Shares
   const [customValues, setCustomValues] = useState<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     const count = trip.participants.length;
-    trip.participants.forEach((p) => {
-      map[p.id] = Math.round(100 / count);
-    });
+    trip.participants.forEach((p) => { map[p.id] = Math.round(100 / count); });
     return map;
   });
 
@@ -62,33 +58,22 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
   const rateToBase = activeCurrencyConfig.rate;
   const amountInBase = amount * rateToBase;
 
-  // Toggle checkbox in equal split
   const toggleParticipantEqual = (id: string) => {
     setEqualIncluded((prev) => {
       const next = { ...prev, [id]: !prev[id] };
-      // Ensure at least one person is included
       if (Object.values(next).every((v) => !v)) return prev;
       return next;
     });
   };
 
-  // Update custom value
   const handleCustomValueChange = (id: string, val: number) => {
-    setCustomValues((prev) => ({
-      ...prev,
-      [id]: Math.max(0, val),
-    }));
+    setCustomValues((prev) => ({ ...prev, [id]: Math.max(0, val) }));
   };
 
-  // Prepare split allocations
   const getSplits = () => {
     if (splitType === 'equal') {
       const includedIds = trip.participants.filter((p) => equalIncluded[p.id]).map((p) => p.id);
-      return calculateSplits(
-        'equal',
-        amount,
-        includedIds.map((id) => ({ participantId: id }))
-      );
+      return calculateSplits('equal', amount, includedIds.map((id) => ({ participantId: id })));
     } else if (splitType === 'exact') {
       return trip.participants.map((p) => ({
         participantId: p.id,
@@ -96,37 +81,23 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
         specifiedValue: customValues[p.id] || 0,
       }));
     } else if (splitType === 'percentage') {
-      return calculateSplits(
-        'percentage',
-        amount,
-        trip.participants.map((p) => ({ participantId: p.id, value: customValues[p.id] || 0 }))
-      );
+      return calculateSplits('percentage', amount, trip.participants.map((p) => ({ participantId: p.id, value: customValues[p.id] || 0 })));
     } else {
-      // shares
-      return calculateSplits(
-        'shares',
-        amount,
-        trip.participants.map((p) => ({ participantId: p.id, value: customValues[p.id] || 1 }))
-      );
+      return calculateSplits('shares', amount, trip.participants.map((p) => ({ participantId: p.id, value: customValues[p.id] || 1 })));
     }
   };
 
-  // Validation
   let isValid = true;
   let validationMessage = '';
-
   if (!title.trim()) {
-    isValid = false;
-    validationMessage = 'Введіть назву чека';
+    isValid = false; validationMessage = 'Введіть назву чека';
   } else if (amount <= 0) {
-    isValid = false;
-    validationMessage = 'Сума витрати має бути більшою за 0';
+    isValid = false; validationMessage = 'Сума витрати має бути більшою за 0';
   } else if (splitType === 'exact') {
     const sum = Object.values(customValues).reduce((acc, v) => acc + v, 0);
     if (Math.abs(sum - amount) > 0.05) {
       isValid = false;
-      const diff = amount - sum;
-      validationMessage = `Сума часток (${sum} ${currency}) не дорівнює чеку (${amount} ${currency}). Залишок: ${diff.toFixed(2)} ${currency}`;
+      validationMessage = `Сума часток (${sum} ${currency}) не дорівнює чеку (${amount} ${currency}). Залишок: ${(amount - sum).toFixed(2)} ${currency}`;
     }
   } else if (splitType === 'percentage') {
     const sumPct = Object.values(customValues).reduce((acc, v) => acc + v, 0);
@@ -139,7 +110,6 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValid) return;
-
     const splits = getSplits();
     const newExpense: Expense = {
       id: `exp-${Date.now()}`,
@@ -156,29 +126,25 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
       notes: notes.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
-
     onAddExpense(newExpense);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden my-8">
         {/* Modal Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-zinc-950 dark:bg-zinc-800 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
               <Receipt className="w-4 h-4" />
             </div>
             <div>
               <h3 className="font-extrabold text-base">Додати новий чек / витрату</h3>
-              <p className="text-xs text-slate-400">Гнучкий спліт з банківською точністю</p>
+              <p className="text-xs text-zinc-400">Гнучкий спліт з банківською точністю</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg transition"
-          >
+          <button onClick={onClose} className="text-zinc-400 hover:text-white p-1 rounded-lg transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -187,20 +153,20 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
           {/* Title */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Назва витрати *</label>
+            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Назва витрати *</label>
             <input
               type="text"
               required
               placeholder="напр. Вечеря в колибі або Оренда авто"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className={inputCls}
             />
           </div>
 
           {/* Category */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">Категорія</label>
+            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">Категорія</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {CATEGORIES.map((cat) => (
                 <button
@@ -209,8 +175,8 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                   onClick={() => setCategory(cat.id)}
                   className={`flex items-center gap-2 p-2 rounded-xl text-xs font-semibold border transition text-left ${
                     category === cat.id
-                      ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-900 dark:text-indigo-200'
+                      : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-700'
                   }`}
                 >
                   <span className="text-base">{cat.icon}</span>
@@ -223,7 +189,7 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
           {/* Amount & Currency */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Сума чека *</label>
+              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Сума чека *</label>
               <input
                 type="number"
                 min="0.01"
@@ -231,25 +197,22 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                 required
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className={inputCls + ' text-base font-extrabold'}
               />
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Валюта</label>
+              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Валюта</label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className={inputCls}
               >
                 {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
+                  <option key={c.code} value={c.code}>{c.label}</option>
                 ))}
               </select>
               {currency !== 'UAH' && (
-                <p className="text-[11px] text-emerald-600 font-semibold mt-1">
+                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
                   ≈ {Math.round(amountInBase).toLocaleString('uk-UA')} ₴ (за курсом {rateToBase})
                 </p>
               )}
@@ -259,34 +222,31 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
           {/* Payer & Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Хто оплатив чек?</label>
+              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Хто оплатив чек?</label>
               <select
                 value={paidById}
                 onChange={(e) => setPaidById(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className={inputCls}
               >
                 {trip.participants.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+                  <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Дата</label>
+              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Дата</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className={inputCls}
               />
             </div>
           </div>
 
           {/* Split Mode Selector */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
               Як розділити між друзями?
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -302,8 +262,8 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                   onClick={() => setSplitType(mode.id as SplitType)}
                   className={`py-2 rounded-xl text-xs font-bold border transition ${
                     splitType === mode.id
-                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-900 border-zinc-950 dark:border-zinc-100 shadow-xs'
+                      : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700'
                   }`}
                 >
                   {mode.label}
@@ -313,8 +273,8 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
           </div>
 
           {/* Dynamic Split Allocations Input */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
-            <span className="text-xs font-bold text-slate-700 block">
+          <div className="bg-zinc-50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-700 space-y-2.5">
+            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block">
               {splitType === 'equal' && 'Оберіть, хто брав участь у витраті:'}
               {splitType === 'exact' && `Введіть точну суму для кожного (${currency}):`}
               {splitType === 'percentage' && 'Вкажіть відсоток для кожного (%):'}
@@ -323,8 +283,9 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
 
             {trip.participants.map((p) => {
               const isIncluded = equalIncluded[p.id];
+              const smallInput = 'px-2 py-1 text-right rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500';
               return (
-                <div key={p.id} className="flex items-center justify-between gap-3 bg-white p-2.5 rounded-xl border border-slate-200/80">
+                <div key={p.id} className="flex items-center justify-between gap-3 bg-white dark:bg-zinc-800 p-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-700">
                   <div className="flex items-center gap-2">
                     <div
                       className="w-6 h-6 rounded-full text-white text-[11px] font-bold flex items-center justify-center shrink-0"
@@ -332,7 +293,7 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                     >
                       {p.name[0]}
                     </div>
-                    <span className="text-xs font-bold text-slate-800">{p.name}</span>
+                    <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">{p.name}</span>
                   </div>
 
                   {splitType === 'equal' && (
@@ -341,8 +302,8 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                       onClick={() => toggleParticipantEqual(p.id)}
                       className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
                         isIncluded
-                          ? 'bg-indigo-600 text-white'
-                          : 'bg-slate-100 text-slate-300 hover:bg-slate-200'
+                          ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900'
+                          : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-300 dark:text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-600'
                       }`}
                     >
                       <Check className="w-4 h-4" />
@@ -352,41 +313,36 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                   {splitType === 'exact' && (
                     <div className="flex items-center gap-1">
                       <input
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="number" min="0" step="0.01"
                         value={customValues[p.id] || 0}
                         onChange={(e) => handleCustomValueChange(p.id, Number(e.target.value))}
-                        className="w-24 px-2 py-1 text-right rounded-lg border border-slate-200 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        className={smallInput + ' w-24'}
                       />
-                      <span className="text-xs text-slate-400 font-semibold">{currency}</span>
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500 font-semibold">{currency}</span>
                     </div>
                   )}
 
                   {splitType === 'percentage' && (
                     <div className="flex items-center gap-1">
                       <input
-                        type="number"
-                        min="0"
-                        max="100"
+                        type="number" min="0" max="100"
                         value={customValues[p.id] || 0}
                         onChange={(e) => handleCustomValueChange(p.id, Number(e.target.value))}
-                        className="w-20 px-2 py-1 text-right rounded-lg border border-slate-200 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        className={smallInput + ' w-20'}
                       />
-                      <span className="text-xs text-slate-400 font-semibold">%</span>
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500 font-semibold">%</span>
                     </div>
                   )}
 
                   {splitType === 'shares' && (
                     <div className="flex items-center gap-1">
                       <input
-                        type="number"
-                        min="1"
+                        type="number" min="1"
                         value={customValues[p.id] || 1}
                         onChange={(e) => handleCustomValueChange(p.id, Number(e.target.value))}
-                        className="w-16 px-2 py-1 text-center rounded-lg border border-slate-200 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        className={smallInput + ' w-16 text-center'}
                       />
-                      <span className="text-xs text-slate-400 font-semibold">част.</span>
+                      <span className="text-xs text-zinc-400 dark:text-zinc-500 font-semibold">част.</span>
                     </div>
                   )}
                 </div>
@@ -396,37 +352,37 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Нотатка (необов'язково)</label>
+            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Нотатка (необов'язково)</label>
             <input
               type="text"
               placeholder="напр. Чек з супермаркету біля вокзалу"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className={inputCls + ' text-xs font-medium'}
             />
           </div>
 
           {/* Validation Warning */}
           {!isValid && validationMessage && (
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-amber-800 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-start gap-2 text-amber-800 dark:text-amber-300 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <span>{validationMessage}</span>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
               Скасувати
             </button>
             <button
               type="submit"
               disabled={!isValid}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white transition shadow-sm"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-700 dark:hover:bg-zinc-300 disabled:opacity-50 text-white dark:text-zinc-900 transition shadow-sm"
             >
               Зберегти чек
             </button>
@@ -436,4 +392,3 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
     </div>
   );
 }
-
