@@ -50,7 +50,7 @@ export function ManageParticipantsModal({
         {/* Header */}
         <div className="bg-zinc-950 dark:bg-zinc-800 text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white" style={{ backgroundColor: "var(--accent)" }}>
               <Users className="w-4 h-4" />
             </div>
             <div>

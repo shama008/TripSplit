@@ -64,7 +64,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
+    <div className="min-h-screen app-theme-bg text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
       {/* Top Navbar */}
       <Navbar
         trip={trip}
@@ -150,7 +150,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+      <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 card-theme py-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="font-medium">
             🧭 <strong>TripSplit</strong> • All-in-One Travel Planner &amp; Expense Optimization OS

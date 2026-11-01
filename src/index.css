@@ -2,26 +2,196 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Color Themes (Tokens & CSS Variables) ──────────────────────────────── */
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light dark;
+
+  /* Default: Indigo */
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-light: rgba(99, 102, 241, 0.12);
+  --accent-muted: rgba(99, 102, 241, 0.22);
+  --accent-border: rgba(99, 102, 241, 0.35);
+  --accent-glow: rgba(99, 102, 241, 0.25);
+  
+  --app-bg-light: #f8fafc;
+  --app-bg-dark: #090d16;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #111726;
+  --border-light: #e2e8f0;
+  --border-dark: #1e293b;
 }
 
-/* Custom sleek scrollbar */
+/* 🌸 Rose / Sunset */
+[data-accent="rose"] {
+  --accent: #f43f5e;
+  --accent-hover: #e11d48;
+  --accent-light: rgba(244, 63, 94, 0.12);
+  --accent-muted: rgba(244, 63, 94, 0.22);
+  --accent-border: rgba(244, 63, 94, 0.35);
+  --accent-glow: rgba(244, 63, 94, 0.25);
+
+  --app-bg-light: #fff5f7;
+  --app-bg-dark: #15060d;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #210c16;
+  --border-light: #fecdd3;
+  --border-dark: #3a1526;
+}
+
+/* 🔮 Violet / Cyber */
+[data-accent="violet"] {
+  --accent: #8b5cf6;
+  --accent-hover: #7c3aed;
+  --accent-light: rgba(139, 92, 246, 0.12);
+  --accent-muted: rgba(139, 92, 246, 0.22);
+  --accent-border: rgba(139, 92, 246, 0.35);
+  --accent-glow: rgba(139, 92, 246, 0.25);
+
+  --app-bg-light: #fbf7ff;
+  --app-bg-dark: #0f071d;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #1a0e30;
+  --border-light: #e9d5ff;
+  --border-dark: #2e1a52;
+}
+
+/* 🌲 Emerald / Alpine */
+[data-accent="emerald"] {
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --accent-light: rgba(16, 185, 129, 0.12);
+  --accent-muted: rgba(16, 185, 129, 0.22);
+  --accent-border: rgba(16, 185, 129, 0.35);
+  --accent-glow: rgba(16, 185, 129, 0.25);
+
+  --app-bg-light: #f0fdf4;
+  --app-bg-dark: #04140d;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #0b2217;
+  --border-light: #bbf7d0;
+  --border-dark: #143d2b;
+}
+
+/* 🍯 Amber / Warm */
+[data-accent="amber"] {
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-light: rgba(245, 158, 11, 0.12);
+  --accent-muted: rgba(245, 158, 11, 0.22);
+  --accent-border: rgba(245, 158, 11, 0.35);
+  --accent-glow: rgba(245, 158, 11, 0.25);
+
+  --app-bg-light: #fefce8;
+  --app-bg-dark: #160e02;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #241804;
+  --border-light: #fef08a;
+  --border-dark: #422c09;
+}
+
+/* 🌊 Sky / Ocean */
+[data-accent="sky"] {
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-light: rgba(2, 132, 199, 0.12);
+  --accent-muted: rgba(2, 132, 199, 0.22);
+  --accent-border: rgba(2, 132, 199, 0.35);
+  --accent-glow: rgba(2, 132, 199, 0.25);
+
+  --app-bg-light: #f0f9ff;
+  --app-bg-dark: #051321;
+  --card-bg-light: #ffffff;
+  --card-bg-dark: #0c2036;
+  --border-light: #bae6fd;
+  --border-dark: #15395f;
+}
+
+/* ── Application Background Class ────────────────────────────────────────── */
+.app-theme-bg {
+  background-color: var(--app-bg-light);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dark .app-theme-bg {
+  background-color: var(--app-bg-dark);
+}
+
+.card-theme {
+  background-color: var(--card-bg-light);
+  border-color: var(--border-light);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.dark .card-theme {
+  background-color: var(--card-bg-dark);
+  border-color: var(--border-dark);
+}
+
+/* ── Accent Utility Classes ─────────────────────────────────────────────── */
+@layer utilities {
+  .btn-accent {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+    transition: all 0.2s ease-in-out;
+  }
+  .btn-accent:hover {
+    background-color: var(--accent-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px var(--accent-glow);
+  }
+  .btn-accent:disabled {
+    opacity: 0.5;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-accent-pill {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+    transition: all 0.2s ease-in-out;
+  }
+  .btn-accent-pill:hover {
+    background-color: var(--accent-hover) !important;
+    box-shadow: 0 2px 8px var(--accent-glow);
+  }
+
+  .tab-accent-active {
+    background-color: var(--accent) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px var(--accent-glow);
+  }
+
+  .bg-accent-light {
+    background-color: var(--accent-light) !important;
+  }
+
+  .text-accent {
+    color: var(--accent) !important;
+  }
+
+  .border-accent {
+    border-color: var(--accent) !important;
+  }
+
+  .ring-accent {
+    --tw-ring-color: var(--accent) !important;
+  }
+}
+
+/* ── Custom Scrollbar ───────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
-
 ::-webkit-scrollbar-track {
   background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
   background: rgba(150, 150, 150, 0.25);
   border-radius: 9999px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 150, 150, 0.45);
 }

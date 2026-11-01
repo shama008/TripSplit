@@ -30,14 +30,14 @@ export function LandingPage({
     <div className="space-y-16 py-6 sm:py-10">
       {/* Hero Section */}
       <section className="text-center max-w-3xl mx-auto px-4">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80 mb-6 shadow-xs">
-          <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent-light text-accent border border-accent mb-6 shadow-xs">
+          <Sparkles className="w-3.5 h-3.5 text-accent" />
           <span>Greedy Min-Cash-Flow Optimization • All-in-One Travel OS</span>
         </div>
 
         <h1 className="text-4xl sm:text-6xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight leading-[1.1] mb-6">
           Подорожуйте разом. <br className="hidden sm:inline" />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-emerald-500">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] via-purple-500 to-emerald-400">
             Рахуйте без стресу.
           </span>
         </h1>
@@ -52,7 +52,7 @@ export function LandingPage({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={onOpenCreateTripModal}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-sm hover:shadow-md flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-bold btn-accent transition shadow-sm hover:shadow-md flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Створити власну подорож</span>
@@ -81,21 +81,24 @@ export function LandingPage({
 
       {/* Active Trip Quick Banner (if active) */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="p-5 sm:p-6 rounded-3xl bg-zinc-900 dark:bg-zinc-900/90 text-white border border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+        <div className="p-5 sm:p-6 rounded-3xl card-theme border-2 border-accent shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold text-lg shrink-0">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 text-white shadow-xs"
+              style={{ backgroundColor: 'var(--accent)' }}
+            >
               🧭
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider">
+                <span className="text-[11px] font-extrabold text-accent uppercase tracking-wider">
                   Активний робочий простір
                 </span>
                 <span className="text-zinc-500 text-xs">•</span>
-                <span className="text-xs text-zinc-400 font-medium">{trip.destination}</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{trip.destination}</span>
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-white mt-0.5">{trip.name}</h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-100 mt-0.5">{trip.name}</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                 {trip.participants.length} друзів • {trip.expenses.length} чеків зафіксовано •{' '}
                 {trip.itinerary.length} точок маршруту
               </p>
@@ -104,7 +107,7 @@ export function LandingPage({
 
           <button
             onClick={onOpenTripWorkspace}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-zinc-950 transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
           >
             <span>Перейти до поїздки</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -138,8 +141,8 @@ export function LandingPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Pillar 1 */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Compass className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -151,8 +154,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 2 */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Calendar className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -164,8 +167,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 3 */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -177,8 +180,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 4 */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Zap className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -193,9 +196,9 @@ export function LandingPage({
 
       {/* Min-Cash-Flow Graph Visualization */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
+        <div className="card-theme rounded-3xl border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
           <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent">
               Науково-інженерна основа
             </span>
             <h3 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mt-1">

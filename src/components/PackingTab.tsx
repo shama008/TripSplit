@@ -51,7 +51,7 @@ export function PackingTab({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-2">
-              <CheckSquare className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+              <CheckSquare className="w-6 h-6 text-accent" />
               Спільний чек-лист зборів
             </h2>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -64,7 +64,7 @@ export function PackingTab({
               <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Готовність:</span>
               <div className="text-2xl font-black text-zinc-900 dark:text-zinc-100">
                 {packedCount} / {totalCount}{' '}
-                <span className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">({progressPct}%)</span>
+                <span className="text-sm font-semibold text-accent">({progressPct}%)</span>
               </div>
             </div>
             <button
@@ -94,14 +94,14 @@ export function PackingTab({
       </div>
 
       {/* Items List */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs divide-y divide-zinc-100 dark:divide-zinc-800 overflow-hidden">
+      <div className="card-theme rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs divide-y divide-zinc-100 dark:divide-zinc-800 overflow-hidden">
         {items.length === 0 ? (
           <div className="py-12 text-center text-zinc-400 dark:text-zinc-500">
             <CheckSquare className="w-12 h-12 mx-auto mb-2 opacity-40" />
             <p className="text-sm font-semibold">Список порожній</p>
             <button
               onClick={onOpenAddModal}
-              className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="mt-3 text-xs font-bold text-accent hover:underline"
             >
               + Додати першу річ
             </button>

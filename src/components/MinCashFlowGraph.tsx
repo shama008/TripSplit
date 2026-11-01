@@ -365,3 +365,4 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
     </div>
   );
 }
+

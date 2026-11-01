@@ -150,7 +150,7 @@ export function OverviewTab({
         </div>
         <button
           onClick={() => onNavigateTab('settlements')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-accent transition shadow-xs whitespace-nowrap"
         >
           <span>Дивитися розрахунок</span>
           <ArrowRight className="w-3.5 h-3.5" />

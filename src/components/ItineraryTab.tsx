@@ -38,12 +38,12 @@ export function ItineraryTab({
       </div>
 
       {trip.itinerary.length === 0 ? (
-        <div className="py-12 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-center text-zinc-400 dark:text-zinc-500">
+        <div className="py-12 card-theme rounded-2xl border border-zinc-200/80 dark:border-zinc-800 text-center text-zinc-400 dark:text-zinc-500">
           <Clock className="w-12 h-12 mx-auto mb-2 opacity-40" />
           <p className="text-sm font-semibold">Маршрут порожній</p>
           <button
             onClick={onOpenAddModal}
-            className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+            className="mt-3 text-xs font-bold text-accent hover:underline"
           >
             + Додати першу подію
           </button>
@@ -53,7 +53,7 @@ export function ItineraryTab({
           {days.map((dayNum) => {
             const items = trip.itinerary.filter((i) => i.dayNumber === dayNum);
             return (
-              <div key={dayNum} className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs overflow-hidden">
+              <div key={dayNum} className="card-theme rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs overflow-hidden">
                 <div className="bg-zinc-50 dark:bg-zinc-800/60 px-5 py-3 border-b border-zinc-200 dark:border-zinc-700/80 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center font-black text-xs">

@@ -37,7 +37,7 @@ export function ExpensesTab({
         </div>
         <button
           onClick={onOpenAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shadow-xs self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold btn-accent transition shadow-xs self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
           <span>Додати новий чек</span>
@@ -56,7 +56,7 @@ export function ExpensesTab({
 
         <div className="bg-white dark:bg-zinc-900 p-5 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-xs">
           <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Середнє на людину</span>
-          <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+          <div className="text-2xl font-black text-accent mt-1">
             {Math.round(avgPerPerson).toLocaleString('uk-UA')} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
           </div>
           <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">При рівномірному розподілі</p>
@@ -72,7 +72,7 @@ export function ExpensesTab({
       </div>
 
       {/* Expenses List */}
-      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200/90 dark:border-zinc-800 shadow-xs overflow-hidden">
+      <div className="card-theme rounded-2xl border border-zinc-200/80/90 dark:border-zinc-800 shadow-xs overflow-hidden">
         <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
           <h3 className="font-extrabold text-zinc-900 dark:text-zinc-100 text-sm sm:text-base flex items-center gap-2">
             <Receipt className="w-4 h-4 text-indigo-500" />
@@ -89,7 +89,7 @@ export function ExpensesTab({
             <p className="text-sm font-semibold">Чеків ще немає</p>
             <button
               onClick={onOpenAddModal}
-              className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="mt-3 text-xs font-bold text-accent hover:underline"
             >
               + Додати перший чек
             </button>
@@ -202,7 +202,7 @@ export function ExpensesTab({
                                   {person?.name}
                                 </span>
                               </div>
-                              <div className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
+                              <div className="text-xs font-extrabold text-accent">
                                 {split.amount} {exp.currency}
                                 {exp.currency !== trip.baseCurrency && (
                                   <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-normal ml-1">
