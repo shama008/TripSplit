@@ -81,7 +81,7 @@ export function LandingPage({
 
       {/* Active Trip Quick Banner (if active) */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="p-5 sm:p-6 rounded-3xl card-theme border-2 border-accent shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 rounded-3xl card-theme card-hover border-2 border-accent shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 text-white shadow-xs"
@@ -141,8 +141,8 @@ export function LandingPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Pillar 1 */}
-          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
               <Compass className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -154,8 +154,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 2 */}
-          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
               <Calendar className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -167,8 +167,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 3 */}
-          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
@@ -180,8 +180,8 @@ export function LandingPage({
           </div>
 
           {/* Pillar 4 */}
-          <div className="p-5 rounded-2xl card-theme border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5">
+          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
               <Zap className="w-5 h-5" />
             </div>
             <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">

@@ -119,11 +119,11 @@ export function PackingTab({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
-                    className="shrink-0 transition"
+                    className="shrink-0 transition-transform duration-200 hover:scale-115 active:scale-90"
                     title={item.isPacked ? 'Позначити як не зібрано' : 'Позначити як зібрано'}
                   >
                     {item.isPacked ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 animate-in zoom-in-50 duration-150" />
                     ) : (
                       <Circle className="w-5 h-5 text-zinc-300 dark:text-zinc-600" />
                     )}

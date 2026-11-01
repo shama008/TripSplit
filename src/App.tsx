@@ -81,17 +81,19 @@ export default function App() {
       {/* Main Container */}
       <main className="flex-1 w-full">
         {activeTab === 'landing' && (
-          <LandingPage
-            trip={trip}
-            onOpenTripWorkspace={() => setActiveTab('overview')}
-            onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
-            onOpenTemplates={() => setActiveTab('ideas')}
-            onLoadDemoTrip={() => { resetToDemo(); setActiveTab('overview'); }}
-          />
+          <div key="landing" className="animate-fade-in-up">
+            <LandingPage
+              trip={trip}
+              onOpenTripWorkspace={() => setActiveTab('overview')}
+              onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
+              onOpenTemplates={() => setActiveTab('ideas')}
+              onLoadDemoTrip={() => { resetToDemo(); setActiveTab('overview'); }}
+            />
+          </div>
         )}
 
         {activeTab !== 'landing' && (
-          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          <div key={activeTab} className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 animate-fade-in-up">
             {activeTab === 'overview' && (
               <OverviewTab
                 trip={trip}

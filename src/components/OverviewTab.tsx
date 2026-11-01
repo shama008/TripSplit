@@ -28,7 +28,7 @@ export function OverviewTab({
       {/* Hero Card */}
       <div className="relative overflow-hidden rounded-3xl bg-zinc-950 dark:bg-zinc-900 text-white p-6 sm:p-8 shadow-xl border border-zinc-800">
         <div
-          className="absolute -right-20 -top-20 w-96 h-96 rounded-full blur-3xl opacity-25 pointer-events-none transition-all duration-500"
+          className="absolute -right-20 -top-20 w-96 h-96 rounded-full blur-3xl opacity-25 pointer-events-none transition-all duration-700 animate-float-blob"
           style={{ background: 'var(--accent-gradient)' }}
         />
         <div className="relative z-10 max-w-2xl">
