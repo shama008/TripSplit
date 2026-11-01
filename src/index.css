@@ -163,6 +163,14 @@
     box-shadow: 0 2px 8px var(--accent-glow);
   }
 
+  .text-gradient-accent {
+    background-image: var(--accent-gradient) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    display: inline-block;
+  }
+
   .bg-accent-light {
     background-color: var(--accent-light) !important;
   }

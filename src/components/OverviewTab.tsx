@@ -27,6 +27,10 @@ export function OverviewTab({
     <div className="space-y-6">
       {/* Hero Card */}
       <div className="relative overflow-hidden rounded-3xl bg-zinc-950 dark:bg-zinc-900 text-white p-6 sm:p-8 shadow-xl border border-zinc-800">
+        <div
+          className="absolute -right-20 -top-20 w-96 h-96 rounded-full blur-3xl opacity-25 pointer-events-none transition-all duration-500"
+          style={{ background: 'var(--accent-gradient)' }}
+        />
         <div className="relative z-10 max-w-2xl">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 dark:bg-zinc-800/80 border border-white/15 dark:border-zinc-700 mb-3 text-emerald-400">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />

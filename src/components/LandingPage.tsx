@@ -37,7 +37,7 @@ export function LandingPage({
 
         <h1 className="text-4xl sm:text-6xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight leading-[1.1] mb-6">
           Подорожуйте разом. <br className="hidden sm:inline" />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] via-purple-500 to-emerald-400">
+          <span className="text-gradient-accent">
             Рахуйте без стресу.
           </span>
         </h1>

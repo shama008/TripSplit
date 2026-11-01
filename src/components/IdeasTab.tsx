@@ -10,10 +10,15 @@ export function IdeasTab({ onSelectTemplate, currentTripId }: IdeasTabProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-indigo-500/5 to-transparent dark:from-amber-500/10 dark:via-indigo-500/5 p-6 rounded-3xl border border-amber-200/80 dark:border-amber-800/40">
+      <div
+        className="p-6 rounded-3xl border border-accent/40 shadow-xs transition-colors"
+        style={{
+          background: 'linear-gradient(135deg, var(--accent-light) 0%, rgba(0,0,0,0) 100%)',
+        }}
+      >
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800 mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-accent-light text-accent border border-accent mb-2">
+            <Sparkles className="w-3.5 h-3.5 text-accent" />
             Ідеї подорожей та готові шаблони
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mb-1">
