@@ -20,7 +20,7 @@ import { Trip } from './domain/types';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('landing');
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   // Modals state
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -74,7 +74,7 @@ export default function App() {
         onOpenExportModal={() => setIsExportReportOpen(true)}
         onOpenParticipantsModal={() => setIsParticipantsOpen(true)}
         theme={theme}
-        onToggleTheme={toggleTheme}
+        onSetTheme={setTheme}
         onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
       />
 

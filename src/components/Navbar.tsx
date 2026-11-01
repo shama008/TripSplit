@@ -5,17 +5,16 @@ import {
   Calendar,
   FileText,
   Users,
-  Sun,
-  Moon,
   Plus,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
+import { ThemePicker } from './ThemePicker';
 
 interface NavbarProps {
   trip: Trip;
   theme: Theme;
-  onToggleTheme: () => void;
+  onSetTheme: (next: Partial<Theme>) => void;
   onResetDemo: () => void;
   activeTab: string;
   onTabChange: (tabId: string) => void;
@@ -27,7 +26,7 @@ interface NavbarProps {
 export function Navbar({
   trip,
   theme,
-  onToggleTheme,
+  onSetTheme,
   onResetDemo,
   activeTab,
   onTabChange,
@@ -36,7 +35,7 @@ export function Navbar({
   onOpenCreateTripModal,
 }: NavbarProps) {
   const tabs = [
-    { id: 'landing', label: 'Лендінг', icon: '🏠' },
+    { id: 'landing', label: 'Головна', icon: '🏠' },
     { id: 'overview', label: 'Огляд подорожі', icon: '🧭' },
     { id: 'itinerary', label: 'Маршрут', icon: '📅' },
     { id: 'packing', label: 'Що взяти', icon: '🎒' },
@@ -125,18 +124,8 @@ export function Navbar({
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
-            {/* Theme Toggle (Light / Dark) */}
-            <button
-              onClick={onToggleTheme}
-              title={theme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
-              className="p-2 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700 transition"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-600" />
-              )}
-            </button>
+            {/* Theme Picker */}
+            <ThemePicker theme={theme} onSetTheme={onSetTheme} />
           </div>
         </div>
 

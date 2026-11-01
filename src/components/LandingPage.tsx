@@ -4,12 +4,12 @@ import {
   ArrowRight,
   Plus,
   Sparkles,
-  CheckCircle2,
   Calendar,
   ShieldCheck,
   Zap,
 } from 'lucide-react';
 import { QuickSplitWidget } from './QuickSplitWidget';
+import { MinCashFlowGraph } from './MinCashFlowGraph';
 
 interface LandingPageProps {
   trip: Trip;
@@ -191,7 +191,7 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Before vs After Debt Simplification Science Block */}
+      {/* Min-Cash-Flow Graph Visualization */}
       <section className="max-w-4xl mx-auto px-4">
         <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
           <div className="text-center max-w-xl mx-auto mb-8">
@@ -202,57 +202,10 @@ export function LandingPage({
               Як теорія графів заощаджує гроші та час
             </h3>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1.5">
-              Порівняння звичайного розподілу боргів проти жадібного алгоритму Min-Cash-Flow:
+              Інтерактивна схема: перемикайте між хаосом і оптимізованим алгоритмом
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Without optimization */}
-            <div className="p-5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/80 dark:border-rose-900/40">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wide">
-                  Без алгоритму (Звичайний хаос)
-                </span>
-                <span className="text-xs font-black text-rose-600">12 переказів</span>
-              </div>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
-                Кожен намагається розрахуватися з кожним за кожен окремий чек:
-              </p>
-              <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 space-y-1 bg-white/70 dark:bg-zinc-900/60 p-3 rounded-xl border border-rose-100 dark:border-rose-900/30">
-                <div>• Саша ➔ переказує 120 ₴ ➔ Андрію</div>
-                <div>• Андрій ➔ переказує 80 ₴ ➔ Юлі</div>
-                <div>• Юля ➔ переказує 150 ₴ ➔ Саші</div>
-                <div>• Максим ➔ переказує 300 ₴ ➔ Андрію</div>
-                <div className="text-rose-500 font-bold">+ ще 8 дрібних переказів із комісіями!</div>
-              </div>
-            </div>
-
-            {/* With Min-Cash-Flow */}
-            <div className="p-5 rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/40">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">
-                  З алгоритмом Min-Cash-Flow
-                </span>
-                <span className="text-xs font-black text-emerald-600">Всього 2 перекази</span>
-              </div>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
-                Система обчислює чисті сальдо кожного учасника та зводить розрахунки:
-              </p>
-              <div className="text-[11px] font-mono text-zinc-700 dark:text-zinc-300 space-y-1 bg-white/70 dark:bg-zinc-900/60 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/40">
-                <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Саша ➔ 600.00 ₴ ➔ Андрію</span>
-                </div>
-                <div className="flex items-center gap-1.5 font-bold text-emerald-700 dark:text-emerald-300">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  <span>Юля ➔ 340.00 ₴ ➔ Максиму</span>
-                </div>
-                <div className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px] pt-1 border-t border-emerald-200 dark:border-emerald-800/30">
-                  Всі борги закриті на 100%! Зекономлено комісії банків.
-                </div>
-              </div>
-            </div>
-          </div>
+          <MinCashFlowGraph />
         </div>
       </section>
     </div>
