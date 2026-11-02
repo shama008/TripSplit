@@ -3,7 +3,7 @@ import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -131,18 +131,24 @@ export function OverviewTab({
         </div>
 
         {/* Itinerary progress */}
-        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <button
+          type="button"
+          onClick={() => onNavigateTab('itinerary')}
+          className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs text-left hover:border-sky-500/50 transition group cursor-pointer"
+        >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Маршрут</span>
+            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider group-hover:text-sky-500 transition">
+              Маршрут & Мапа →
+            </span>
             <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
-              <MapPin className="w-4 h-4" />
+              <Map className="w-4 h-4" />
             </div>
           </div>
           <div className="text-xl sm:text-2xl font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
             {visitedCount} / {trip.itinerary.length}
           </div>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Точок відвідано</p>
-        </div>
+          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Точок на мапі</p>
+        </button>
       </div>
 
       {/* Budget & Burn-Rate Tracker Widget */}
@@ -151,6 +157,36 @@ export function OverviewTab({
         budgetSummary={budgetSummary}
         onOpenSetBudget={onOpenSetBudget}
       />
+
+      {/* Interactive Map Showcase Card */}
+      <div className="p-5 rounded-xl border border-sky-500/30 bg-sky-500/5 dark:bg-sky-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/25">
+            <Map className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h4 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm sm:text-base">
+                Інтерактивна OpenStreetMap мапа
+              </h4>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+                {trip.itinerary.length} зупинок
+              </span>
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              Живі піни локацій, нитка маршруту (полілінія), підрахунок кілометрів та фільтрація по днях.
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={() => onNavigateTab('itinerary')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-xs whitespace-nowrap"
+        >
+          <Map className="w-3.5 h-3.5" />
+          <span>Відкрити живу мапу</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Debt Optimizer Preview Banner */}
       <div className="bg-neutral-100 dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

@@ -7,7 +7,7 @@ import {
   Plus,
   Keyboard,
   Home,
-  CalendarDays,
+  Map,
   CheckSquare,
   Receipt,
   PiggyBank,
@@ -54,7 +54,7 @@ export function Navbar({
   const tabs = [
     { id: 'landing', label: 'Головна', icon: Home },
     { id: 'overview', label: 'Огляд', icon: Compass },
-    { id: 'itinerary', label: 'Маршрут', icon: CalendarDays },
+    { id: 'itinerary', label: 'Маршрут & Мапа', icon: Map },
     { id: 'packing', label: 'Речі', icon: CheckSquare },
     { id: 'expenses', label: 'Витрати', icon: Receipt },
     { id: 'kitty', label: 'Спільна каса', icon: PiggyBank },
