@@ -6,6 +6,7 @@ interface KeyboardShortcutsHandlers {
   onOpenParticipants: () => void;
   onOpenExportReport: () => void;
   onOpenShortcuts: () => void;
+  onOpenTripSwitcher?: () => void;
   onCloseModals: () => void;
   onTabChange: (tabId: string) => void;
   hasOpenModal: boolean;
@@ -28,6 +29,7 @@ export function useKeyboardShortcuts({
   onOpenParticipants,
   onOpenExportReport,
   onOpenShortcuts,
+  onOpenTripSwitcher,
   onCloseModals,
   onTabChange,
   hasOpenModal,
@@ -103,6 +105,15 @@ export function useKeyboardShortcuts({
         return;
       }
 
+      // M -> Trip Switcher (Мої подорожі)
+      if (e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') {
+        if (onOpenTripSwitcher) {
+          e.preventDefault();
+          onOpenTripSwitcher();
+          return;
+        }
+      }
+
       // 1-7 -> Tab Switch
       if (TAB_INDEX_MAP[e.key]) {
         e.preventDefault();
@@ -118,6 +129,7 @@ export function useKeyboardShortcuts({
     onOpenParticipants,
     onOpenExportReport,
     onOpenShortcuts,
+    onOpenTripSwitcher,
     onCloseModals,
     onTabChange,
     hasOpenModal,

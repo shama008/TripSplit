@@ -46,3 +46,4 @@ describe('Payment Helper', () => {
     expect(fallback.name).toBe('Картка');
   });
 });
+

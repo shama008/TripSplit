@@ -12,18 +12,22 @@ import { MinCashFlowGraph } from './MinCashFlowGraph';
 
 interface LandingPageProps {
   trip: Trip;
+  tripsCount?: number;
   onOpenTripWorkspace: () => void;
   onOpenCreateTripModal: () => void;
   onOpenTemplates: () => void;
   onLoadDemoTrip: () => void;
+  onOpenTripSwitcher?: () => void;
 }
 
 export function LandingPage({
   trip,
+  tripsCount,
   onOpenTripWorkspace,
   onOpenCreateTripModal,
   onOpenTemplates,
   onLoadDemoTrip,
+  onOpenTripSwitcher,
 }: LandingPageProps) {
   return (
     <div className="space-y-16 py-6 sm:py-10">
@@ -99,13 +103,24 @@ export function LandingPage({
             </div>
           </div>
 
-          <button
-            onClick={onOpenTripWorkspace}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
-          >
-            <span>Перейти до поїздки</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            {onOpenTripSwitcher && (
+              <button
+                onClick={onOpenTripSwitcher}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <Compass className="w-3.5 h-3.5 text-neutral-400" />
+                <span>Мої подорожі ({tripsCount || 1})</span>
+              </button>
+            )}
+            <button
+              onClick={onOpenTripWorkspace}
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
+            >
+              <span>Перейти до поїздки</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </section>
 

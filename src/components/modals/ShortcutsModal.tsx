@@ -13,6 +13,7 @@ interface ShortcutItem {
 
 const SHORTCUTS: ShortcutItem[] = [
   { keys: ['N'], description: 'Додати новий чек (витрату)', category: 'Дії' },
+  { keys: ['M'], description: 'Менеджер усіх поїздок («Мої подорожі»)', category: 'Дії' },
   { keys: ['T'], description: 'Створити нову подорож з нуля', category: 'Дії' },
   { keys: ['P'], description: 'Керувати списком друзів / учасників', category: 'Дії' },
   { keys: ['R'], description: 'Відкрити офіційний звіт подорожі', category: 'Дії' },

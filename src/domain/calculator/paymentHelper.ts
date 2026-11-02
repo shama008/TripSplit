@@ -106,3 +106,4 @@ export function getBankConfig(bankName?: string): BankConfig {
     }
   );
 }
+

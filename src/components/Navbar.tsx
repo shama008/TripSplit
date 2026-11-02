@@ -13,6 +13,7 @@ import {
   PiggyBank,
   ArrowLeftRight,
   Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
@@ -20,6 +21,8 @@ import { ThemePicker } from './ThemePicker';
 
 interface NavbarProps {
   trip: Trip;
+  trips?: Trip[];
+  onOpenTripSwitcher?: () => void;
   theme: Theme;
   onSetTheme: (next: Partial<Theme>) => void;
   onResetDemo: () => void;
@@ -33,6 +36,8 @@ interface NavbarProps {
 
 export function Navbar({
   trip,
+  trips,
+  onOpenTripSwitcher,
   theme,
   onSetTheme,
   onResetDemo,
@@ -81,18 +86,23 @@ export function Navbar({
               </div>
             </button>
 
-            <div className="h-4 w-px bg-neutral-200 dark:bg-neutral-800 hidden sm:block" />
+            <div className="h-4 w-px bg-neutral-200 dark:border-neutral-800 hidden sm:block" />
 
-            {/* Trip Context Indicator */}
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
-              <span className="font-semibold text-neutral-800 dark:text-neutral-200 truncate max-w-[200px]">
-                {trip.name}
-              </span>
-              <span className="text-neutral-300 dark:text-neutral-700">•</span>
-              <span className="text-neutral-500 dark:text-neutral-400 font-mono-num text-[11px]">
-                {trip.baseCurrency}
-              </span>
-            </div>
+            {/* Interactive Trip Switcher Trigger */}
+            <button
+              onClick={onOpenTripSwitcher}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 border border-neutral-200/80 dark:border-neutral-800 transition max-w-[220px]"
+              title="Мої подорожі (M)"
+            >
+              <Compass className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+              <span className="truncate">{trip.name}</span>
+              {trips && trips.length > 1 && (
+                <span className="text-[10px] font-mono-num font-bold px-1.5 py-0.2 rounded bg-neutral-200/60 dark:bg-neutral-700/60 text-neutral-600 dark:text-neutral-300">
+                  {trips.length}
+                </span>
+              )}
+              <ChevronDown className="w-3 h-3 text-neutral-400 shrink-0" />
+            </button>
           </div>
 
           {/* Quick Actions */}

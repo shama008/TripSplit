@@ -17,6 +17,7 @@ import { ExportReportModal } from './components/modals/ExportReportModal';
 import { ManageParticipantsModal } from './components/modals/ManageParticipantsModal';
 import { CreateTripModal } from './components/modals/CreateTripModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
+import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
@@ -33,11 +34,17 @@ export default function App() {
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
   const [isCreateTripOpen, setIsCreateTripOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isTripSwitcherOpen, setIsTripSwitcherOpen] = useState(false);
 
   const {
+    trips,
+    activeTripId,
     trip,
+    switchTrip,
+    createTrip,
+    duplicateTrip,
+    deleteTrip,
     resetToDemo,
-    loadTrip,
     updateParticipantName,
     updateParticipantPaymentDetails,
     addParticipant,
@@ -63,12 +70,12 @@ export default function App() {
 
   const handleSelectTemplate = (templateId: string) => {
     const newTrip = createTripFromTemplate(templateId);
-    loadTrip(newTrip);
+    createTrip(newTrip);
     setActiveTab('overview');
   };
 
   const handleCreateTrip = (newTrip: Trip) => {
-    loadTrip(newTrip);
+    createTrip(newTrip);
     setActiveTab('overview');
   };
 
@@ -79,7 +86,8 @@ export default function App() {
     isExportReportOpen ||
     isParticipantsOpen ||
     isCreateTripOpen ||
-    isShortcutsOpen;
+    isShortcutsOpen ||
+    isTripSwitcherOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -89,6 +97,7 @@ export default function App() {
     setIsParticipantsOpen(false);
     setIsCreateTripOpen(false);
     setIsShortcutsOpen(false);
+    setIsTripSwitcherOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -97,6 +106,7 @@ export default function App() {
     onOpenParticipants: () => setIsParticipantsOpen(true),
     onOpenExportReport: () => setIsExportReportOpen(true),
     onOpenShortcuts: () => setIsShortcutsOpen(true),
+    onOpenTripSwitcher: () => setIsTripSwitcherOpen(true),
     onCloseModals: handleCloseModals,
     onTabChange: setActiveTab,
     hasOpenModal,
@@ -107,6 +117,8 @@ export default function App() {
       {/* Top Navbar */}
       <Navbar
         trip={trip}
+        trips={trips}
+        onOpenTripSwitcher={() => setIsTripSwitcherOpen(true)}
         onResetDemo={resetToDemo}
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -124,10 +136,12 @@ export default function App() {
           <div key="landing" className="animate-fade-in-up">
             <LandingPage
               trip={trip}
+              tripsCount={trips.length}
               onOpenTripWorkspace={() => setActiveTab('overview')}
               onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
               onOpenTemplates={() => setActiveTab('ideas')}
               onLoadDemoTrip={() => { resetToDemo(); setActiveTab('overview'); }}
+              onOpenTripSwitcher={() => setIsTripSwitcherOpen(true)}
             />
           </div>
         )}
@@ -284,6 +298,34 @@ export default function App() {
       <ShortcutsModal
         isOpen={isShortcutsOpen}
         onClose={() => setIsShortcutsOpen(false)}
+      />
+
+      <TripSwitcherModal
+        isOpen={isTripSwitcherOpen}
+        onClose={() => setIsTripSwitcherOpen(false)}
+        trips={trips}
+        activeTripId={activeTripId}
+        onSwitchTrip={(tripId) => {
+          switchTrip(tripId);
+          setActiveTab('overview');
+        }}
+        onCreateTrip={() => {
+          setIsTripSwitcherOpen(false);
+          setIsCreateTripOpen(true);
+        }}
+        onDuplicateTrip={(tripId) => {
+          duplicateTrip(tripId);
+        }}
+        onDeleteTrip={(tripId) => {
+          deleteTrip(tripId);
+        }}
+        onOpenTemplates={() => {
+          setIsTripSwitcherOpen(false);
+          setActiveTab('ideas');
+        }}
+        onResetDemo={() => {
+          resetToDemo();
+        }}
       />
     </div>
   );

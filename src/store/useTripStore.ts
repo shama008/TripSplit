@@ -1,11 +1,26 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem, Participant, GroupKitty } from '../domain/types';
+import {
+  Trip,
+  SettlementPayment,
+  Expense,
+  ItineraryItem,
+  PackingItem,
+  Participant,
+  GroupKitty,
+} from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
+import {
+  getInitialTrips,
+  duplicateTrip as cloneTripDomain,
+  deleteTripFromList,
+} from '../domain/tripManager';
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
 import { calculateKittySummary } from '../domain/calculator/kittyEngine';
 
-const STORAGE_KEY = 'tripsplit_active_trip_v1';
+const TRIPS_COLLECTION_KEY = 'tripsplit_trips_collection_v2';
+const ACTIVE_TRIP_ID_KEY = 'tripsplit_active_trip_id_v2';
+const LEGACY_TRIP_KEY = 'tripsplit_active_trip_v1';
 
 const AVATAR_COLORS = [
   '#10b981', // emerald
@@ -18,80 +33,194 @@ const AVATAR_COLORS = [
   '#f97316', // orange
 ];
 
-export function useTripStore() {
-  const [trip, setTrip] = useState<Trip>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        // Ensure groupKitty is always initialized and enabled
-        if (!parsed.groupKitty) {
-          parsed.groupKitty = DEMO_TRIP.groupKitty || {
-            isEnabled: true,
-            contributions: [
-              {
-                id: 'contrib-demo-1',
-                date: parsed.startDate || new Date().toISOString().split('T')[0],
-                amountPerPerson: 1000,
-                notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
-              },
-            ],
+function sanitizeTripData(trip: Trip): Trip {
+  const sanitized = { ...trip };
+
+  // Ensure groupKitty is initialized
+  if (!sanitized.groupKitty) {
+    sanitized.groupKitty = {
+      isEnabled: true,
+      contributions: [
+        {
+          id: 'contrib-demo-1',
+          date: sanitized.startDate || new Date().toISOString().split('T')[0],
+          amountPerPerson: 1000,
+          notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
+        },
+      ],
+    };
+  }
+
+  // Ensure demo kitty expense exists if demo trip
+  if (
+    sanitized.id === DEMO_TRIP.id &&
+    !sanitized.expenses?.some((e: Expense) => e.paidById === 'kitty')
+  ) {
+    const demoKittyExp = DEMO_TRIP.expenses.find((e) => e.paidById === 'kitty');
+    if (demoKittyExp) {
+      sanitized.expenses = [...(sanitized.expenses || []), demoKittyExp];
+    }
+  }
+
+  // Ensure card details exist for demo trip participants
+  if (sanitized.participants) {
+    sanitized.participants = sanitized.participants.map((p: Participant) => {
+      if (!p.cardNumber) {
+        const demoP = DEMO_TRIP.participants.find((dp) => dp.id === p.id);
+        if (demoP?.cardNumber) {
+          return {
+            ...p,
+            cardNumber: demoP.cardNumber,
+            bankName: demoP.bankName,
+            paymentLink: demoP.paymentLink,
           };
         }
-        if (!parsed.expenses?.some((e: Expense) => e.paidById === 'kitty')) {
-          const demoKittyExp = DEMO_TRIP.expenses.find((e) => e.paidById === 'kitty');
-          if (demoKittyExp) {
-            parsed.expenses = [...(parsed.expenses || []), demoKittyExp];
-          }
+      }
+      return p;
+    });
+  }
+
+  return sanitized;
+}
+
+export function useTripStore() {
+  // Load collection of trips
+  const [trips, setTrips] = useState<Trip[]>(() => {
+    try {
+      // 1. Check v2 collection
+      const savedCollection = localStorage.getItem(TRIPS_COLLECTION_KEY);
+      if (savedCollection) {
+        const parsed = JSON.parse(savedCollection) as Trip[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map(sanitizeTripData);
         }
-        // Populate card details from demo trip if missing on existing participants
-        if (parsed.participants) {
-          parsed.participants = parsed.participants.map((p: Participant) => {
-            if (!p.cardNumber) {
-              const demoP = DEMO_TRIP.participants.find((dp) => dp.id === p.id);
-              if (demoP?.cardNumber) {
-                return {
-                  ...p,
-                  cardNumber: demoP.cardNumber,
-                  bankName: demoP.bankName,
-                  paymentLink: demoP.paymentLink,
-                };
-              }
-            }
-            return p;
-          });
-        }
-        return parsed;
+      }
+
+      // 2. Migration from v1 single trip
+      const savedLegacy = localStorage.getItem(LEGACY_TRIP_KEY);
+      if (savedLegacy) {
+        const parsedLegacy = JSON.parse(savedLegacy) as Trip;
+        const initialTrips = getInitialTrips();
+        const otherTrips = initialTrips.filter((t) => t.id !== parsedLegacy.id);
+        return [sanitizeTripData(parsedLegacy), ...otherTrips];
       }
     } catch (e) {
-      console.error('Failed to load trip from localStorage', e);
+      console.error('Failed to load trips collection from localStorage', e);
     }
-    return DEMO_TRIP;
+    return getInitialTrips();
   });
 
-  // Save to localStorage on change
+  // Load active trip id
+  const [activeTripId, setActiveTripId] = useState<string>(() => {
+    try {
+      const savedId = localStorage.getItem(ACTIVE_TRIP_ID_KEY);
+      if (savedId && trips.some((t) => t.id === savedId)) {
+        return savedId;
+      }
+    } catch (e) {
+      console.error('Failed to load active trip ID', e);
+    }
+    return trips[0]?.id || DEMO_TRIP.id;
+  });
+
+  // Save trips collection to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trip));
+      localStorage.setItem(TRIPS_COLLECTION_KEY, JSON.stringify(trips));
     } catch (e) {
-      console.error('Failed to save trip to localStorage', e);
+      console.error('Failed to save trips collection to localStorage', e);
     }
-  }, [trip]);
+  }, [trips]);
 
-  // Reset to initial demo data
-  const resetToDemo = () => {
-    setTrip(DEMO_TRIP);
+  // Save active trip id to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_TRIP_ID_KEY, activeTripId);
+    } catch (e) {
+      console.error('Failed to save active trip ID to localStorage', e);
+    }
+  }, [activeTripId]);
+
+  // Current active trip
+  const trip = useMemo(() => {
+    const found = trips.find((t) => t.id === activeTripId);
+    return found || trips[0] || DEMO_TRIP;
+  }, [trips, activeTripId]);
+
+  // Helper to mutate active trip
+  const updateActiveTrip = (updater: (prev: Trip) => Trip) => {
+    setTrips((prevTrips) =>
+      prevTrips.map((t) => (t.id === trip.id ? updater(t) : t))
+    );
   };
 
-  // Switch or load new trip from template
+  // Switch active trip
+  const switchTrip = (tripId: string) => {
+    if (trips.some((t) => t.id === tripId)) {
+      setActiveTripId(tripId);
+    }
+  };
+
+  // Create new trip and set as active
+  const createTrip = (newTrip: Trip) => {
+    const sanitized = sanitizeTripData(newTrip);
+    setTrips((prev) => [sanitized, ...prev]);
+    setActiveTripId(sanitized.id);
+  };
+
+  // Duplicate an existing trip
+  const duplicateTripById = (tripId: string) => {
+    const tripToClone = trips.find((t) => t.id === tripId) || trip;
+    const cloned = cloneTripDomain(tripToClone);
+    setTrips((prev) => [cloned, ...prev]);
+    setActiveTripId(cloned.id);
+  };
+
+  // Delete a trip
+  const deleteTripById = (tripId: string) => {
+    const { updatedTrips, nextActiveId } = deleteTripFromList(
+      trips,
+      tripId,
+      activeTripId,
+      DEMO_TRIP
+    );
+    setTrips(updatedTrips);
+    setActiveTripId(nextActiveId);
+  };
+
+  // Reset entire workspace to initial demo trips
+  const resetToDemo = () => {
+    const initial = getInitialTrips();
+    setTrips(initial);
+    setActiveTripId(initial[0].id);
+  };
+
+  // Load / overwrite a trip
   const loadTrip = (newTrip: Trip) => {
-    setTrip(newTrip);
+    const sanitized = sanitizeTripData(newTrip);
+    setTrips((prev) => {
+      const exists = prev.some((t) => t.id === sanitized.id);
+      if (exists) {
+        return prev.map((t) => (t.id === sanitized.id ? sanitized : t));
+      }
+      return [sanitized, ...prev];
+    });
+    setActiveTripId(sanitized.id);
+  };
+
+  // Direct setTrip for full compatibility
+  const setTrip = (valueOrUpdater: Trip | ((prev: Trip) => Trip)) => {
+    if (typeof valueOrUpdater === 'function') {
+      updateActiveTrip(valueOrUpdater);
+    } else {
+      updateActiveTrip(() => valueOrUpdater);
+    }
   };
 
   // Update participant name
   const updateParticipantName = (id: string, newName: string) => {
     if (!newName.trim()) return;
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       participants: prev.participants.map((p) =>
         p.id === id ? { ...p, name: newName.trim() } : p
@@ -105,7 +234,7 @@ export function useTripStore() {
     id: string,
     details: { cardNumber?: string; bankName?: string; paymentLink?: string; iban?: string }
   ) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       participants: prev.participants.map((p) =>
         p.id === id
@@ -130,7 +259,7 @@ export function useTripStore() {
       name: name.trim(),
       avatarColor: AVATAR_COLORS[trip.participants.length % AVATAR_COLORS.length],
     };
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       participants: [...prev.participants, newParticipant],
       updatedAt: new Date().toISOString(),
@@ -143,7 +272,7 @@ export function useTripStore() {
       alert('У подорожі має бути щонайменше 2 учасники!');
       return;
     }
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       participants: prev.participants.filter((p) => p.id !== id),
       updatedAt: new Date().toISOString(),
@@ -152,7 +281,7 @@ export function useTripStore() {
 
   // Add new expense
   const addExpense = (newExpense: Expense) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       expenses: [newExpense, ...prev.expenses],
       updatedAt: new Date().toISOString(),
@@ -161,7 +290,7 @@ export function useTripStore() {
 
   // Delete expense
   const deleteExpense = (expenseId: string) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       expenses: prev.expenses.filter((e) => e.id !== expenseId),
       updatedAt: new Date().toISOString(),
@@ -175,7 +304,7 @@ export function useTripStore() {
       id: `pk-${Date.now()}`,
       tripId: trip.id,
     };
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       packingList: [...prev.packingList, newItem],
       updatedAt: new Date().toISOString(),
@@ -184,7 +313,7 @@ export function useTripStore() {
 
   // Toggle packing item checkbox
   const togglePackingItem = (itemId: string) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       packingList: prev.packingList.map((item) =>
         item.id === itemId ? { ...item, isPacked: !item.isPacked } : item
@@ -195,7 +324,7 @@ export function useTripStore() {
 
   // Delete packing item
   const deletePackingItem = (itemId: string) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       packingList: prev.packingList.filter((item) => item.id !== itemId),
       updatedAt: new Date().toISOString(),
@@ -209,7 +338,7 @@ export function useTripStore() {
       id: `it-${Date.now()}`,
       tripId: trip.id,
     };
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       itinerary: [...prev.itinerary, newItem],
       updatedAt: new Date().toISOString(),
@@ -218,7 +347,7 @@ export function useTripStore() {
 
   // Toggle itinerary item status
   const toggleItineraryStatus = (itemId: string) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       itinerary: prev.itinerary.map((item) => {
         if (item.id === itemId) {
@@ -233,7 +362,7 @@ export function useTripStore() {
 
   // Delete itinerary item
   const deleteItineraryItem = (itemId: string) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       itinerary: prev.itinerary.filter((item) => item.id !== itemId),
       updatedAt: new Date().toISOString(),
@@ -253,7 +382,7 @@ export function useTripStore() {
         },
       ],
     };
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       groupKitty: newKitty,
       updatedAt: new Date().toISOString(),
@@ -261,7 +390,7 @@ export function useTripStore() {
   };
 
   const addKittyContribution = (amountPerPerson: number, notes?: string) => {
-    setTrip((prev) => {
+    updateActiveTrip((prev) => {
       const currentKitty = prev.groupKitty || { isEnabled: true, contributions: [] };
       return {
         ...prev,
@@ -283,7 +412,7 @@ export function useTripStore() {
   };
 
   const toggleGroupKitty = (enabled: boolean) => {
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       groupKitty: prev.groupKitty ? { ...prev.groupKitty, isEnabled: enabled } : undefined,
       updatedAt: new Date().toISOString(),
@@ -303,7 +432,7 @@ export function useTripStore() {
       notes: 'Сплачено через TripSplit Min-Cash-Flow Optimizer',
     };
 
-    setTrip((prev) => ({
+    updateActiveTrip((prev) => ({
       ...prev,
       settlements: [...prev.settlements, newSettlement],
       updatedAt: new Date().toISOString(),
@@ -336,8 +465,14 @@ export function useTripStore() {
   }, [trip]);
 
   return {
+    trips,
+    activeTripId,
     trip,
     setTrip,
+    switchTrip,
+    createTrip,
+    duplicateTrip: duplicateTripById,
+    deleteTrip: deleteTripById,
     resetToDemo,
     loadTrip,
     updateParticipantName,
