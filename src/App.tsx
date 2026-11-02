@@ -15,6 +15,8 @@ import { AddItineraryModal } from './components/modals/AddItineraryModal';
 import { ExportReportModal } from './components/modals/ExportReportModal';
 import { ManageParticipantsModal } from './components/modals/ManageParticipantsModal';
 import { CreateTripModal } from './components/modals/CreateTripModal';
+import { ShortcutsModal } from './components/modals/ShortcutsModal';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
 
@@ -29,6 +31,7 @@ export default function App() {
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
   const [isCreateTripOpen, setIsCreateTripOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   const {
     trip,
@@ -63,6 +66,36 @@ export default function App() {
     setActiveTab('overview');
   };
 
+  const hasOpenModal =
+    isAddExpenseOpen ||
+    isAddPackingOpen ||
+    isAddItineraryOpen ||
+    isExportReportOpen ||
+    isParticipantsOpen ||
+    isCreateTripOpen ||
+    isShortcutsOpen;
+
+  const handleCloseModals = () => {
+    setIsAddExpenseOpen(false);
+    setIsAddPackingOpen(false);
+    setIsAddItineraryOpen(false);
+    setIsExportReportOpen(false);
+    setIsParticipantsOpen(false);
+    setIsCreateTripOpen(false);
+    setIsShortcutsOpen(false);
+  };
+
+  useKeyboardShortcuts({
+    onOpenAddExpense: () => setIsAddExpenseOpen(true),
+    onOpenCreateTrip: () => setIsCreateTripOpen(true),
+    onOpenParticipants: () => setIsParticipantsOpen(true),
+    onOpenExportReport: () => setIsExportReportOpen(true),
+    onOpenShortcuts: () => setIsShortcutsOpen(true),
+    onCloseModals: handleCloseModals,
+    onTabChange: setActiveTab,
+    hasOpenModal,
+  });
+
   return (
     <div className="min-h-screen app-theme-bg text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
       {/* Top Navbar */}
@@ -76,6 +109,7 @@ export default function App() {
         theme={theme}
         onSetTheme={setTheme}
         onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
+        onOpenShortcutsModal={() => setIsShortcutsOpen(true)}
       />
 
       {/* Main Container */}
@@ -157,12 +191,21 @@ export default function App() {
           <p className="font-medium">
             🧭 <strong>TripSplit</strong> • All-in-One Travel Planner &amp; Expense Optimization OS
           </p>
-          <div className="flex items-center gap-4 text-zinc-400 dark:text-zinc-500">
+          <div className="flex items-center gap-3 text-zinc-400 dark:text-zinc-500">
+            <button
+              onClick={() => setIsShortcutsOpen(true)}
+              className="hover:text-accent font-semibold transition flex items-center gap-1.5"
+              title="Відкрити список гарячих клавіш"
+            >
+              <span>Шорткати:</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-300 border border-zinc-300/80 dark:border-zinc-700">
+                ?
+              </kbd>
+            </button>
+            <span>•</span>
             <span>React 19 + TypeScript</span>
             <span>•</span>
-            <span>Min-Cash-Flow Graph Engine</span>
-            <span>•</span>
-            <span>Vitest 100% Pass</span>
+            <span>Min-Cash-Flow Graph</span>
           </div>
         </div>
       </footer>
@@ -211,6 +254,11 @@ export default function App() {
         isOpen={isCreateTripOpen}
         onClose={() => setIsCreateTripOpen(false)}
         onCreateTrip={handleCreateTrip}
+      />
+
+      <ShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
       />
     </div>
   );

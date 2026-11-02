@@ -6,6 +6,7 @@ import {
   FileText,
   Users,
   Plus,
+  Keyboard,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
@@ -21,6 +22,7 @@ interface NavbarProps {
   onOpenExportModal: () => void;
   onOpenParticipantsModal: () => void;
   onOpenCreateTripModal: () => void;
+  onOpenShortcutsModal: () => void;
 }
 
 export function Navbar({
@@ -33,6 +35,7 @@ export function Navbar({
   onOpenExportModal,
   onOpenParticipantsModal,
   onOpenCreateTripModal,
+  onOpenShortcutsModal,
 }: NavbarProps) {
   const tabs = [
     { id: 'landing', label: 'Головна', icon: '🏠' },
@@ -122,6 +125,16 @@ export function Navbar({
               className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
               <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Shortcuts Help */}
+            <button
+              onClick={onOpenShortcutsModal}
+              title="Гарячі клавіші (натисніть ?)"
+              className="p-1.5 sm:px-2 sm:py-1.5 rounded-xl text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800 transition flex items-center gap-1"
+            >
+              <Keyboard className="w-3.5 h-3.5 text-zinc-500" />
+              <span className="hidden lg:inline text-[9px] font-mono font-bold text-zinc-400 border border-zinc-200 dark:border-zinc-700 px-1 rounded">?</span>
             </button>
 
             {/* Theme Picker */}
