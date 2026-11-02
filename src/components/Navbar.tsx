@@ -152,7 +152,7 @@ export function Navbar({
         </div>
 
         {/* Tab Navigation (Linear Style) */}
-        <nav className="flex space-x-1 overflow-x-auto py-1 scrollbar-none border-t border-neutral-100 dark:border-neutral-850">
+        <nav className="flex space-x-1 overflow-x-auto py-1 scrollbar-none border-t border-neutral-100 dark:border-neutral-800">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

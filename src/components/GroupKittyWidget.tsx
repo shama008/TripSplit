@@ -214,7 +214,7 @@ export function GroupKittyWidget({
             >
               {kittySummary.balance.toLocaleString('uk-UA')}
             </span>
-            <span className="text-neutral-500 font-semibold text-sm">
+            <span className="text-neutral-500 dark:text-neutral-400 font-semibold text-sm">
               {trip.baseCurrency} залишок
             </span>
           </div>
@@ -270,43 +270,43 @@ export function GroupKittyWidget({
       <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-neutral-100 dark:divide-neutral-800 text-xs">
         {/* Metric 1: Collected */}
         <div className="p-4 sm:p-5">
-          <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
-            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300 mb-1">
+            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" />
             <span className="font-medium">Зібрано авансом</span>
           </div>
           <div className="text-base sm:text-lg font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
             {kittySummary.totalCollected.toLocaleString('uk-UA')} {trip.baseCurrency}
           </div>
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
             {contributions.length} {contributions.length === 1 ? 'раунд збору' : 'раунди'}
           </p>
         </div>
 
         {/* Metric 2: Spent */}
         <div className="p-4 sm:p-5">
-          <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
+          <div className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300 mb-1">
             <ArrowDownRight className="w-3.5 h-3.5 text-neutral-400" />
             <span className="font-medium">Витрачено з каси</span>
           </div>
           <div className="text-base sm:text-lg font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
             {kittySummary.totalSpent.toLocaleString('uk-UA')} {trip.baseCurrency}
           </div>
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
             {kittyExpenses.length} {kittyExpenses.length === 1 ? 'чек' : 'чеків'}
           </p>
         </div>
 
         {/* Metric 3: Refund per person */}
         <div className="p-4 sm:p-5">
-          <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
-            <Coins className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="flex items-center gap-1.5 text-neutral-600 dark:text-neutral-300 mb-1">
+            <Coins className="w-3.5 h-3.5 text-emerald-500" />
             <span className="font-medium">
               {kittySummary.balance >= 0 ? 'До повернення кожному' : 'Доплата з кожного'}
             </span>
           </div>
           <div
             className={`text-base sm:text-lg font-bold font-mono-num ${
-              kittySummary.balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'
+              kittySummary.balance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
             }`}
           >
             {kittySummary.balance >= 0
@@ -314,30 +314,34 @@ export function GroupKittyWidget({
               : `-${kittySummary.deficitPerPerson.toLocaleString('uk-UA')}`}{' '}
             {trip.baseCurrency}
           </div>
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
             {kittySummary.balance >= 0 ? 'Рівний розподіл залишку' : 'Покриття перевитрати'}
           </p>
         </div>
       </div>
 
       {/* Expandable Ledger Accordion */}
-      <div className="border-t border-neutral-100 dark:border-neutral-800 px-5 py-3 bg-neutral-50/50 dark:bg-neutral-850/30">
+      <div className="border-t border-neutral-100 dark:border-neutral-800 px-5 py-3.5 bg-neutral-50/70 dark:bg-neutral-900/60">
         <button
           onClick={() => setShowHistory(!showHistory)}
-          className="w-full flex items-center justify-between text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition"
+          className="w-full flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:text-neutral-950 dark:hover:text-white transition"
         >
-          <span className="flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-neutral-400" />
+          <span className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             <span>Історія операцій каси ({contributions.length + kittyExpenses.length})</span>
           </span>
-          {showHistory ? <ChevronUp className="w-4 h-4 text-neutral-400" /> : <ChevronDown className="w-4 h-4 text-neutral-400" />}
+          {showHistory ? (
+            <ChevronUp className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
+          )}
         </button>
 
         {showHistory && (
           <div className="mt-3 pt-3 border-t border-neutral-200/60 dark:border-neutral-800 space-y-4 animate-fade-in-up">
             {/* Contributions */}
             <div>
-              <div className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+              <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2">
                 Внески учасників
               </div>
               <div className="divide-y divide-neutral-100 dark:divide-neutral-800 rounded-xl border border-neutral-200/70 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
@@ -347,7 +351,7 @@ export function GroupKittyWidget({
                       <div className="font-medium text-neutral-900 dark:text-neutral-100">
                         {c.notes || 'Поповнення фонду'}
                       </div>
-                      <div className="text-[11px] text-neutral-400 font-mono-num">
+                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-num">
                         {c.date} • по {c.amountPerPerson.toLocaleString('uk-UA')} ₴ з {participantCount} друзів
                       </div>
                     </div>
@@ -362,7 +366,7 @@ export function GroupKittyWidget({
             {/* Expenses */}
             {kittyExpenses.length > 0 && (
               <div>
-                <div className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                <div className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2">
                   Витрати, оплачені з каси
                 </div>
                 <div className="divide-y divide-neutral-100 dark:divide-neutral-800 rounded-xl border border-neutral-200/70 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden">
@@ -370,7 +374,7 @@ export function GroupKittyWidget({
                     <div key={exp.id} className="p-3 flex items-center justify-between text-xs">
                       <div>
                         <div className="font-medium text-neutral-900 dark:text-neutral-100">{exp.title}</div>
-                        <div className="text-[11px] text-neutral-400 font-mono-num">
+                        <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-num">
                           {exp.date} • {exp.notes || 'Без приміток'}
                         </div>
                       </div>
