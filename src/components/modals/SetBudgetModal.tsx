@@ -132,7 +132,7 @@ export function SetBudgetModal({
               <input
                 type="number"
                 min="0"
-                step="500"
+                step="any"
                 required
                 value={totalBudget || ''}
                 onChange={(e) => handleTotalChange(parseFloat(e.target.value) || 0)}
@@ -177,7 +177,7 @@ export function SetBudgetModal({
               <input
                 type="number"
                 min="0"
-                step="100"
+                step="any"
                 value={dailyBudgetLimit || ''}
                 onChange={(e) => setDailyBudgetLimit(parseFloat(e.target.value) || 0)}
                 className="w-full px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-mono-num font-bold text-sm focus:ring-1 focus:ring-accent"
@@ -228,7 +228,7 @@ export function SetBudgetModal({
                           <input
                             type="number"
                             min="0"
-                            step="500"
+                            step="any"
                             placeholder="Немає"
                             value={val}
                             onChange={(e) => handleCategoryCapChange(cat, parseFloat(e.target.value) || 0)}

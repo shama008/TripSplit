@@ -193,7 +193,7 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
               <input
                 type="number"
                 min="0.01"
-                step="0.01"
+                step="any"
                 required
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
