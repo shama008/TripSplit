@@ -148,3 +148,4 @@ describe('Group Kitty Engine - Shared Fund Calculations', () => {
     expect(summary.status).toBe('low');
   });
 });
+

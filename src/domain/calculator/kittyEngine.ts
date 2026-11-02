@@ -90,3 +90,4 @@ export function calculateKittySummary(trip: Trip): KittySummary {
 export function getKittyExpenses(expenses: Expense[]): Expense[] {
   return expenses.filter((e) => e.paidById === KITTY_PAYER_ID);
 }
+

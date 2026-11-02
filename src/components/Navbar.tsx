@@ -39,10 +39,11 @@ export function Navbar({
 }: NavbarProps) {
   const tabs = [
     { id: 'landing', label: 'Головна', icon: '🏠' },
-    { id: 'overview', label: 'Огляд подорожі', icon: '🧭' },
+    { id: 'overview', label: 'Огляд', icon: '🧭' },
     { id: 'itinerary', label: 'Маршрут', icon: '📅' },
     { id: 'packing', label: 'Що взяти', icon: '🎒' },
     { id: 'expenses', label: 'Витрати', icon: '💸' },
+    { id: 'kitty', label: 'Спільна каса', icon: '🏦' },
     { id: 'settlements', label: 'Борги & Спліт', icon: '🔄' },
     { id: 'ideas', label: 'Напрямки', icon: '💡' },
   ];

@@ -1,5 +1,6 @@
 import { Trip, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
-import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter } from 'lucide-react';
+import { KittySummary } from '../domain/calculator/kittyEngine';
+import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { ExpensesAnalytics } from './ExpensesAnalytics';
 
@@ -8,6 +9,8 @@ interface ExpensesTabProps {
   totalSpending: number;
   onOpenAddModal: () => void;
   onDeleteExpense: (expenseId: string) => void;
+  kittySummary?: KittySummary;
+  onNavigateTab?: (tabId: string) => void;
 }
 
 export function ExpensesTab({
@@ -15,6 +18,8 @@ export function ExpensesTab({
   totalSpending,
   onOpenAddModal,
   onDeleteExpense,
+  kittySummary,
+  onNavigateTab,
 }: ExpensesTabProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'both' | 'analytics' | 'list'>('both');
@@ -135,6 +140,37 @@ export function ExpensesTab({
               if (activeView === 'analytics') setActiveView('both');
             }}
           />
+        </div>
+      )}
+
+      {/* Group Kitty Alert / Summary Banner */}
+      {kittySummary?.isEnabled && (
+        <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold border border-amber-500/30 shrink-0">
+              <PiggyBank className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-black text-sm text-zinc-900 dark:text-zinc-100">
+                  🏦 Спільна каса подорожі: {kittySummary.balance.toLocaleString('uk-UA')} {trip.baseCurrency}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  {kittySummary.refundPerPerson > 0 ? `+${kittySummary.refundPerPerson.toLocaleString('uk-UA')} ₴ кожному` : 'Збалансовано'}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                Зібрано {kittySummary.totalCollected.toLocaleString('uk-UA')} ₴ • Витрачено з каси {kittySummary.totalSpent.toLocaleString('uk-UA')} ₴ • {kittySummary.transactionsCount} чек(ів)
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => onNavigateTab ? onNavigateTab('kitty') : undefined}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-xs whitespace-nowrap self-stretch sm:self-auto justify-center hover:scale-[1.02] active:scale-[0.98]"
+          >
+            <span>Деталі каси</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

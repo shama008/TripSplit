@@ -8,6 +8,7 @@ import { ItineraryTab } from './components/ItineraryTab';
 import { PackingTab } from './components/PackingTab';
 import { ExpensesTab } from './components/ExpensesTab';
 import { SettlementsTab } from './components/SettlementsTab';
+import { GroupKittyWidget } from './components/GroupKittyWidget';
 import { IdeasTab } from './components/IdeasTab';
 import { AddExpenseModal } from './components/modals/AddExpenseModal';
 import { AddPackingItemModal } from './components/modals/AddPackingItemModal';
@@ -168,7 +169,22 @@ export default function App() {
                 totalSpending={totalSpending}
                 onOpenAddModal={() => setIsAddExpenseOpen(true)}
                 onDeleteExpense={deleteExpense}
+                kittySummary={kittySummary}
+                onNavigateTab={setActiveTab}
               />
+            )}
+
+            {activeTab === 'kitty' && (
+              <div className="space-y-6">
+                <GroupKittyWidget
+                  trip={trip}
+                  kittySummary={kittySummary}
+                  onEnableKitty={enableGroupKitty}
+                  onAddContribution={addKittyContribution}
+                  onToggleKitty={toggleGroupKitty}
+                  onOpenAddExpense={() => setIsAddExpenseOpen(true)}
+                />
+              </div>
             )}
 
             {activeTab === 'settlements' && (

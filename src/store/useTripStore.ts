@@ -24,12 +24,24 @@ export function useTripStore() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Seamless migration for existing demo trips without groupKitty
-        if (parsed.id === DEMO_TRIP.id && !parsed.groupKitty) {
-          parsed.groupKitty = DEMO_TRIP.groupKitty;
-          if (!parsed.expenses?.some((e: Expense) => e.id === 'exp-kitty-1')) {
-            const demoExp = DEMO_TRIP.expenses.find((e) => e.id === 'exp-kitty-1');
-            if (demoExp) parsed.expenses = [...(parsed.expenses || []), demoExp];
+        // Ensure groupKitty is always initialized and enabled
+        if (!parsed.groupKitty) {
+          parsed.groupKitty = DEMO_TRIP.groupKitty || {
+            isEnabled: true,
+            contributions: [
+              {
+                id: 'contrib-demo-1',
+                date: parsed.startDate || new Date().toISOString().split('T')[0],
+                amountPerPerson: 1000,
+                notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
+              },
+            ],
+          };
+        }
+        if (!parsed.expenses?.some((e: Expense) => e.paidById === 'kitty')) {
+          const demoKittyExp = DEMO_TRIP.expenses.find((e) => e.paidById === 'kitty');
+          if (demoKittyExp) {
+            parsed.expenses = [...(parsed.expenses || []), demoKittyExp];
           }
         }
         return parsed;

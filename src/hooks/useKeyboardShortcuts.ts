@@ -17,8 +17,9 @@ const TAB_INDEX_MAP: Record<string, string> = {
   '3': 'itinerary',
   '4': 'packing',
   '5': 'expenses',
-  '6': 'settlements',
-  '7': 'ideas',
+  '6': 'kitty',
+  '7': 'settlements',
+  '8': 'ideas',
 };
 
 export function useKeyboardShortcuts({
@@ -89,9 +90,16 @@ export function useKeyboardShortcuts({
       }
 
       // R -> Report
-      if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') {
+      if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         onOpenExportReport();
+        return;
+      }
+
+      // K -> Group Kitty
+      if (e.key === 'k' || e.key === 'K' || e.key === 'л' || e.key === 'Л') {
+        e.preventDefault();
+        onTabChange('kitty');
         return;
       }
 
