@@ -1,4 +1,4 @@
-import { Trip } from './types';
+import { Trip, KITTY_PAYER_ID } from './types';
 
 export const DEMO_TRIP: Trip = {
   id: 'trip-karpaty-2026',
@@ -215,7 +215,38 @@ export const DEMO_TRIP: Trip = {
       notes: 'Оплата онлайн карткою в євро',
       createdAt: '2026-05-15T09:00:00Z',
     },
+    {
+      id: 'exp-kitty-1',
+      tripId: 'trip-karpaty-2026',
+      title: 'Карпатські чани на гірських травах та карпатський чай',
+      category: 'entertainment',
+      amount: 2800,
+      currency: 'UAH',
+      exchangeRateToBase: 1,
+      paidById: KITTY_PAYER_ID,
+      splitType: 'equal',
+      splits: [
+        { participantId: 'p1', amount: 700 },
+        { participantId: 'p2', amount: 700 },
+        { participantId: 'p3', amount: 700 },
+        { participantId: 'p4', amount: 700 },
+      ],
+      date: '2026-05-15',
+      notes: 'Оплачено готівкою зі спільної каси компанії',
+      createdAt: '2026-05-15T18:30:00Z',
+    },
   ],
+  groupKitty: {
+    isEnabled: true,
+    contributions: [
+      {
+        id: 'contrib-demo-1',
+        date: '2026-05-13',
+        amountPerPerson: 1000,
+        notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
+      },
+    ],
+  },
   settlements: [],
   createdAt: '2026-05-10T12:00:00Z',
   updatedAt: '2026-05-15T18:00:00Z',

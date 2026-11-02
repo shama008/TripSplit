@@ -1,4 +1,4 @@
-import { Expense, SettlementPayment, ParticipantSummary } from '../types';
+import { Expense, SettlementPayment, ParticipantSummary, KITTY_PAYER_ID } from '../types';
 import { roundToTwoDecimals } from './splitEngine';
 
 /**
@@ -24,6 +24,11 @@ export function calculateBalances(
 
   // 1. Process all expenses
   for (const exp of expenses) {
+    // If expense was paid from shared group kitty, it does not credit an individual payer
+    if (exp.paidById === KITTY_PAYER_ID) {
+      continue;
+    }
+
     const rate = exp.exchangeRateToBase > 0 ? exp.exchangeRateToBase : 1;
     const totalAmountInBase = exp.amount * rate;
 

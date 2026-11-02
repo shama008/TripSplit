@@ -49,10 +49,14 @@ export default function App() {
     toggleItineraryStatus,
     deleteItineraryItem,
     settleDebt,
+    enableGroupKitty,
+    addKittyContribution,
+    toggleGroupKitty,
     balances,
     simplifiedDebts,
     totalSpending,
     packingProgress,
+    kittySummary,
   } = useTripStore();
 
   const handleSelectTemplate = (templateId: string) => {
@@ -135,6 +139,7 @@ export default function App() {
                 simplifiedDebts={simplifiedDebts}
                 totalSpending={totalSpending}
                 packingProgress={packingProgress}
+                kittySummary={kittySummary}
                 onNavigateTab={setActiveTab}
               />
             )}
@@ -172,6 +177,11 @@ export default function App() {
                 balances={balances}
                 simplifiedDebts={simplifiedDebts}
                 onSettleDebt={settleDebt}
+                kittySummary={kittySummary}
+                onEnableKitty={enableGroupKitty}
+                onAddKittyContribution={addKittyContribution}
+                onToggleKitty={toggleGroupKitty}
+                onOpenAddExpense={() => setIsAddExpenseOpen(true)}
               />
             )}
 

@@ -1,4 +1,4 @@
-import { Trip, ExpenseCategory } from '../domain/types';
+import { Trip, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
 import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { ExpensesAnalytics } from './ExpensesAnalytics';
@@ -40,7 +40,9 @@ export function ExpensesTab({
       // Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const payerName = getParticipant(exp.paidById)?.name.toLowerCase() || '';
+        const payerName = exp.paidById === KITTY_PAYER_ID
+          ? 'спільна каса'
+          : getParticipant(exp.paidById)?.name.toLowerCase() || '';
         const titleMatch = exp.title.toLowerCase().includes(q);
         const notesMatch = exp.notes?.toLowerCase().includes(q) || false;
         const payerMatch = payerName.includes(q);
@@ -167,6 +169,9 @@ export function ExpensesTab({
               className="px-3 py-2 rounded-xl border border-zinc-200/70 dark:border-zinc-700/70 bg-zinc-50 dark:bg-zinc-800/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-accent"
             >
               <option value="">Всі платники ({trip.participants.length})</option>
+              {(trip.groupKitty?.isEnabled || trip.expenses.some((e) => e.paidById === KITTY_PAYER_ID)) && (
+                <option value={KITTY_PAYER_ID}>🏦 Спільна каса</option>
+              )}
               {trip.participants.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -261,7 +266,14 @@ export function ExpensesTab({
                               <span>•</span>
                               <span className="flex items-center gap-1">
                                 <CreditCard className="w-3 h-3 text-zinc-400" />
-                                Оплатив: <strong className="text-zinc-800 dark:text-zinc-200">{payer?.name}</strong>
+                                Оплатив:{' '}
+                                {exp.paidById === KITTY_PAYER_ID ? (
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold text-[11px] border border-amber-500/20">
+                                    🏦 Спільна каса
+                                  </span>
+                                ) : (
+                                  <strong className="text-zinc-800 dark:text-zinc-200">{payer?.name}</strong>
+                                )}
                               </span>
                               <span className="hidden sm:inline">•</span>
                               <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">

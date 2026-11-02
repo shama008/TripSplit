@@ -1,4 +1,6 @@
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
+import { KittySummary } from '../domain/calculator/kittyEngine';
+import { GroupKittyWidget } from './GroupKittyWidget';
 import { ArrowRight, CheckCircle2, Sparkles, ArrowRightLeft } from 'lucide-react';
 
 interface SettlementsTabProps {
@@ -6,6 +8,11 @@ interface SettlementsTabProps {
   balances: Record<string, ParticipantSummary>;
   simplifiedDebts: SimplifiedDebt[];
   onSettleDebt: (fromId: string, toId: string, amount: number) => void;
+  kittySummary: KittySummary;
+  onEnableKitty: (amountPerPerson: number) => void;
+  onAddKittyContribution: (amountPerPerson: number, notes?: string) => void;
+  onToggleKitty?: (enabled: boolean) => void;
+  onOpenAddExpense?: () => void;
 }
 
 export function SettlementsTab({
@@ -13,6 +20,11 @@ export function SettlementsTab({
   balances,
   simplifiedDebts,
   onSettleDebt,
+  kittySummary,
+  onEnableKitty,
+  onAddKittyContribution,
+  onToggleKitty,
+  onOpenAddExpense,
 }: SettlementsTabProps) {
   const getParticipant = (id: string) => {
     return trip.participants.find((p) => p.id === id);
@@ -22,6 +34,16 @@ export function SettlementsTab({
 
   return (
     <div className="space-y-6">
+      {/* Group Kitty / Shared Fund Widget */}
+      <GroupKittyWidget
+        trip={trip}
+        kittySummary={kittySummary}
+        onEnableKitty={onEnableKitty}
+        onAddContribution={onAddKittyContribution}
+        onToggleKitty={onToggleKitty}
+        onOpenAddExpense={onOpenAddExpense}
+      />
+
       {/* Algorithm Explainer Banner */}
       <div className="bg-zinc-950 dark:bg-zinc-900 text-white p-6 rounded-3xl shadow-lg border border-zinc-800">
         <div className="max-w-2xl">

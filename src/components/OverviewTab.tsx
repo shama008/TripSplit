@@ -1,6 +1,7 @@
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
+import { KittySummary } from '../domain/calculator/kittyEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, Sparkles, ArrowRight } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, Sparkles, ArrowRight, PiggyBank } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -8,6 +9,7 @@ interface OverviewTabProps {
   simplifiedDebts: SimplifiedDebt[];
   totalSpending: number;
   packingProgress: number;
+  kittySummary?: KittySummary;
   onNavigateTab: (tabId: string) => void;
 }
 
@@ -17,6 +19,7 @@ export function OverviewTab({
   simplifiedDebts,
   totalSpending,
   packingProgress,
+  kittySummary,
   onNavigateTab,
 }: OverviewTabProps) {
   const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
@@ -160,6 +163,37 @@ export function OverviewTab({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Group Kitty Quick Card if enabled */}
+      {kittySummary?.isEnabled && (
+        <div className="p-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0 border border-amber-500/25">
+              <PiggyBank className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-extrabold text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">
+                  Спільна каса: {kittySummary.balance.toLocaleString('uk-UA')} {trip.baseCurrency}
+                </h4>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  {kittySummary.refundPerPerson > 0 ? `+${kittySummary.refundPerPerson.toLocaleString('uk-UA')} ₴ кожному` : 'У балансі'}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                Зібрано {kittySummary.totalCollected.toLocaleString('uk-UA')} ₴ • Витрачено з каси {kittySummary.totalSpent.toLocaleString('uk-UA')} ₴ ({kittySummary.spentPercentage}% фонду)
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => onNavigateTab('settlements')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-xs whitespace-nowrap hover:scale-[1.02] active:scale-[0.98]"
+          >
+            <span>Керувати касою</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Quick Split Playground */}
       <QuickSplitWidget />

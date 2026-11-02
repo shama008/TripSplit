@@ -65,7 +65,9 @@ export function ExpensesAnalytics({
     ? [...trip.expenses].sort((a, b) => (b.amount * b.exchangeRateToBase) - (a.amount * a.exchangeRateToBase))[0]
     : null;
   const topExpensePayer = topExpense
-    ? trip.participants.find((p) => p.id === topExpense.paidById)?.name
+    ? topExpense.paidById === 'kitty'
+      ? '🏦 Спільна каса'
+      : trip.participants.find((p) => p.id === topExpense.paidById)?.name
     : '';
 
   // 4. Days calculation

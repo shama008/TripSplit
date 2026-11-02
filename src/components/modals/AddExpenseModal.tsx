@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Trip, Expense, ExpenseCategory, SplitType, CurrencyCode } from '../../domain/types';
+import { Trip, Expense, ExpenseCategory, SplitType, CurrencyCode, KITTY_PAYER_ID } from '../../domain/types';
 import { calculateSplits } from '../../domain/calculator/splitEngine';
-import { X, Receipt, Check, AlertCircle } from 'lucide-react';
+import { calculateKittySummary } from '../../domain/calculator/kittyEngine';
+import { X, Receipt, Check, AlertCircle, PiggyBank } from 'lucide-react';
 
 interface AddExpenseModalProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ const inputCls = 'w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:bo
 
 export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpenseModalProps) {
   if (!isOpen) return null;
+
+  const kittySummary = calculateKittySummary(trip);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('food_drinks');
@@ -228,6 +231,11 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
                 onChange={(e) => setPaidById(e.target.value)}
                 className={inputCls}
               >
+                {kittySummary.isEnabled && (
+                  <option value={KITTY_PAYER_ID}>
+                    🏦 Спільна каса (Залишок: {kittySummary.balance.toLocaleString('uk-UA')} {trip.baseCurrency})
+                  </option>
+                )}
                 {trip.participants.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -243,6 +251,15 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
               />
             </div>
           </div>
+
+          {paidById === KITTY_PAYER_ID && (
+            <div className="p-3 rounded-xl bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
+              <PiggyBank className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>
+                Оплата з каси: кошти спишуться із загального банку подорожі. Взаємні борги між друзями <strong>не нараховуватимуться</strong>.
+              </span>
+            </div>
+          )}
 
           {/* Split Mode Selector */}
           <div>

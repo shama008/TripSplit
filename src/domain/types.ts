@@ -89,6 +89,20 @@ export interface PackingItem {
   isPacked: boolean;
 }
 
+export const KITTY_PAYER_ID = 'kitty';
+
+export interface KittyContribution {
+  id: string;
+  date: string;
+  amountPerPerson: number;     // Amount collected from each participant in base currency
+  notes?: string;
+}
+
+export interface GroupKitty {
+  isEnabled: boolean;
+  contributions: KittyContribution[];
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -102,6 +116,7 @@ export interface Trip {
   settlements: SettlementPayment[];
   itinerary: ItineraryItem[];
   packingList: PackingItem[];
+  groupKitty?: GroupKitty;
   createdAt: string;
   updatedAt: string;
 }

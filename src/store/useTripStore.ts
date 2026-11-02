@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem, Participant } from '../domain/types';
+import { Trip, SettlementPayment, Expense, ItineraryItem, PackingItem, Participant, GroupKitty } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
+import { calculateKittySummary } from '../domain/calculator/kittyEngine';
 
 const STORAGE_KEY = 'tripsplit_active_trip_v1';
 
@@ -179,6 +180,56 @@ export function useTripStore() {
     }));
   };
 
+  // Group Kitty: Enable or update kitty
+  const enableGroupKitty = (amountPerPerson: number) => {
+    const newKitty: GroupKitty = {
+      isEnabled: true,
+      contributions: [
+        {
+          id: `contrib-${Date.now()}`,
+          date: new Date().toISOString().split('T')[0],
+          amountPerPerson,
+          notes: 'Початковий внесок у касу',
+        },
+      ],
+    };
+    setTrip((prev) => ({
+      ...prev,
+      groupKitty: newKitty,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const addKittyContribution = (amountPerPerson: number, notes?: string) => {
+    setTrip((prev) => {
+      const currentKitty = prev.groupKitty || { isEnabled: true, contributions: [] };
+      return {
+        ...prev,
+        groupKitty: {
+          isEnabled: true,
+          contributions: [
+            ...currentKitty.contributions,
+            {
+              id: `contrib-${Date.now()}`,
+              date: new Date().toISOString().split('T')[0],
+              amountPerPerson,
+              notes: notes || 'Поповнення спільної каси',
+            },
+          ],
+        },
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
+  const toggleGroupKitty = (enabled: boolean) => {
+    setTrip((prev) => ({
+      ...prev,
+      groupKitty: prev.groupKitty ? { ...prev.groupKitty, isEnabled: enabled } : undefined,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // Settle a debt between two participants
   const settleDebt = (fromParticipantId: string, toParticipantId: string, amount: number) => {
     const newSettlement: SettlementPayment = {
@@ -220,6 +271,10 @@ export function useTripStore() {
     return Math.round((packedCount / trip.packingList.length) * 100);
   }, [trip.packingList]);
 
+  const kittySummary = useMemo(() => {
+    return calculateKittySummary(trip);
+  }, [trip]);
+
   return {
     trip,
     setTrip,
@@ -237,9 +292,13 @@ export function useTripStore() {
     toggleItineraryStatus,
     deleteItineraryItem,
     settleDebt,
+    enableGroupKitty,
+    addKittyContribution,
+    toggleGroupKitty,
     balances,
     simplifiedDebts,
     totalSpending,
     packingProgress,
+    kittySummary,
   };
 }
