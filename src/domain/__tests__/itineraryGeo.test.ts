@@ -59,3 +59,4 @@ describe('itineraryGeo engine', () => {
     expect(total).toBeGreaterThan(0);
   });
 });
+

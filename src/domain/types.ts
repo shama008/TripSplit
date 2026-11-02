@@ -109,6 +109,12 @@ export interface GroupKitty {
   contributions: KittyContribution[];
 }
 
+export interface TripBudget {
+  totalBudget: number; // Total planned budget in trip's baseCurrency
+  dailyBudgetLimit?: number; // Optional custom daily spending cap
+  categoryBudgets?: Partial<Record<ExpenseCategory, number>>; // Optional caps by category
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -116,6 +122,7 @@ export interface Trip {
   description?: string;
   baseCurrency: CurrencyCode;
   customExchangeRates?: Partial<Record<CurrencyCode, number>>; // Multiplier: 1 unit of foreign currency = X units of baseCurrency
+  budget?: TripBudget;
   startDate?: string;
   endDate?: string;
   participants: Participant[];

@@ -19,6 +19,7 @@ import { CreateTripModal } from './components/modals/CreateTripModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
 import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
+import { SetBudgetModal } from './components/modals/SetBudgetModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
@@ -37,6 +38,7 @@ export default function App() {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isTripSwitcherOpen, setIsTripSwitcherOpen] = useState(false);
   const [isCurrencyRatesOpen, setIsCurrencyRatesOpen] = useState(false);
+  const [isSetBudgetOpen, setIsSetBudgetOpen] = useState(false);
 
   const {
     trips,
@@ -65,11 +67,13 @@ export default function App() {
     toggleGroupKitty,
     updateExchangeRates,
     resetExchangeRates,
+    setTripBudget,
     balances,
     simplifiedDebts,
     totalSpending,
     packingProgress,
     kittySummary,
+    budgetSummary,
   } = useTripStore();
 
   const handleSelectTemplate = (templateId: string) => {
@@ -92,7 +96,8 @@ export default function App() {
     isCreateTripOpen ||
     isShortcutsOpen ||
     isTripSwitcherOpen ||
-    isCurrencyRatesOpen;
+    isCurrencyRatesOpen ||
+    isSetBudgetOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -104,6 +109,7 @@ export default function App() {
     setIsShortcutsOpen(false);
     setIsTripSwitcherOpen(false);
     setIsCurrencyRatesOpen(false);
+    setIsSetBudgetOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -114,6 +120,7 @@ export default function App() {
     onOpenShortcuts: () => setIsShortcutsOpen(true),
     onOpenTripSwitcher: () => setIsTripSwitcherOpen(true),
     onOpenCurrencyRates: () => setIsCurrencyRatesOpen(true),
+    onOpenSetBudget: () => setIsSetBudgetOpen(true),
     onCloseModals: handleCloseModals,
     onTabChange: setActiveTab,
     hasOpenModal,
@@ -164,7 +171,9 @@ export default function App() {
                 totalSpending={totalSpending}
                 packingProgress={packingProgress}
                 kittySummary={kittySummary}
+                budgetSummary={budgetSummary}
                 onNavigateTab={setActiveTab}
+                onOpenSetBudget={() => setIsSetBudgetOpen(true)}
               />
             )}
 
@@ -344,6 +353,13 @@ export default function App() {
         trip={trip}
         onUpdateRates={updateExchangeRates}
         onResetRates={resetExchangeRates}
+      />
+
+      <SetBudgetModal
+        isOpen={isSetBudgetOpen}
+        onClose={() => setIsSetBudgetOpen(false)}
+        trip={trip}
+        onSaveBudget={setTripBudget}
       />
     </div>
   );

@@ -6,6 +6,16 @@ export const DEMO_TRIP: Trip = {
   destination: 'Ясіня - Драгобрат, Карпати',
   description: 'Незабутній вікенд у серці Карпат: гірські вершини, шале на полонині, чани та вечірні посиденьки біля вогнища.',
   baseCurrency: 'UAH',
+  budget: {
+    totalBudget: 35000,
+    dailyBudgetLimit: 7000,
+    categoryBudgets: {
+      accommodation: 15000,
+      food_drinks: 10000,
+      transport: 6000,
+      entertainment: 4000,
+    },
+  },
   startDate: '2026-05-14',
   endDate: '2026-05-18',
   participants: [

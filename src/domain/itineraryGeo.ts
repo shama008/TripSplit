@@ -112,3 +112,4 @@ export function calculateRouteDistanceKm(points: GeoPoint[]): number {
   }
   return Number(total.toFixed(1));
 }
+

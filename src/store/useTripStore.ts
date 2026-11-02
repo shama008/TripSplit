@@ -8,6 +8,7 @@ import {
   Participant,
   GroupKitty,
   CurrencyCode,
+  TripBudget,
 } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import {
@@ -18,6 +19,7 @@ import {
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
 import { calculateKittySummary } from '../domain/calculator/kittyEngine';
+import { calculateBudgetSummary } from '../domain/calculator/budgetEngine';
 import { getDefaultRateToBase } from '../domain/currencyRates';
 
 const TRIPS_COLLECTION_KEY = 'tripsplit_trips_collection_v2';
@@ -497,6 +499,15 @@ export function useTripStore() {
     });
   };
 
+  // Set or update trip budget configuration
+  const setTripBudget = (budget: TripBudget | undefined) => {
+    updateActiveTrip((prev) => ({
+      ...prev,
+      budget,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // Computed financial figures
   const participantIds = useMemo(() => trip.participants.map((p) => p.id), [trip.participants]);
 
@@ -520,6 +531,10 @@ export function useTripStore() {
 
   const kittySummary = useMemo(() => {
     return calculateKittySummary(trip);
+  }, [trip]);
+
+  const budgetSummary = useMemo(() => {
+    return calculateBudgetSummary(trip);
   }, [trip]);
 
   return {
@@ -551,10 +566,12 @@ export function useTripStore() {
     toggleGroupKitty,
     updateExchangeRates,
     resetExchangeRates,
+    setTripBudget,
     balances,
     simplifiedDebts,
     totalSpending,
     packingProgress,
     kittySummary,
+    budgetSummary,
   };
 }

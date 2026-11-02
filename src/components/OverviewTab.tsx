@@ -1,6 +1,8 @@
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
+import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
+import { BudgetTrackerWidget } from './BudgetTrackerWidget';
 import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank } from 'lucide-react';
 
 interface OverviewTabProps {
@@ -10,7 +12,9 @@ interface OverviewTabProps {
   totalSpending: number;
   packingProgress: number;
   kittySummary?: KittySummary;
+  budgetSummary: BudgetSummary;
   onNavigateTab: (tabId: string) => void;
+  onOpenSetBudget: () => void;
 }
 
 export function OverviewTab({
@@ -20,7 +24,9 @@ export function OverviewTab({
   totalSpending,
   packingProgress,
   kittySummary,
+  budgetSummary,
   onNavigateTab,
+  onOpenSetBudget,
 }: OverviewTabProps) {
   const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
   const myName = trip.participants[0]?.name ?? 'Ви';
@@ -136,6 +142,13 @@ export function OverviewTab({
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">Точок відвідано</p>
         </div>
       </div>
+
+      {/* Budget & Burn-Rate Tracker Widget */}
+      <BudgetTrackerWidget
+        trip={trip}
+        budgetSummary={budgetSummary}
+        onOpenSetBudget={onOpenSetBudget}
+      />
 
       {/* Debt Optimizer Preview Banner */}
       <div className="bg-neutral-100 dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

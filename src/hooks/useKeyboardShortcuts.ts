@@ -8,6 +8,7 @@ interface KeyboardShortcutsHandlers {
   onOpenShortcuts: () => void;
   onOpenTripSwitcher?: () => void;
   onOpenCurrencyRates?: () => void;
+  onOpenSetBudget?: () => void;
   onCloseModals: () => void;
   onTabChange: (tabId: string) => void;
   hasOpenModal: boolean;
@@ -32,6 +33,7 @@ export function useKeyboardShortcuts({
   onOpenShortcuts,
   onOpenTripSwitcher,
   onOpenCurrencyRates,
+  onOpenSetBudget,
   onCloseModals,
   onTabChange,
   hasOpenModal,
@@ -125,6 +127,15 @@ export function useKeyboardShortcuts({
         }
       }
 
+      // B -> Budget & Burn-Rate (Бюджет)
+      if (e.key === 'b' || e.key === 'B' || e.key === 'и' || e.key === 'И') {
+        if (onOpenSetBudget) {
+          e.preventDefault();
+          onOpenSetBudget();
+          return;
+        }
+      }
+
       // 1-7 -> Tab Switch
       if (TAB_INDEX_MAP[e.key]) {
         e.preventDefault();
@@ -142,6 +153,7 @@ export function useKeyboardShortcuts({
     onOpenShortcuts,
     onOpenTripSwitcher,
     onOpenCurrencyRates,
+    onOpenSetBudget,
     onCloseModals,
     onTabChange,
     hasOpenModal,
