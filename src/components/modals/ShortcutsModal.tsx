@@ -12,24 +12,17 @@ interface ShortcutItem {
 }
 
 const SHORTCUTS: ShortcutItem[] = [
-  { keys: ['N'], description: 'Додати новий чек (витрату)', category: 'Дії' },
-  { keys: ['B'], description: 'Налаштувати бюджет та Burn-Rate', category: 'Дії' },
-  { keys: ['C'], description: 'Налаштувати обмінні курси валют', category: 'Дії' },
-  { keys: ['M'], description: 'Менеджер усіх поїздок («Мої подорожі»)', category: 'Дії' },
-  { keys: ['T'], description: 'Створити нову подорож з нуля', category: 'Дії' },
-  { keys: ['P'], description: 'Керувати списком друзів / учасників', category: 'Дії' },
-  { keys: ['R'], description: 'Відкрити офіційний звіт подорожі', category: 'Дії' },
-  { keys: ['D'], description: 'Експорт / імпорт даних (CSV, JSON-бекап)', category: 'Дії' },
-  { keys: ['K'], description: 'Відкрити Спільну касу', category: 'Дії' },
-  { keys: ['1'], description: 'Перейти на «Головну»', category: 'Навігація' },
-  { keys: ['2'], description: 'Перейти в «Огляд подорожі»', category: 'Навігація' },
-  { keys: ['3'], description: 'Перейти в «Маршрут по днях»', category: 'Навігація' },
-  { keys: ['4'], description: 'Перейти в «Що взяти (Чек-лист)»', category: 'Навігація' },
-  { keys: ['5'], description: 'Перейти в «Витрати та діаграми»', category: 'Навігація' },
-  { keys: ['6'], description: 'Перейти в «🏦 Спільна каса»', category: 'Навігація' },
-  { keys: ['7'], description: 'Перейти в «Борги & Спліт»', category: 'Навігація' },
-  { keys: ['8'], description: 'Перейти в «Готові напрямки»', category: 'Навігація' },
-  { keys: ['?'], description: 'Відкрити це вікно гарячих клавіш', category: 'Загальне' },
+  { keys: ['N', 'Т'], description: 'Додати новий чек (витрату)', category: 'Дії' },
+  { keys: ['B', 'И'], description: 'Налаштувати бюджет та Burn-Rate', category: 'Дії' },
+  { keys: ['C', 'С'], description: 'Налаштувати обмінні курси валют', category: 'Дії' },
+  { keys: ['M', 'Ь'], description: 'Менеджер усіх поїздок («Мої подорожі»)', category: 'Дії' },
+  { keys: ['T', 'Е'], description: 'Створити нову подорож з нуля', category: 'Дії' },
+  { keys: ['P', 'З'], description: 'Керувати списком друзів / учасників', category: 'Дії' },
+  { keys: ['R', 'К'], description: 'Відкрити офіційний звіт подорожі', category: 'Дії' },
+  { keys: ['D', 'В'], description: 'Експорт / імпорт даних (CSV, JSON-бекап)', category: 'Дії' },
+  { keys: ['K', 'Л'], description: 'Відкрити Спільну касу', category: 'Дії' },
+  { keys: ['1-8'], description: 'Швидке перемикання між вкладками', category: 'Навігація' },
+  { keys: ['?'], description: 'Відкрити це вікно гарячих клавіш (будь-яка мова)', category: 'Загальне' },
   { keys: ['Esc'], description: 'Закрити будь-яке відкрите вікно', category: 'Загальне' },
 ];
 
@@ -98,7 +91,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
 
           <div className="p-3 rounded-lg bg-accent-light text-accent text-xs font-semibold border border-accent/30 flex items-center gap-2">
             <Command className="w-4 h-4 shrink-0" />
-            <span>Шорткати активні автоматично, коли ви не вводите текст у поля форми.</span>
+            <span>Працює з будь-якою мовною розкладкою клавіатури (українська, англійська тощо), коли фокус не в полях введення.</span>
           </div>
         </div>
 
