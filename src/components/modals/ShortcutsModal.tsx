@@ -19,6 +19,7 @@ const SHORTCUTS: ShortcutItem[] = [
   { keys: ['T'], description: 'Створити нову подорож з нуля', category: 'Дії' },
   { keys: ['P'], description: 'Керувати списком друзів / учасників', category: 'Дії' },
   { keys: ['R'], description: 'Відкрити офіційний звіт подорожі', category: 'Дії' },
+  { keys: ['D'], description: 'Експорт / імпорт даних (CSV, JSON-бекап)', category: 'Дії' },
   { keys: ['K'], description: 'Відкрити Спільну касу', category: 'Дії' },
   { keys: ['1'], description: 'Перейти на «Головну»', category: 'Навігація' },
   { keys: ['2'], description: 'Перейти в «Огляд подорожі»', category: 'Навігація' },

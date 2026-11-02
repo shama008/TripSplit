@@ -3,7 +3,7 @@ import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -15,6 +15,7 @@ interface OverviewTabProps {
   budgetSummary: BudgetSummary;
   onNavigateTab: (tabId: string) => void;
   onOpenSetBudget: () => void;
+  onOpenDataPortability: () => void;
 }
 
 export function OverviewTab({
@@ -27,6 +28,7 @@ export function OverviewTab({
   budgetSummary,
   onNavigateTab,
   onOpenSetBudget,
+  onOpenDataPortability,
 }: OverviewTabProps) {
   const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
   const myName = trip.participants[0]?.name ?? 'Ви';
@@ -202,6 +204,30 @@ export function OverviewTab({
           </button>
         </div>
       )}
+
+      {/* Data Export Quick Card */}
+      <div className="bg-neutral-100 dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 border border-sky-500/25">
+            <HardDriveDownload className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm sm:text-base">
+              Експорт та резервне копіювання
+            </h4>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              CSV-таблиця витрат для Excel • JSON-бекап для перенесення • Імпорт подорожей
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={onOpenDataPortability}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-xs whitespace-nowrap"
+        >
+          <span>Відкрити</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Quick Split Playground */}
       <QuickSplitWidget />

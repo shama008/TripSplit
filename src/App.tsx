@@ -20,6 +20,7 @@ import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
 import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
 import { SetBudgetModal } from './components/modals/SetBudgetModal';
+import { DataPortabilityModal } from './components/modals/DataPortabilityModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
@@ -39,6 +40,7 @@ export default function App() {
   const [isTripSwitcherOpen, setIsTripSwitcherOpen] = useState(false);
   const [isCurrencyRatesOpen, setIsCurrencyRatesOpen] = useState(false);
   const [isSetBudgetOpen, setIsSetBudgetOpen] = useState(false);
+  const [isDataPortabilityOpen, setIsDataPortabilityOpen] = useState(false);
 
   const {
     trips,
@@ -49,6 +51,7 @@ export default function App() {
     duplicateTrip,
     deleteTrip,
     resetToDemo,
+    loadTrip,
     updateParticipantName,
     updateParticipantPaymentDetails,
     addParticipant,
@@ -87,6 +90,11 @@ export default function App() {
     setActiveTab('overview');
   };
 
+  const handleImportTrip = (importedTrip: Trip) => {
+    loadTrip(importedTrip);
+    setActiveTab('overview');
+  };
+
   const hasOpenModal =
     isAddExpenseOpen ||
     isAddPackingOpen ||
@@ -97,7 +105,8 @@ export default function App() {
     isShortcutsOpen ||
     isTripSwitcherOpen ||
     isCurrencyRatesOpen ||
-    isSetBudgetOpen;
+    isSetBudgetOpen ||
+    isDataPortabilityOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -110,6 +119,7 @@ export default function App() {
     setIsTripSwitcherOpen(false);
     setIsCurrencyRatesOpen(false);
     setIsSetBudgetOpen(false);
+    setIsDataPortabilityOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -121,6 +131,7 @@ export default function App() {
     onOpenTripSwitcher: () => setIsTripSwitcherOpen(true),
     onOpenCurrencyRates: () => setIsCurrencyRatesOpen(true),
     onOpenSetBudget: () => setIsSetBudgetOpen(true),
+    onOpenDataPortability: () => setIsDataPortabilityOpen(true),
     onCloseModals: handleCloseModals,
     onTabChange: setActiveTab,
     hasOpenModal,
@@ -174,6 +185,7 @@ export default function App() {
                 budgetSummary={budgetSummary}
                 onNavigateTab={setActiveTab}
                 onOpenSetBudget={() => setIsSetBudgetOpen(true)}
+                onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
               />
             )}
 
@@ -360,6 +372,13 @@ export default function App() {
         onClose={() => setIsSetBudgetOpen(false)}
         trip={trip}
         onSaveBudget={setTripBudget}
+      />
+
+      <DataPortabilityModal
+        isOpen={isDataPortabilityOpen}
+        onClose={() => setIsDataPortabilityOpen(false)}
+        trip={trip}
+        onImportTrip={handleImportTrip}
       />
     </div>
   );

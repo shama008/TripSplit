@@ -9,6 +9,7 @@ interface KeyboardShortcutsHandlers {
   onOpenTripSwitcher?: () => void;
   onOpenCurrencyRates?: () => void;
   onOpenSetBudget?: () => void;
+  onOpenDataPortability?: () => void;
   onCloseModals: () => void;
   onTabChange: (tabId: string) => void;
   hasOpenModal: boolean;
@@ -34,6 +35,7 @@ export function useKeyboardShortcuts({
   onOpenTripSwitcher,
   onOpenCurrencyRates,
   onOpenSetBudget,
+  onOpenDataPortability,
   onCloseModals,
   onTabChange,
   hasOpenModal,
@@ -136,6 +138,15 @@ export function useKeyboardShortcuts({
         }
       }
 
+      // D -> Data Portability (Експорт/Імпорт)
+      if (e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
+        if (onOpenDataPortability) {
+          e.preventDefault();
+          onOpenDataPortability();
+          return;
+        }
+      }
+
       // 1-7 -> Tab Switch
       if (TAB_INDEX_MAP[e.key]) {
         e.preventDefault();
@@ -154,6 +165,7 @@ export function useKeyboardShortcuts({
     onOpenTripSwitcher,
     onOpenCurrencyRates,
     onOpenSetBudget,
+    onOpenDataPortability,
     onCloseModals,
     onTabChange,
     hasOpenModal,
