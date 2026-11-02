@@ -69,6 +69,8 @@ export interface ItineraryItem {
   time?: string;               // e.g. "09:00"
   title: string;
   location?: string;
+  lat?: number;                // Geographic latitude
+  lng?: number;                // Geographic longitude
   notes?: string;
   status: 'planned' | 'visited' | 'skipped';
   costEstimate?: number;

@@ -97,14 +97,32 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Локація</label>
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Локація на мапі</label>
             <input
               type="text"
-              placeholder="напр. Вершина гори або Колиба Смерека"
+              placeholder="напр. Водоспад Пробій або Колиба Смерека"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               className={inputCls}
             />
+            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+              <span className="text-[10px] text-neutral-400">Швидкі локації:</span>
+              {(trip.destination.toLowerCase().includes('крак')
+                ? ['Площа Ринок', 'Вавель', 'Казімєж', 'Сукенниці']
+                : trip.destination.toLowerCase().includes('шацьк') || trip.destination.toLowerCase().includes('світ')
+                ? ['Озеро Світязь', 'Шацьк', 'Урочище Гряда']
+                : ['Яремче', 'Водоспад Пробій', 'Говерла (Заросляк)', 'Буковель']
+              ).map((sug) => (
+                <button
+                  key={sug}
+                  type="button"
+                  onClick={() => setLocation(sug)}
+                  className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 transition"
+                >
+                  📍 {sug}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
