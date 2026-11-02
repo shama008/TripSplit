@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calculator, Users, CheckCircle2 } from 'lucide-react';
+import { Calculator, Users } from 'lucide-react';
 import { splitEqually, splitByPercentage, splitByShares } from '../domain/calculator/splitEngine';
 import { SplitType } from '../domain/types';
 
@@ -57,31 +57,25 @@ export function QuickSplitWidget() {
   const calculatedTotal = results.reduce((sum, r) => sum + r.amount, 0);
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 shadow-xs p-5 sm:p-6 transition-colors">
+    <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6 transition-colors">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 flex items-center justify-center">
-            <Calculator className="w-4 h-4" />
-          </div>
+          <Calculator className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
           <div>
-            <h3 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">
+            <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-sm sm:text-base">
               Калькулятор спліту
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Банківська точність без втрати копійок
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Швидкий розрахунок часток за 3 моделями
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md border border-emerald-200/80 dark:border-emerald-800">
-          <CheckCircle2 className="w-3 h-3" />
-          Penny-accurate
-        </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
         {/* Amount Input */}
         <div>
-          <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+          <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
             Сума чека (₴)
           </label>
           <input
@@ -89,19 +83,19 @@ export function QuickSplitWidget() {
             min="1"
             value={amount}
             onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
-            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-bold focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 transition text-sm font-mono-num"
           />
         </div>
 
         {/* Split Type Selector */}
         <div>
-          <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+          <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
             Тип спліту
           </label>
           <select
             value={splitType}
             onChange={(e) => setSplitType(e.target.value as SplitType)}
-            className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 transition text-sm"
           >
             <option value="equal">Порівну (Equal)</option>
             <option value="percentage">За відсотками (%)</option>
@@ -111,7 +105,7 @@ export function QuickSplitWidget() {
 
         {/* People Count Selector */}
         <div>
-          <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
+          <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
             <span className="flex items-center gap-1">
               <Users className="w-3.5 h-3.5" /> Учасників: {peopleCount}
             </span>
@@ -121,10 +115,10 @@ export function QuickSplitWidget() {
               <button
                 key={count}
                 onClick={() => setPeopleCount(count)}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+                className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition ${
                   peopleCount === count
-                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950'
-                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
+                    : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                 }`}
               >
                 {count}
@@ -135,11 +129,14 @@ export function QuickSplitWidget() {
       </div>
 
       {/* Live Calculated Breakdown */}
-      <div className="bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl p-3.5 border border-zinc-200/70 dark:border-zinc-800">
-        <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 mb-2.5 flex items-center justify-between">
+      <div className="bg-neutral-50 dark:bg-neutral-800/50 rounded-xl p-3.5 border border-neutral-200/70 dark:border-neutral-800">
+        <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-2.5 flex items-center justify-between">
           <span>Результат розподілу:</span>
           <span>
-            Сума: <strong className="text-zinc-900 dark:text-zinc-100">{calculatedTotal.toFixed(2)} ₴</strong>
+            Сума:{' '}
+            <strong className="text-neutral-900 dark:text-neutral-100 font-mono-num font-semibold">
+              {calculatedTotal.toFixed(2)} ₴
+            </strong>
           </span>
         </div>
 
@@ -147,15 +144,15 @@ export function QuickSplitWidget() {
           {results.map((res, i) => (
             <div
               key={i}
-              className="bg-white dark:bg-zinc-900 p-3 rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs"
+              className="bg-white dark:bg-neutral-900 p-3 rounded-lg border border-neutral-200/80 dark:border-neutral-800 shadow-2xs"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">{res.name}</span>
-                <span className="font-extrabold text-indigo-600 dark:text-indigo-400 text-sm">
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100 text-xs">{res.name}</span>
+                <span className="font-semibold text-accent text-sm font-mono-num">
                   {res.amount.toFixed(2)} ₴
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-400 dark:text-zinc-500">{res.detail}</p>
+              <p className="text-[11px] text-neutral-400 dark:text-neutral-500">{res.detail}</p>
             </div>
           ))}
         </div>

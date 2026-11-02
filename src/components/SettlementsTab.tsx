@@ -1,7 +1,7 @@
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { GroupKittyWidget } from './GroupKittyWidget';
-import { ArrowRight, CheckCircle2, Sparkles, ArrowRightLeft } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ArrowRightLeft } from 'lucide-react';
 
 interface SettlementsTabProps {
   trip: Trip;
@@ -45,16 +45,12 @@ export function SettlementsTab({
       />
 
       {/* Algorithm Explainer Banner */}
-      <div className="bg-zinc-950 dark:bg-zinc-900 text-white p-6 rounded-3xl shadow-lg border border-zinc-800">
+      <div className="card-theme p-6 rounded-xl border border-neutral-200 dark:border-neutral-800">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-800 text-emerald-400 border border-zinc-700 mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Greedy Min-Cash-Flow Algorithm • Графова оптимізація</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black tracking-tight mb-2">
+          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight mb-2">
             Розумне погашення боргів
           </h2>
-          <p className="text-zinc-300 dark:text-zinc-400 text-xs sm:text-sm leading-relaxed">
+          <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm leading-relaxed">
             Замість десятків заплутаних переказів між усіма друзями система обчислює чисті баланси 
             та зводить розрахунки до <strong>мінімальної кількості прямих транзакцій</strong> (не більше ніж N - 1).
           </p>
@@ -62,10 +58,10 @@ export function SettlementsTab({
       </div>
 
       {/* Participant Net Balances Grid */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 shadow-xs p-5 sm:p-6">
-        <h3 className="font-extrabold text-zinc-900 dark:text-zinc-100 text-base mb-4 flex items-center justify-between">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
+        <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base mb-4 flex items-center justify-between">
           <span>Фінансовий баланс учасників</span>
-          <span className="text-xs font-semibold text-zinc-400">Базова валюта: {trip.baseCurrency}</span>
+          <span className="text-xs font-semibold text-neutral-400">Базова валюта: {trip.baseCurrency}</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -77,7 +73,7 @@ export function SettlementsTab({
             return (
               <div
                 key={p.id}
-                className="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/40 flex flex-col justify-between"
+                className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2 mb-2">
@@ -87,35 +83,35 @@ export function SettlementsTab({
                     >
                       {p.name[0]}
                     </div>
-                    <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm truncate">
+                    <span className="font-bold text-neutral-900 dark:text-neutral-100 text-sm truncate">
                       {p.name}
                     </span>
                   </div>
 
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-1 mb-3">
+                  <div className="text-xs text-neutral-500 dark:text-neutral-400 space-y-1 mb-3">
                     <div className="flex justify-between">
                       <span>Сплатив усього:</span>
-                      <strong className="text-zinc-700 dark:text-zinc-300">
+                      <strong className="text-neutral-700 dark:text-neutral-300 font-mono-num">
                         {Math.round(summary.totalPaid)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Частка витрат:</span>
-                      <strong className="text-zinc-700 dark:text-zinc-300">
+                      <strong className="text-neutral-700 dark:text-neutral-300 font-mono-num">
                         {Math.round(summary.totalOwed)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
                       </strong>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                <div className="pt-2 border-t border-neutral-200/60 dark:border-neutral-800 flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
                     Баланс:
                   </span>
                   <span
-                    className={`font-black text-sm ${
+                    className={`font-bold font-mono-num text-sm ${
                       isZero
-                        ? 'text-zinc-400'
+                        ? 'text-neutral-400'
                         : isPositive
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : 'text-rose-600 dark:text-rose-400'
@@ -136,29 +132,29 @@ export function SettlementsTab({
       </div>
 
       {/* Optimized Transactions Cards */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/90 dark:border-zinc-800 shadow-xs p-5 sm:p-6">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-extrabold text-zinc-900 dark:text-zinc-100 text-base flex items-center gap-2">
+            <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base flex items-center gap-2">
               <ArrowRightLeft className="w-5 h-5 text-indigo-500" />
               Оптимальні перекази для закриття боргів
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
               Зробіть ці перекази, щоб повністю закрити всі взаємні витрати
             </p>
           </div>
-          <span className="text-xs font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-700">
+          <span className="text-xs font-bold bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 px-2.5 py-1 rounded-full border border-neutral-200 dark:border-neutral-700">
             {simplifiedDebts.length} перекази
           </span>
         </div>
 
         {isAllSettled ? (
-          <div className="text-center py-10 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 p-6">
+          <div className="text-center py-10 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-lg border border-emerald-200/60 dark:border-emerald-800/40 p-6">
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto mb-2" />
-            <h4 className="font-black text-zinc-900 dark:text-zinc-100 text-lg">
+            <h4 className="font-bold text-neutral-900 dark:text-neutral-100 text-lg">
               Усі розрахунки повністю закрито!
             </h4>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 max-w-md mx-auto">
+            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 max-w-md mx-auto">
               Ніхто нікому нічого не винен. Баланс подорожі абсолютно ідеальний.
             </p>
           </div>
@@ -171,7 +167,7 @@ export function SettlementsTab({
               return (
                 <div
                   key={index}
-                  className="p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-700 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-400 dark:hover:border-neutral-700 transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3">
                     {/* Debtor */}
@@ -183,12 +179,12 @@ export function SettlementsTab({
                         {fromPerson?.name[0]}
                       </div>
                       <div>
-                        <div className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{fromPerson?.name}</div>
+                        <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">{fromPerson?.name}</div>
                         <span className="text-[11px] text-rose-500 font-semibold">переказує</span>
                       </div>
                     </div>
 
-                    <ArrowRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-neutral-400 shrink-0" />
 
                     {/* Creditor */}
                     <div className="flex items-center gap-2">
@@ -199,18 +195,18 @@ export function SettlementsTab({
                         {toPerson?.name[0]}
                       </div>
                       <div>
-                        <div className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">{toPerson?.name}</div>
+                        <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">{toPerson?.name}</div>
                         <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">отримує</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100 dark:border-zinc-800">
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-100 dark:border-neutral-800">
                     <div className="text-left sm:text-right">
-                      <div className="text-lg font-black text-zinc-900 dark:text-zinc-100">
+                      <div className="text-lg font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
                         {debt.amount.toFixed(2)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
                       </div>
-                      <span className="text-[10px] text-zinc-400 font-semibold uppercase">Прямий переказ</span>
+                      <span className="text-[10px] text-neutral-400 font-semibold uppercase">Прямий переказ</span>
                     </div>
 
                     <button

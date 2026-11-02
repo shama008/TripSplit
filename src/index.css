@@ -2,163 +2,190 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Color Themes (Tokens & CSS Variables) ──────────────────────────────── */
+/* ── Design Tokens & System Variables ────────────────────────────────────── */
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
+  letter-spacing: -0.011em;
 
-  /* Default: Indigo */
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-light: rgba(99, 102, 241, 0.12);
-  --accent-muted: rgba(99, 102, 241, 0.22);
-  --accent-border: rgba(99, 102, 241, 0.35);
-  --accent-glow: rgba(99, 102, 241, 0.25);
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
-  
-  --app-bg-light: #f8fafc;
-  --app-bg-dark: #090d16;
+  /* Universal neutral canvas */
+  --app-bg-light: #f8f9fb;
+  --app-bg-dark: #0a0b0e;
   --card-bg-light: #ffffff;
-  --card-bg-dark: #111726;
-  --border-light: #e2e8f0;
-  --border-dark: #1e293b;
-}
+  --card-bg-dark: #121318;
+  --border-light: #e5e7eb;
+  --border-dark: #1f222a;
 
-/* 🌸 Rose / Sunset */
-[data-accent="rose"] {
-  --accent: #f43f5e;
-  --accent-hover: #e11d48;
-  --accent-light: rgba(244, 63, 94, 0.12);
-  --accent-muted: rgba(244, 63, 94, 0.22);
-  --accent-border: rgba(244, 63, 94, 0.35);
-  --accent-glow: rgba(244, 63, 94, 0.25);
-  --accent-gradient: linear-gradient(135deg, #f43f5e 0%, #fb7185 50%, #f59e0b 100%);
-
-  --app-bg-light: #fff5f7;
-  --app-bg-dark: #15060d;
-  --card-bg-light: #ffffff;
-  --card-bg-dark: #210c16;
-  --border-light: #fecdd3;
-  --border-dark: #3a1526;
-}
-
-/* 🔮 Violet / Cyber */
-[data-accent="violet"] {
-  --accent: #8b5cf6;
-  --accent-hover: #7c3aed;
-  --accent-light: rgba(139, 92, 246, 0.12);
-  --accent-muted: rgba(139, 92, 246, 0.22);
-  --accent-border: rgba(139, 92, 246, 0.35);
-  --accent-glow: rgba(139, 92, 246, 0.25);
-  --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #f43f5e 100%);
-
-  --app-bg-light: #fbf7ff;
-  --app-bg-dark: #0f071d;
-  --card-bg-light: #ffffff;
-  --card-bg-dark: #1a0e30;
-  --border-light: #e9d5ff;
-  --border-dark: #2e1a52;
+  /* Default Theme: Deep Indigo */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-light: rgba(79, 70, 229, 0.08);
+  --accent-border: rgba(79, 70, 229, 0.22);
+  --accent-glow: rgba(79, 70, 229, 0.15);
 }
 
 /* 🌲 Emerald / Alpine */
 [data-accent="emerald"] {
-  --accent: #10b981;
-  --accent-hover: #059669;
-  --accent-light: rgba(16, 185, 129, 0.12);
-  --accent-muted: rgba(16, 185, 129, 0.22);
-  --accent-border: rgba(16, 185, 129, 0.35);
-  --accent-glow: rgba(16, 185, 129, 0.25);
-  --accent-gradient: linear-gradient(135deg, #059669 0%, #10b981 50%, #06b6d4 100%);
-
-  --app-bg-light: #f0fdf4;
-  --app-bg-dark: #04140d;
-  --card-bg-light: #ffffff;
-  --card-bg-dark: #0b2217;
-  --border-light: #bbf7d0;
-  --border-dark: #143d2b;
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-light: rgba(5, 150, 105, 0.08);
+  --accent-border: rgba(5, 150, 105, 0.22);
+  --accent-glow: rgba(5, 150, 105, 0.15);
 }
 
-/* 🍯 Amber / Warm */
+/* 🌸 Rose / Berry */
+[data-accent="rose"] {
+  --accent: #e11d48;
+  --accent-hover: #be123c;
+  --accent-light: rgba(225, 29, 72, 0.08);
+  --accent-border: rgba(225, 29, 72, 0.22);
+  --accent-glow: rgba(225, 29, 72, 0.15);
+}
+
+/* 🔮 Violet / Slate */
+[data-accent="violet"] {
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-light: rgba(124, 58, 237, 0.08);
+  --accent-border: rgba(124, 58, 237, 0.22);
+  --accent-glow: rgba(124, 58, 237, 0.15);
+}
+
+/* 🍯 Amber / Ochre */
 [data-accent="amber"] {
-  --accent: #f59e0b;
-  --accent-hover: #d97706;
-  --accent-light: rgba(245, 158, 11, 0.12);
-  --accent-muted: rgba(245, 158, 11, 0.22);
-  --accent-border: rgba(245, 158, 11, 0.35);
-  --accent-glow: rgba(245, 158, 11, 0.25);
-  --accent-gradient: linear-gradient(135deg, #ea580c 0%, #f59e0b 50%, #eab308 100%);
-
-  --app-bg-light: #fefce8;
-  --app-bg-dark: #160e02;
-  --card-bg-light: #ffffff;
-  --card-bg-dark: #241804;
-  --border-light: #fef08a;
-  --border-dark: #422c09;
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-light: rgba(217, 119, 6, 0.08);
+  --accent-border: rgba(217, 119, 6, 0.22);
+  --accent-glow: rgba(217, 119, 6, 0.15);
 }
 
-/* 🌊 Sky / Ocean */
+/* 🌊 Sky / Pacific */
 [data-accent="sky"] {
   --accent: #0284c7;
   --accent-hover: #0369a1;
-  --accent-light: rgba(2, 132, 199, 0.12);
-  --accent-muted: rgba(2, 132, 199, 0.22);
-  --accent-border: rgba(2, 132, 199, 0.35);
-  --accent-glow: rgba(2, 132, 199, 0.25);
-  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 50%, #14b8a6 100%);
-
-  --app-bg-light: #f0f9ff;
-  --app-bg-dark: #051321;
-  --card-bg-light: #ffffff;
-  --card-bg-dark: #0c2036;
-  --border-light: #bae6fd;
-  --border-dark: #15395f;
+  --accent-light: rgba(2, 132, 199, 0.08);
+  --accent-border: rgba(2, 132, 199, 0.22);
+  --accent-glow: rgba(2, 132, 199, 0.15);
 }
 
-/* ── Smooth Global Transitions ───────────────────────────────────────────── */
+/* ── Base Layer ──────────────────────────────────────────────────────────── */
 body {
-  transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1), color 0.35s ease;
+  background-color: var(--app-bg-light);
+  color: #0f172a;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.dark body,
+.dark .app-theme-bg {
+  background-color: var(--app-bg-dark);
+  color: #f8fafc;
 }
 
 .app-theme-bg {
   background-color: var(--app-bg-light);
-  transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1), color 0.35s ease;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-.dark .app-theme-bg {
-  background-color: var(--app-bg-dark);
-}
-
+/* ── Modern Card Surface ─────────────────────────────────────────────────── */
 .card-theme {
   background-color: var(--card-bg-light);
-  border-color: var(--border-light);
-  transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              border-color 0.35s ease,
-              box-shadow 0.25s ease,
-              transform 0.25s ease;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.2s ease;
 }
 
 .dark .card-theme {
   background-color: var(--card-bg-dark);
   border-color: var(--border-dark);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
 }
 
-/* ── Keyframe Animations ─────────────────────────────────────────────────── */
-@keyframes gradient-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
+/* ── Financial Tabular Typography ────────────────────────────────────────── */
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
 }
 
-@keyframes fadeInUp {
+/* ── Precision Buttons & Controls ────────────────────────────────────────── */
+.btn-accent {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-accent:hover {
+  background-color: var(--accent-hover) !important;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.btn-accent:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-accent-pill {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  transition: all 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.btn-accent-pill:hover {
+  background-color: var(--accent-hover) !important;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid var(--border-light);
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.dark .btn-secondary {
+  background-color: var(--card-bg-dark);
+  color: #e2e8f0;
+  border-color: var(--border-dark);
+}
+
+.btn-secondary:hover {
+  background-color: #f1f5f9;
+}
+
+.dark .btn-secondary:hover {
+  background-color: #1a1e27;
+}
+
+/* ── Linear-style Segmented Tab Control ──────────────────────────────────── */
+.tab-accent-active {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  box-shadow: 0 1px 3px var(--accent-glow);
+  transition: all 0.15s ease;
+}
+
+.bg-accent-light {
+  background-color: var(--accent-light) !important;
+}
+
+.text-accent {
+  color: var(--accent) !important;
+}
+
+.border-accent {
+  border-color: var(--accent-border) !important;
+}
+
+/* ── Minimalist Animations ───────────────────────────────────────────────── */
+@keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -166,143 +193,22 @@ body {
   }
 }
 
-@keyframes float-blob {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  50% {
-    transform: translate(-18px, 14px) scale(1.08);
-  }
-}
-
-@keyframes pulse-subtle {
-  0%, 100% {
-    opacity: 0.22;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.35;
-    transform: scale(1.04);
-  }
-}
-
-/* ── Accent Utility Classes ─────────────────────────────────────────────── */
-@layer utilities {
-  /* Живий анімований градієнт для заголовків та акцентів */
-  .text-gradient-accent {
-    background-image: var(--accent-gradient) !important;
-    background-size: 200% 200% !important;
-    animation: gradient-flow 6s ease-in-out infinite !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    color: transparent !important;
-    display: inline-block;
-  }
-
-  /* Анімація появи сторінок і табів */
-  .animate-fade-in-up {
-    animation: fadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  /* Атмосферні плаваючі світлові плями */
-  .animate-float-blob {
-    animation: float-blob 9s ease-in-out infinite;
-  }
-
-  .animate-pulse-subtle {
-    animation: pulse-subtle 4s ease-in-out infinite;
-  }
-
-  /* Інтерактивні плавні картки */
-  .card-hover {
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
-                box-shadow 0.25s ease,
-                border-color 0.25s ease;
-  }
-  .card-hover:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--accent-border);
-  }
-
-  /* Кнопки з плавною реакцією */
-  .btn-accent {
-    background-color: var(--accent) !important;
-    color: #ffffff !important;
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .btn-accent:hover {
-    background-color: var(--accent-hover) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px var(--accent-glow);
-  }
-  .btn-accent:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .btn-accent:disabled {
-    opacity: 0.5;
-    transform: none;
-    box-shadow: none;
-  }
-
-  .btn-accent-pill {
-    background-color: var(--accent) !important;
-    color: #ffffff !important;
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .btn-accent-pill:hover {
-    background-color: var(--accent-hover) !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px var(--accent-glow);
-  }
-  .btn-accent-pill:active {
-    transform: scale(0.97);
-  }
-
-  .tab-accent-active {
-    background-color: var(--accent) !important;
-    color: #ffffff !important;
-    box-shadow: 0 4px 14px var(--accent-glow);
-    transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .bg-accent-light {
-    background-color: var(--accent-light) !important;
-    transition: background-color 0.3s ease;
-  }
-
-  .text-accent {
-    color: var(--accent) !important;
-    transition: color 0.3s ease;
-  }
-
-  .border-accent {
-    border-color: var(--accent-border) !important;
-    transition: border-color 0.3s ease;
-  }
-
-  .ring-accent {
-    --tw-ring-color: var(--accent) !important;
-  }
-}
-
-/* ── Interactive button press micro-interaction ─────────────────────────── */
-button:active:not(:disabled) {
-  transform: scale(0.98);
+.animate-fade-in-up {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ── Custom Scrollbar ───────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(150, 150, 150, 0.25);
+  background: rgba(140, 140, 140, 0.2);
   border-radius: 9999px;
-  transition: background 0.2s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 150, 150, 0.45);
+  background: rgba(140, 140, 140, 0.4);
 }

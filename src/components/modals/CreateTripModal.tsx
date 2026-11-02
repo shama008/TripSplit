@@ -107,19 +107,17 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden my-8 text-zinc-900 dark:text-zinc-100">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 text-neutral-900 dark:text-neutral-100">
         {/* Header */}
-        <div className="bg-zinc-900 dark:bg-zinc-950 text-white px-6 py-4 flex items-center justify-between border-b border-zinc-800">
+        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white" style={{ backgroundColor: "var(--accent)" }}>
-              <Compass className="w-4 h-4" />
-            </div>
+            <Compass className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
             <div>
-              <h3 className="font-extrabold text-base">Створити нову подорож</h3>
-              <p className="text-xs text-zinc-400">Чистий простір під вашу реальну поїздку</p>
+              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-base">Створити нову подорож</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Чистий простір під вашу реальну поїздку</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white p-1 rounded-lg">
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -127,7 +125,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
               Назва подорожі *
             </label>
             <input
@@ -136,13 +134,13 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
               placeholder="напр. Вікенд у Львові або Похід на Синевир"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 Місце / Локація
               </label>
               <input
@@ -150,18 +148,18 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                 placeholder="напр. Львів, Карпати, Рим"
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 Базова валюта
               </label>
               <select
                 value={baseCurrency}
                 onChange={(e) => setBaseCurrency(e.target.value as CurrencyCode)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
               >
                 <option value="UAH">₴ Гривня (UAH)</option>
                 <option value="EUR">€ Євро (EUR)</option>
@@ -173,32 +171,32 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 Дата початку
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
                 Дата закінчення
               </label>
               <input
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
               />
             </div>
           </div>
 
           {/* Participants Builder */}
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
               Хто їде в поїздку? ({participants.length} друзів)
             </label>
 
@@ -209,12 +207,12 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                 value={newParticipantInput}
                 onChange={(e) => setNewParticipantInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddParticipant())}
-                className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400"
               />
               <button
                 type="button"
                 onClick={handleAddParticipant}
-                className="px-3.5 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold text-xs rounded-xl flex items-center gap-1"
+                className="px-3.5 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 font-semibold text-xs rounded-lg flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Додати</span>
@@ -225,7 +223,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
               {participants.map((pName, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/80 dark:border-zinc-800 text-xs font-semibold"
+                  className="flex items-center justify-between p-2 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-800 text-xs font-medium"
                 >
                   <div className="flex items-center gap-2">
                     <div
@@ -240,7 +238,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   <button
                     type="button"
                     onClick={() => handleRemoveParticipant(index)}
-                    className="text-zinc-400 hover:text-rose-500 p-1"
+                    className="text-neutral-400 hover:text-rose-500 p-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -249,17 +247,17 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+              className="px-4 py-2.5 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
             >
               Скасувати
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl text-xs font-bold btn-accent transition shadow-sm"
+              className="px-5 py-2.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm"
             >
               Створити та почати планування
             </button>
@@ -269,4 +267,3 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
     </div>
   );
 }
-

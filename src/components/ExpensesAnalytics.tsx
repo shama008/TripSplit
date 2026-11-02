@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Trip, ExpenseCategory } from '../domain/types';
-import { Trophy, TrendingUp, PieChart, ShoppingBag, Sparkles } from 'lucide-react';
+import { Trophy, TrendingUp, PieChart, ShoppingBag } from 'lucide-react';
 
 interface ExpensesAnalyticsProps {
   trip: Trip;
@@ -66,7 +66,7 @@ export function ExpensesAnalytics({
     : null;
   const topExpensePayer = topExpense
     ? topExpense.paidById === 'kitty'
-      ? '🏦 Спільна каса'
+      ? 'Спільна каса'
       : trip.participants.find((p) => p.id === topExpense.paidById)?.name
     : '';
 
@@ -111,9 +111,9 @@ export function ExpensesAnalytics({
       {/* Analytics KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {/* Top Expense */}
-        <div className="card-theme card-hover p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Найбільший чек
             </span>
             <div className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center">
@@ -122,40 +122,40 @@ export function ExpensesAnalytics({
           </div>
           {topExpense ? (
             <div>
-              <div className="text-lg font-black text-zinc-900 dark:text-zinc-100 truncate">
+              <div className="text-lg font-bold text-neutral-900 dark:text-neutral-100 truncate">
                 {topExpense.title}
               </div>
               <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-0.5">
-                {(topExpense.amount * topExpense.exchangeRateToBase).toLocaleString('uk-UA')} ₴ • оплатив {topExpensePayer}
+                <span className="font-mono-num">{(topExpense.amount * topExpense.exchangeRateToBase).toLocaleString('uk-UA')} ₴</span> • оплатив {topExpensePayer}
               </p>
             </div>
           ) : (
-            <p className="text-xs text-zinc-400 mt-1">Немає витрат</p>
+            <p className="text-xs text-neutral-400 mt-1">Немає витрат</p>
           )}
         </div>
 
         {/* Average per day */}
-        <div className="card-theme card-hover p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Витрати на день (~{tripDays} дні)
             </span>
             <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
               <TrendingUp className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-lg font-black text-zinc-900 dark:text-zinc-100">
-            {avgPerDay.toLocaleString('uk-UA')} ₴ / день
+          <div className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
+            <span className="font-mono-num">{avgPerDay.toLocaleString('uk-UA')} ₴</span> / день
           </div>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
-            Середній чек: {avgPerExpense.toLocaleString('uk-UA')} ₴
+          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-0.5">
+            Середній чек: <span className="font-mono-num">{avgPerExpense.toLocaleString('uk-UA')} ₴</span>
           </p>
         </div>
 
         {/* Top Sponsor */}
-        <div className="card-theme card-hover p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Головний інвестор
             </span>
             <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -164,16 +164,16 @@ export function ExpensesAnalytics({
           </div>
           {sponsors[0] && sponsors[0].paidTotal > 0 ? (
             <div>
-              <div className="text-lg font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                <span>🥇 {sponsors[0].name}</span>
-                <span className="text-xs font-bold text-amber-600">({sponsors[0].percentage}%)</span>
+              <div className="text-lg font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                <span>{sponsors[0].name}</span>
+                <span className="text-xs font-bold text-amber-600 font-mono-num">({sponsors[0].percentage}%)</span>
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                Оплатив {Math.round(sponsors[0].paidTotal).toLocaleString('uk-UA')} ₴ із загальних чеків
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                Оплатив <span className="font-mono-num">{Math.round(sponsors[0].paidTotal).toLocaleString('uk-UA')} ₴</span> із загальних чеків
               </p>
             </div>
           ) : (
-            <p className="text-xs text-zinc-400 mt-1">Очікуємо оплат</p>
+            <p className="text-xs text-neutral-400 mt-1">Очікуємо оплат</p>
           )}
         </div>
       </div>
@@ -181,10 +181,10 @@ export function ExpensesAnalytics({
       {/* Main Charts Grid: Donut Chart + Leaderboard */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Category Donut Chart Card */}
-        <div className="card-theme rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-extrabold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-accent" />
                 Витрати за категоріями
               </h3>
@@ -199,7 +199,7 @@ export function ExpensesAnalytics({
             </div>
 
             {totalSpending === 0 || categoriesWithSpending.length === 0 ? (
-              <div className="py-12 text-center text-zinc-400">
+              <div className="py-12 text-center text-neutral-400">
                 <PieChart className="w-12 h-12 mx-auto mb-2 opacity-40" />
                 <p className="text-xs font-semibold">Додайте чеки щоб побачити кругову діаграму</p>
               </div>
@@ -220,7 +220,7 @@ export function ExpensesAnalytics({
                       fill="transparent"
                       stroke="currentColor"
                       strokeWidth={strokeWidth}
-                      className="text-zinc-100 dark:text-zinc-800/80"
+                      className="text-neutral-100 dark:text-neutral-800/80"
                     />
                     {/* Category slices */}
                     {slices.map((slice) => {
@@ -250,15 +250,15 @@ export function ExpensesAnalytics({
                   {/* Center donut text */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
                     <span className="text-xl select-none">
-                      {activeMeta ? activeMeta.icon : '💰'}
+                      {activeMeta ? activeMeta.icon : ''}
                     </span>
-                    <span className="text-xs font-black text-zinc-900 dark:text-zinc-100 mt-0.5 truncate max-w-[100px]">
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 mt-0.5 truncate max-w-[100px]">
                       {activeMeta ? activeMeta.label : 'Усього'}
                     </span>
-                    <span className="text-xs font-extrabold text-accent">
+                    <span className="text-xs font-semibold text-accent font-mono-num">
                       {Math.round(activeAmount).toLocaleString('uk-UA')} ₴
                     </span>
-                    <span className="text-[10px] font-bold text-zinc-400">
+                    <span className="text-[10px] font-bold text-neutral-400 font-mono-num">
                       ({activePct}%)
                     </span>
                   </div>
@@ -281,8 +281,8 @@ export function ExpensesAnalytics({
                         onMouseLeave={() => setHoveredCategory(null)}
                         className={`w-full flex items-center justify-between p-2 rounded-xl text-xs transition border text-left ${
                           isSelected || isHovered
-                            ? 'bg-zinc-100 dark:bg-zinc-800 border-zinc-300 dark:border-zinc-600 scale-[1.02]'
-                            : 'border-transparent hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                            ? 'bg-neutral-100 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-600 scale-[1.02]'
+                            : 'border-transparent hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -290,15 +290,15 @@ export function ExpensesAnalytics({
                             className="w-3 h-3 rounded-full shrink-0 shadow-xs"
                             style={{ backgroundColor: meta.color }}
                           />
-                          <span className="truncate font-semibold text-zinc-700 dark:text-zinc-300">
+                          <span className="truncate font-semibold text-neutral-700 dark:text-neutral-300">
                             {meta.icon} {meta.label}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0 font-bold ml-2">
-                          <span className="text-zinc-900 dark:text-zinc-100">
+                          <span className="text-neutral-900 dark:text-neutral-100 font-mono-num">
                             {Math.round(amount).toLocaleString('uk-UA')} ₴
                           </span>
-                          <span className="text-[10px] text-zinc-400 w-8 text-right">
+                          <span className="text-[10px] text-neutral-400 w-8 text-right font-mono-num">
                             {pct}%
                           </span>
                         </div>
@@ -309,63 +309,58 @@ export function ExpensesAnalytics({
               </div>
             )}
           </div>
-          <p className="text-[11px] text-zinc-400 text-center mt-3 border-t border-zinc-100 dark:border-zinc-800/80 pt-2.5">
-            💡 Натисніть на категорію, щоб відфільтрувати список чеків нижче
+          <p className="text-[11px] text-neutral-400 text-center mt-3 border-t border-neutral-100 dark:border-neutral-800/80 pt-2.5">
+            Натисніть на категорію, щоб відфільтрувати список чеків нижче
           </p>
         </div>
 
         {/* Sponsors Leaderboard Card */}
-        <div className="card-theme rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-extrabold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+              <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-500" />
                 Рейтинг внесків («Спонсори»)
               </h3>
-              <span className="text-xs font-semibold text-zinc-400">
+              <span className="text-xs font-semibold text-neutral-400">
                 {sponsors.length} друзів
               </span>
             </div>
 
             <div className="space-y-3">
               {sponsors.map((p, index) => {
-                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+                const rank = `#${index + 1}`;
                 return (
                   <div
                     key={p.id}
-                    className="p-3 rounded-xl bg-zinc-50/60 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-700/60 transition hover:bg-zinc-100/60 dark:hover:bg-zinc-800/70"
+                    className="p-3 rounded-xl bg-neutral-50/60 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-700/60 transition hover:bg-neutral-100/60 dark:hover:bg-neutral-800/70"
                   >
                     <div className="flex items-center justify-between gap-3 mb-1.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-base select-none">{medal}</span>
+                        <span className="text-xs font-bold text-neutral-500 select-none w-5 text-center">{rank}</span>
                         <div
                           className="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-xs"
                           style={{ backgroundColor: p.avatarColor }}
                         >
                           {p.name[0]}
                         </div>
-                        <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                        <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
                           {p.name}
                         </span>
-                        {index === 0 && p.paidTotal > 0 && (
-                          <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                            <Sparkles className="w-2.5 h-2.5" /> Топ інвестор
-                          </span>
-                        )}
                       </div>
 
                       <div className="text-right shrink-0">
-                        <span className="text-xs font-black text-zinc-900 dark:text-zinc-100">
+                        <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 font-mono-num">
                           {Math.round(p.paidTotal).toLocaleString('uk-UA')} ₴
                         </span>
-                        <span className="text-[10px] font-semibold text-zinc-400 ml-1.5">
+                        <span className="text-[10px] font-semibold text-neutral-400 ml-1.5 font-mono-num">
                           ({p.percentage}%)
                         </span>
                       </div>
                     </div>
 
                     {/* Progress bar */}
-                    <div className="w-full bg-zinc-200/70 dark:bg-zinc-700/70 rounded-full h-1.5 overflow-hidden">
+                    <div className="w-full bg-neutral-200/70 dark:bg-neutral-700/70 rounded-full h-1.5 overflow-hidden">
                       <div
                         className="h-1.5 rounded-full transition-all duration-500 ease-out"
                         style={{
@@ -380,8 +375,8 @@ export function ExpensesAnalytics({
             </div>
           </div>
 
-          <p className="text-[11px] text-zinc-400 text-center mt-3 border-t border-zinc-100 dark:border-zinc-800/80 pt-2.5">
-            🏆 Показує хто фактично діставав карту чи готівку для сплати рахунків
+          <p className="text-[11px] text-neutral-400 text-center mt-3 border-t border-neutral-100 dark:border-neutral-800/80 pt-2.5">
+            Показує хто фактично діставав карту чи готівку для сплати рахунків
           </p>
         </div>
       </div>

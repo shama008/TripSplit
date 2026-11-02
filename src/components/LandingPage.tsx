@@ -3,7 +3,6 @@ import {
   Compass,
   ArrowRight,
   Plus,
-  Sparkles,
   Calendar,
   ShieldCheck,
   Zap,
@@ -30,19 +29,14 @@ export function LandingPage({
     <div className="space-y-16 py-6 sm:py-10">
       {/* Hero Section */}
       <section className="text-center max-w-3xl mx-auto px-4">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent-light text-accent border border-accent mb-6 shadow-xs">
-          <Sparkles className="w-3.5 h-3.5 text-accent" />
-          <span>Greedy Min-Cash-Flow Optimization • All-in-One Travel OS</span>
-        </div>
-
-        <h1 className="text-4xl sm:text-6xl font-black text-zinc-900 dark:text-zinc-50 tracking-tight leading-[1.1] mb-6">
+        <h1 className="text-4xl sm:text-6xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight leading-[1.1] mb-6">
           Подорожуйте разом. <br className="hidden sm:inline" />
-          <span className="text-gradient-accent">
+          <span className="text-accent">
             Рахуйте без стресу.
           </span>
         </h1>
 
-        <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed mb-8">
+        <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed mb-8">
           TripSplit закриває повний цикл групових мандрівок: від маршруту по днях та спільних
           зборів спорядження до мультивалютного спліту чеків і зведення 15 хаотичних боргів
           усього до 2–3 прямих оплат.
@@ -52,7 +46,7 @@ export function LandingPage({
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
             onClick={onOpenCreateTripModal}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-bold btn-accent transition shadow-sm hover:shadow-md flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold btn-accent transition shadow-sm flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Створити власну подорож</span>
@@ -63,7 +57,7 @@ export function LandingPage({
               onLoadDemoTrip();
               onOpenTripWorkspace();
             }}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-bold bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 text-white transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white transition flex items-center justify-center gap-2"
           >
             <Compass className="w-4 h-4 text-emerald-400" />
             <span>Відкрити демо: {trip.name}</span>
@@ -71,34 +65,34 @@ export function LandingPage({
 
           <button
             onClick={onOpenTemplates}
-            className="w-full sm:w-auto px-5 py-3.5 rounded-2xl text-sm font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5"
           >
             <span>Готові напрямки</span>
-            <ArrowRight className="w-4 h-4 text-zinc-400" />
+            <ArrowRight className="w-4 h-4 text-neutral-400" />
           </button>
         </div>
       </section>
 
       {/* Active Trip Quick Banner (if active) */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="p-5 sm:p-6 rounded-3xl card-theme card-hover border-2 border-accent shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shrink-0 text-white shadow-xs"
+              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              🧭
+              <Compass className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-extrabold text-accent uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-accent uppercase tracking-wider">
                   Активний робочий простір
                 </span>
-                <span className="text-zinc-500 text-xs">•</span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{trip.destination}</span>
+                <span className="text-neutral-500 text-xs">•</span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">{trip.destination}</span>
               </div>
-              <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-zinc-100 mt-0.5">{trip.name}</h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              <h3 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100 mt-0.5">{trip.name}</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                 {trip.participants.length} друзів • {trip.expenses.length} чеків зафіксовано •{' '}
                 {trip.itinerary.length} точок маршруту
               </p>
@@ -107,7 +101,7 @@ export function LandingPage({
 
           <button
             onClick={onOpenTripWorkspace}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
           >
             <span>Перейти до поїздки</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -118,10 +112,10 @@ export function LandingPage({
       {/* Interactive Split Sandbox Widget */}
       <section className="max-w-4xl mx-auto px-4">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight">
+          <h2 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
             Спробуйте живий калькулятор спліту
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+          <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
             Банківська точність без втрати копійок для 4 різних сценаріїв розподілу
           </p>
         </div>
@@ -131,63 +125,63 @@ export function LandingPage({
       {/* 4 Pillars of TripSplit Grid */}
       <section className="max-w-5xl mx-auto px-4">
         <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
             Як TripSplit організовує вашу поїздку
           </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1.5">
             Від першої ідеї в чаті до ідеального фінансового балансу після повернення
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Pillar 1 */}
-          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Compass className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 mb-1">
               1. Ідеї та напрямки
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Готові шаблони Карпат, Кракова та Шацьких озер з орієнтовним бюджетом на людину.
             </p>
           </div>
 
           {/* Pillar 2 */}
-          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Calendar className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 mb-1">
               2. Маршрут по днях
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Чіткий розклад локацій, годин, бюджету та відмітки відвіданих місць у реальному часі.
             </p>
           </div>
 
           {/* Pillar 3 */}
-          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 mb-1">
               3. Спільні збори
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Чек-лист речей із відповідальними. Жодних забутих аптечок чи трьох однакових казанків.
             </p>
           </div>
 
           {/* Pillar 4 */}
-          <div className="p-5 rounded-2xl card-theme card-hover border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
-            <div className="w-10 h-10 rounded-xl bg-accent-light text-accent flex items-center justify-center mb-3.5 transition-transform group-hover:scale-110">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+            <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Zap className="w-5 h-5" />
             </div>
-            <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-100 mb-1">
+            <h3 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100 mb-1">
               4. Min-Cash-Flow спліт
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Чеки у будь-якій валюті та скорочення взаємних переказів до мінімуму транзакцій.
             </p>
           </div>
@@ -196,15 +190,12 @@ export function LandingPage({
 
       {/* Min-Cash-Flow Graph Visualization */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="card-theme rounded-3xl border border-zinc-200/90 dark:border-zinc-800 p-6 sm:p-8 shadow-xs">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 shadow-xs">
           <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-accent">
-              Науково-інженерна основа
-            </span>
-            <h3 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100 tracking-tight mt-1">
+            <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
               Як теорія графів заощаджує гроші та час
             </h3>
-            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1.5">
+            <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1.5">
               Інтерактивна схема: перемикайте між хаосом і оптимізованим алгоритмом
             </p>
           </div>
@@ -214,4 +205,3 @@ export function LandingPage({
     </div>
   );
 }
-

@@ -127,10 +127,10 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
       {/* Toggle */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h4 className="font-black text-sm text-zinc-900 dark:text-zinc-100">
+          <h4 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
             Візуалізація Min-Cash-Flow алгоритму
           </h4>
-          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
             {isBefore
               ? `${TRANSFERS_BEFORE.length} хаотичних переказів → кожен платить кожному`
               : `${TRANSFERS_AFTER.length} оптимальних переказів → алгоритм мінімізував граф`}
@@ -139,20 +139,20 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setMode('before')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition border ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
               isBefore
                 ? 'bg-rose-600 text-white border-rose-600'
-                : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50'
+                : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50'
             }`}
           >
-            ❌ Без алгоритму
+            Без алгоритму
           </button>
           <button
             onClick={() => setMode('after')}
-            className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition border ${
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition border ${
               !isBefore
                 ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50'
+                : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50'
             }`}
           >
             <Zap className="w-3 h-3" />
@@ -160,7 +160,7 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
           </button>
           <button
             onClick={() => { setMode('before'); setTimeout(() => setMode('after'), 800); }}
-            className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition border border-zinc-200 dark:border-zinc-700"
+            className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition border border-neutral-200 dark:border-neutral-700"
             title="Показати анімацію"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -318,12 +318,12 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
               key={i}
               onMouseEnter={() => setHighlightEdge(i)}
               onMouseLeave={() => setHighlightEdge(null)}
-              className={`flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-semibold cursor-default transition ${
+              className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-semibold cursor-default transition ${
                 highlightEdge === i
                   ? t.isOptimized
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
                     : 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700'
-                  : 'bg-white dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700'
+                  : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -333,13 +333,13 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
                 >
                   {from?.name[0]}
                 </span>
-                <span className="text-zinc-600 dark:text-zinc-400">
-                  <strong className="text-zinc-900 dark:text-zinc-100">{from?.name}</strong>
+                <span className="text-neutral-600 dark:text-neutral-400">
+                  <strong className="text-neutral-900 dark:text-neutral-100">{from?.name}</strong>
                   {' '}→{' '}
-                  <strong className="text-zinc-900 dark:text-zinc-100">{to?.name}</strong>
+                  <strong className="text-neutral-900 dark:text-neutral-100">{to?.name}</strong>
                 </span>
               </div>
-              <span className={`font-black text-sm ${t.isOptimized ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+              <span className={`font-bold text-sm font-mono-num ${t.isOptimized ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                 {t.label}
               </span>
             </div>
@@ -349,15 +349,14 @@ export function MinCashFlowGraph({ className = '' }: MinCashFlowGraphProps) {
 
       {/* Savings banner */}
       {!isBefore && (
-        <div className="flex items-center justify-center gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-          <Zap className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="flex items-center justify-center gap-3 p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/60">
+          <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
           <div className="text-center">
-            <p className="text-sm font-black text-emerald-800 dark:text-emerald-200">
+            <p className="text-xs font-bold text-emerald-800 dark:text-emerald-200">
               Зекономлено {TRANSFERS_BEFORE.length - TRANSFERS_AFTER.length} банківських транзакцій
             </p>
-            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-              Зменшення з {TRANSFERS_BEFORE.length} до {TRANSFERS_AFTER.length} переказів = ~
-              {((TRANSFERS_BEFORE.length - TRANSFERS_AFTER.length) * 30).toLocaleString('uk-UA')} ₴ комісій банку збережено
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+              Зменшення з {TRANSFERS_BEFORE.length} до {TRANSFERS_AFTER.length} переказів
             </p>
           </div>
         </div>

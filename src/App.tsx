@@ -102,7 +102,7 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen app-theme-bg text-zinc-900 dark:text-zinc-100 transition-colors duration-200 flex flex-col">
+    <div className="min-h-screen app-theme-bg text-neutral-900 dark:text-neutral-100 transition-colors duration-200 flex flex-col">
       {/* Top Navbar */}
       <Navbar
         trip={trip}
@@ -212,26 +212,22 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 card-theme py-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+      <footer className="border-t border-neutral-200 dark:border-neutral-800 py-4 text-center text-xs text-neutral-500 dark:text-neutral-400">
         <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="font-medium">
-            🧭 <strong>TripSplit</strong> • All-in-One Travel Planner &amp; Expense Optimization OS
+            <strong>TripSplit</strong> — Travel Planner &amp; Expense Optimizer
           </p>
-          <div className="flex items-center gap-3 text-zinc-400 dark:text-zinc-500">
+          <div className="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
             <button
               onClick={() => setIsShortcutsOpen(true)}
-              className="hover:text-accent font-semibold transition flex items-center gap-1.5"
+              className="hover:text-accent font-medium transition flex items-center gap-1.5"
               title="Відкрити список гарячих клавіш"
             >
               <span>Шорткати:</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-[10px] font-mono font-bold text-zinc-700 dark:text-zinc-300 border border-zinc-300/80 dark:border-zinc-700">
+              <kbd className="px-1.5 py-0.5 rounded bg-neutral-200/80 dark:bg-neutral-800 text-[10px] font-mono font-bold text-neutral-700 dark:text-neutral-300 border border-neutral-300/80 dark:border-neutral-700">
                 ?
               </kbd>
             </button>
-            <span>•</span>
-            <span>React 19 + TypeScript</span>
-            <span>•</span>
-            <span>Min-Cash-Flow Graph</span>
           </div>
         </div>
       </footer>

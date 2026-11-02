@@ -36,29 +36,21 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="card-theme rounded-3xl max-w-lg w-full shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden animate-in zoom-in-95 duration-150">
+      <div className="card-theme rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="bg-zinc-950 dark:bg-zinc-800 text-white px-6 py-4 flex items-center justify-between border-b border-zinc-800">
+        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-white shadow-xs"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <Keyboard className="w-4 h-4" />
-            </div>
+            <Keyboard className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
             <div>
-              <h3 className="font-extrabold text-base flex items-center gap-2">
+              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-base">
                 Гарячі клавіші (Shortcuts)
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">
-                  Pro UX
-                </span>
               </h3>
-              <p className="text-xs text-zinc-400">Керуйте TripSplit зі швидкістю думки</p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Керуйте TripSplit зі швидкістю думки</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 rounded-lg transition"
+            className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition"
             title="Закрити (Esc)"
           >
             <X className="w-5 h-5" />
@@ -71,23 +63,23 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
             const items = SHORTCUTS.filter((s) => s.category === cat);
             return (
               <div key={cat} className="space-y-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 block px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 block px-1">
                   {cat}
                 </span>
                 <div className="space-y-1.5">
                   {items.map((item, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50/70 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-700/60 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-neutral-50/70 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-700/60 text-xs"
                     >
-                      <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                      <span className="font-medium text-neutral-700 dark:text-neutral-300">
                         {item.description}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {item.keys.map((k) => (
                           <kbd
                             key={k}
-                            className="px-2 py-1 rounded-lg font-mono font-black text-xs bg-white dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 border border-zinc-300 dark:border-zinc-600 shadow-xs"
+                            className="px-2 py-1 rounded-lg font-mono font-bold text-xs bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100 border border-neutral-300 dark:border-neutral-600 shadow-xs"
                           >
                             {k}
                           </kbd>
@@ -100,20 +92,20 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
             );
           })}
 
-          <div className="p-3 rounded-xl bg-accent-light text-accent text-xs font-semibold border border-accent/30 flex items-center gap-2">
+          <div className="p-3 rounded-lg bg-accent-light text-accent text-xs font-semibold border border-accent/30 flex items-center gap-2">
             <Command className="w-4 h-4 shrink-0" />
             <span>Шорткати активні автоматично, коли ви не вводите текст у поля форми.</span>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-zinc-50 dark:bg-zinc-800/60 border-t border-zinc-200/80 dark:border-zinc-800 flex items-center justify-between">
-          <span className="text-[11px] text-zinc-400">
-            Натисніть <kbd className="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 font-mono text-[10px]">Esc</kbd> щоб закрити
+        <div className="px-6 py-3.5 bg-neutral-50 dark:bg-neutral-800/60 border-t border-neutral-200/80 dark:border-neutral-800 flex items-center justify-between">
+          <span className="text-[11px] text-neutral-400">
+            Натисніть <kbd className="px-1.5 py-0.5 rounded bg-neutral-200 dark:bg-neutral-700 font-mono text-[10px]">Esc</kbd> щоб закрити
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl text-xs font-bold btn-accent"
+            className="px-4 py-1.5 rounded-lg text-xs font-semibold btn-accent"
           >
             Зрозуміло
           </button>
@@ -122,4 +114,3 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
     </div>
   );
 }
-

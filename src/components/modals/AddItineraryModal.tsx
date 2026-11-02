@@ -9,7 +9,7 @@ interface AddItineraryModalProps {
   onAddItem: (item: Omit<ItineraryItem, 'id' | 'tripId'>) => void;
 }
 
-const inputCls = 'w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition';
+const inputCls = 'w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 dark:focus:border-neutral-500 transition';
 
 export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItineraryModalProps) {
   if (!isOpen) return null;
@@ -43,19 +43,17 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-md w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         {/* Header */}
-        <div className="bg-zinc-950 dark:bg-zinc-800 text-white px-6 py-4 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white" style={{ backgroundColor: "var(--accent)" }}>
-              <Calendar className="w-4 h-4" />
-            </div>
+            <Calendar className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
             <div>
-              <h3 className="font-extrabold text-base">Додати пункт маршруту</h3>
-              <p className="text-xs text-zinc-400">План дій та активностей по днях</p>
+              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-base">Додати пункт маршруту</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">План дій та активностей по днях</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white p-1 rounded-lg transition">
+          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -64,7 +62,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">День подорожі</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">День подорожі</label>
               <select
                 value={dayNumber}
                 onChange={(e) => setDayNumber(Number(e.target.value))}
@@ -76,7 +74,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Час</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Час</label>
               <input
                 type="time"
                 value={time}
@@ -87,7 +85,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Назва активності *</label>
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Назва активності *</label>
             <input
               type="text"
               required
@@ -99,7 +97,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Локація</label>
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Локація</label>
             <input
               type="text"
               placeholder="напр. Вершина гори або Колиба Смерека"
@@ -110,7 +108,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
               Орієнтовний бюджет на групу (₴, якщо є)
             </label>
             <input
@@ -118,12 +116,12 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
               min="0"
               value={costEstimate}
               onChange={(e) => setCostEstimate(Number(e.target.value))}
-              className={inputCls}
+              className={inputCls + ' font-mono-num'}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">Нотатка / Порада</label>
+            <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Нотатка / Порада</label>
             <input
               type="text"
               placeholder="напр. Взяти з собою готівку та дощовики"
@@ -133,17 +131,17 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+              className="px-4 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
             >
               Скасувати
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-bold bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-700 dark:hover:bg-zinc-300 text-white dark:text-zinc-900 shadow-xs transition"
+              className="px-5 py-2 rounded-lg text-xs font-semibold bg-neutral-950 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900 shadow-xs transition"
             >
               Додати в маршрут
             </button>
