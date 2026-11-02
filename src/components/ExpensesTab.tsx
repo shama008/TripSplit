@@ -1,6 +1,6 @@
 import { Trip, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
-import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight } from 'lucide-react';
+import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight, DollarSign } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { ExpensesAnalytics } from './ExpensesAnalytics';
 
@@ -11,6 +11,7 @@ interface ExpensesTabProps {
   onDeleteExpense: (expenseId: string) => void;
   kittySummary?: KittySummary;
   onNavigateTab?: (tabId: string) => void;
+  onOpenCurrencyRates?: () => void;
 }
 
 export function ExpensesTab({
@@ -20,6 +21,7 @@ export function ExpensesTab({
   onDeleteExpense,
   kittySummary,
   onNavigateTab,
+  onOpenCurrencyRates,
 }: ExpensesTabProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'both' | 'analytics' | 'list'>('both');
@@ -117,6 +119,17 @@ export function ExpensesTab({
               <span>Чеки ({trip.expenses.length})</span>
             </button>
           </div>
+
+          {onOpenCurrencyRates && (
+            <button
+              onClick={onOpenCurrencyRates}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-750 transition shadow-2xs shrink-0"
+              title="Налаштувати курси валют подорожі"
+            >
+              <DollarSign className="w-3.5 h-3.5 text-accent" />
+              <span className="hidden sm:inline">Курси валют</span>
+            </button>
+          )}
 
           <button
             onClick={onOpenAddModal}
@@ -399,8 +412,16 @@ export function ExpensesTab({
                               );
                             })}
                           </div>
+                          {exp.currency !== trip.baseCurrency && (
+                            <div className="mt-2.5 text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 font-mono-num">
+                              <span>Курс чека:</span>
+                              <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                                1 {exp.currency} = {exp.exchangeRateToBase} {trip.baseCurrency}
+                              </span>
+                            </div>
+                          )}
                           {exp.notes && (
-                            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-3 italic">
+                            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2.5 italic">
                               Нотатка: {exp.notes}
                             </p>
                           )}

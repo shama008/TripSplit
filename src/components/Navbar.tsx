@@ -14,6 +14,7 @@ import {
   ArrowLeftRight,
   Sparkles,
   ChevronDown,
+  Coins,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
@@ -32,6 +33,7 @@ interface NavbarProps {
   onOpenParticipantsModal: () => void;
   onOpenCreateTripModal: () => void;
   onOpenShortcutsModal: () => void;
+  onOpenCurrencyRatesModal?: () => void;
 }
 
 export function Navbar({
@@ -47,6 +49,7 @@ export function Navbar({
   onOpenParticipantsModal,
   onOpenCreateTripModal,
   onOpenShortcutsModal,
+  onOpenCurrencyRatesModal,
 }: NavbarProps) {
   const tabs = [
     { id: 'landing', label: 'Головна', icon: Home },
@@ -126,6 +129,18 @@ export function Navbar({
               <Users className="w-3.5 h-3.5 text-neutral-500" />
               <span className="font-mono-num text-[11px]">{trip.participants.length}</span>
             </button>
+
+            {/* Currency Rates */}
+            {onOpenCurrencyRatesModal && (
+              <button
+                onClick={onOpenCurrencyRatesModal}
+                title={`Курси валют подорожі (Базова: ${trip.baseCurrency})`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-800 transition"
+              >
+                <Coins className="w-3.5 h-3.5 text-neutral-500" />
+                <span className="font-mono-num text-[11px] font-bold">{trip.baseCurrency}</span>
+              </button>
+            )}
 
             {/* Report */}
             <button

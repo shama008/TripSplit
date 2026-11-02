@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Trip, Expense, ExpenseCategory, SplitType, CurrencyCode, KITTY_PAYER_ID } from '../../domain/types';
 import { calculateSplits } from '../../domain/calculator/splitEngine';
 import { calculateKittySummary } from '../../domain/calculator/kittyEngine';
-import { X, Receipt, Check, AlertCircle, PiggyBank } from 'lucide-react';
+import { CURRENCY_METAS, SUPPORTED_CURRENCIES, getTripExchangeRate } from '../../domain/currencyRates';
+import { X, Receipt, Check, AlertCircle, PiggyBank, Settings2 } from 'lucide-react';
 
 interface AddExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
   trip: Trip;
   onAddExpense: (expense: Expense) => void;
+  onOpenCurrencyRates?: () => void;
 }
 
 const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
@@ -21,16 +23,9 @@ const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
   { id: 'other', label: 'Інше', icon: '📦' },
 ];
 
-const CURRENCIES: { code: CurrencyCode; label: string; rate: number }[] = [
-  { code: 'UAH', label: '₴ Гривня (UAH)', rate: 1 },
-  { code: 'EUR', label: '€ Євро (EUR)', rate: 44.5 },
-  { code: 'USD', label: '$ Долар (USD)', rate: 41.5 },
-  { code: 'PLN', label: 'zł Злотий (PLN)', rate: 10.5 },
-];
-
 const inputCls = 'w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 dark:focus:border-neutral-500 transition';
 
-export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpenseModalProps) {
+export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCurrencyRates }: AddExpenseModalProps) {
   if (!isOpen) return null;
 
   const kittySummary = calculateKittySummary(trip);
@@ -38,7 +33,8 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('food_drinks');
   const [amount, setAmount] = useState<number>(1200);
-  const [currency, setCurrency] = useState<CurrencyCode>('UAH');
+  const [currency, setCurrency] = useState<CurrencyCode>(trip.baseCurrency);
+  const [rateToBase, setRateToBase] = useState<number>(() => getTripExchangeRate(trip, trip.baseCurrency));
   const [paidById, setPaidById] = useState<string>(trip.participants[0]?.id || '');
   const [splitType, setSplitType] = useState<SplitType>('equal');
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -57,9 +53,12 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
     return map;
   });
 
-  const activeCurrencyConfig = CURRENCIES.find((c) => c.code === currency) || CURRENCIES[0];
-  const rateToBase = activeCurrencyConfig.rate;
-  const amountInBase = amount * rateToBase;
+  const handleCurrencyChange = (newCurr: CurrencyCode) => {
+    setCurrency(newCurr);
+    setRateToBase(getTripExchangeRate(trip, newCurr));
+  };
+
+  const amountInBase = amount * (rateToBase > 0 ? rateToBase : 1);
 
   const toggleParticipantEqual = (id: string) => {
     setEqualIncluded((prev) => {
@@ -202,23 +201,72 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense }: AddExpe
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Валюта</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Валюта чека</label>
               <select
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
                 className={inputCls}
               >
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.label}</option>
-                ))}
+                {SUPPORTED_CURRENCIES.map((code) => {
+                  const meta = CURRENCY_METAS[code];
+                  return (
+                    <option key={code} value={code}>
+                      {meta.flag} {code} ({meta.symbol}) — {meta.name}
+                    </option>
+                  );
+                })}
               </select>
-              {currency !== 'UAH' && (
-                <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 font-mono-num">
-                  ≈ {Math.round(amountInBase).toLocaleString('uk-UA')} ₴ (за курсом {rateToBase})
-                </p>
-              )}
             </div>
           </div>
+
+          {/* Currency exchange rate card if currency differs from base currency */}
+          {currency !== trip.baseCurrency && (
+            <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-850 border border-neutral-200 dark:border-neutral-700/80 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                  <Settings2 className="w-3.5 h-3.5 text-accent" />
+                  <span>Курс конвертації до {trip.baseCurrency}</span>
+                </span>
+                {onOpenCurrencyRates && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenCurrencyRates();
+                    }}
+                    className="text-accent hover:underline text-[11px] font-medium"
+                  >
+                    Курси подорожі ⚙️
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono text-neutral-500 dark:text-neutral-400">
+                  1 {currency} =
+                </span>
+                <input
+                  type="number"
+                  step="0.0001"
+                  min="0.0001"
+                  value={rateToBase || ''}
+                  onChange={(e) => setRateToBase(parseFloat(e.target.value) || 0)}
+                  className="w-24 px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 font-mono-num font-bold text-neutral-900 dark:text-neutral-100 text-xs focus:ring-1 focus:ring-accent"
+                />
+                <span className="font-bold text-neutral-700 dark:text-neutral-300 font-mono-num">
+                  {CURRENCY_METAS[trip.baseCurrency].symbol}
+                </span>
+
+                <div className="ml-auto text-xs font-semibold text-neutral-600 dark:text-neutral-300">
+                  В бюджеті:{' '}
+                  <span className="font-mono-num text-accent font-bold">
+                    {amountInBase.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                    {CURRENCY_METAS[trip.baseCurrency].symbol}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Payer & Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

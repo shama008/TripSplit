@@ -18,6 +18,7 @@ import { ManageParticipantsModal } from './components/modals/ManageParticipantsM
 import { CreateTripModal } from './components/modals/CreateTripModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
+import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
@@ -35,6 +36,7 @@ export default function App() {
   const [isCreateTripOpen, setIsCreateTripOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isTripSwitcherOpen, setIsTripSwitcherOpen] = useState(false);
+  const [isCurrencyRatesOpen, setIsCurrencyRatesOpen] = useState(false);
 
   const {
     trips,
@@ -61,6 +63,8 @@ export default function App() {
     enableGroupKitty,
     addKittyContribution,
     toggleGroupKitty,
+    updateExchangeRates,
+    resetExchangeRates,
     balances,
     simplifiedDebts,
     totalSpending,
@@ -87,7 +91,8 @@ export default function App() {
     isParticipantsOpen ||
     isCreateTripOpen ||
     isShortcutsOpen ||
-    isTripSwitcherOpen;
+    isTripSwitcherOpen ||
+    isCurrencyRatesOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -98,6 +103,7 @@ export default function App() {
     setIsCreateTripOpen(false);
     setIsShortcutsOpen(false);
     setIsTripSwitcherOpen(false);
+    setIsCurrencyRatesOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -107,6 +113,7 @@ export default function App() {
     onOpenExportReport: () => setIsExportReportOpen(true),
     onOpenShortcuts: () => setIsShortcutsOpen(true),
     onOpenTripSwitcher: () => setIsTripSwitcherOpen(true),
+    onOpenCurrencyRates: () => setIsCurrencyRatesOpen(true),
     onCloseModals: handleCloseModals,
     onTabChange: setActiveTab,
     hasOpenModal,
@@ -128,6 +135,7 @@ export default function App() {
         onSetTheme={setTheme}
         onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
         onOpenShortcutsModal={() => setIsShortcutsOpen(true)}
+        onOpenCurrencyRatesModal={() => setIsCurrencyRatesOpen(true)}
       />
 
       {/* Main Container */}
@@ -186,6 +194,7 @@ export default function App() {
                 onDeleteExpense={deleteExpense}
                 kittySummary={kittySummary}
                 onNavigateTab={setActiveTab}
+                onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
               />
             )}
 
@@ -254,6 +263,7 @@ export default function App() {
         onClose={() => setIsAddExpenseOpen(false)}
         trip={trip}
         onAddExpense={addExpense}
+        onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
       />
 
       <AddPackingItemModal
@@ -326,6 +336,14 @@ export default function App() {
         onResetDemo={() => {
           resetToDemo();
         }}
+      />
+
+      <CurrencyRatesModal
+        isOpen={isCurrencyRatesOpen}
+        onClose={() => setIsCurrencyRatesOpen(false)}
+        trip={trip}
+        onUpdateRates={updateExchangeRates}
+        onResetRates={resetExchangeRates}
       />
     </div>
   );

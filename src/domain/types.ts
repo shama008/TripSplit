@@ -113,6 +113,7 @@ export interface Trip {
   destination: string;
   description?: string;
   baseCurrency: CurrencyCode;
+  customExchangeRates?: Partial<Record<CurrencyCode, number>>; // Multiplier: 1 unit of foreign currency = X units of baseCurrency
   startDate?: string;
   endDate?: string;
   participants: Participant[];

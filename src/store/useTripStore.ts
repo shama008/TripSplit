@@ -7,6 +7,7 @@ import {
   PackingItem,
   Participant,
   GroupKitty,
+  CurrencyCode,
 } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import {
@@ -17,6 +18,7 @@ import {
 import { calculateBalances, calculateTotalTripSpending } from '../domain/calculator/balanceEngine';
 import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
 import { calculateKittySummary } from '../domain/calculator/kittyEngine';
+import { getDefaultRateToBase } from '../domain/currencyRates';
 
 const TRIPS_COLLECTION_KEY = 'tripsplit_trips_collection_v2';
 const ACTIVE_TRIP_ID_KEY = 'tripsplit_active_trip_id_v2';
@@ -439,6 +441,62 @@ export function useTripStore() {
     }));
   };
 
+  // Update trip custom exchange rates
+  const updateExchangeRates = (
+    rates: Partial<Record<CurrencyCode, number>>,
+    recalculateExistingExpenses: boolean = false
+  ) => {
+    updateActiveTrip((prev) => {
+      const updatedRates = {
+        ...(prev.customExchangeRates || {}),
+        ...rates,
+      };
+
+      let updatedExpenses = prev.expenses;
+      if (recalculateExistingExpenses) {
+        updatedExpenses = prev.expenses.map((exp) => {
+          if (exp.currency === prev.baseCurrency) return exp;
+          const newRate = updatedRates[exp.currency] || exp.exchangeRateToBase;
+          return {
+            ...exp,
+            exchangeRateToBase: newRate,
+          };
+        });
+      }
+
+      return {
+        ...prev,
+        customExchangeRates: updatedRates,
+        expenses: updatedExpenses,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
+  // Reset exchange rates to standard default rates
+  const resetExchangeRates = (recalculateExistingExpenses: boolean = false) => {
+    updateActiveTrip((prev) => {
+      let updatedExpenses = prev.expenses;
+      if (recalculateExistingExpenses) {
+        updatedExpenses = prev.expenses.map((exp) => {
+          if (exp.currency === prev.baseCurrency) return exp;
+          const defaultRate = getDefaultRateToBase(exp.currency, prev.baseCurrency);
+          return {
+            ...exp,
+            exchangeRateToBase: defaultRate,
+          };
+        });
+      }
+
+      return {
+        ...prev,
+        customExchangeRates: {},
+        expenses: updatedExpenses,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+  };
+
   // Computed financial figures
   const participantIds = useMemo(() => trip.participants.map((p) => p.id), [trip.participants]);
 
@@ -491,6 +549,8 @@ export function useTripStore() {
     enableGroupKitty,
     addKittyContribution,
     toggleGroupKitty,
+    updateExchangeRates,
+    resetExchangeRates,
     balances,
     simplifiedDebts,
     totalSpending,

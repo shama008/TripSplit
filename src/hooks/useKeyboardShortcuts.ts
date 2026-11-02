@@ -7,6 +7,7 @@ interface KeyboardShortcutsHandlers {
   onOpenExportReport: () => void;
   onOpenShortcuts: () => void;
   onOpenTripSwitcher?: () => void;
+  onOpenCurrencyRates?: () => void;
   onCloseModals: () => void;
   onTabChange: (tabId: string) => void;
   hasOpenModal: boolean;
@@ -30,6 +31,7 @@ export function useKeyboardShortcuts({
   onOpenExportReport,
   onOpenShortcuts,
   onOpenTripSwitcher,
+  onOpenCurrencyRates,
   onCloseModals,
   onTabChange,
   hasOpenModal,
@@ -114,6 +116,15 @@ export function useKeyboardShortcuts({
         }
       }
 
+      // C -> Currency Rates (Курси валют)
+      if (e.key === 'c' || e.key === 'C' || e.key === 'с' || e.key === 'С') {
+        if (onOpenCurrencyRates) {
+          e.preventDefault();
+          onOpenCurrencyRates();
+          return;
+        }
+      }
+
       // 1-7 -> Tab Switch
       if (TAB_INDEX_MAP[e.key]) {
         e.preventDefault();
@@ -130,6 +141,7 @@ export function useKeyboardShortcuts({
     onOpenExportReport,
     onOpenShortcuts,
     onOpenTripSwitcher,
+    onOpenCurrencyRates,
     onCloseModals,
     onTabChange,
     hasOpenModal,
