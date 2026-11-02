@@ -30,10 +30,19 @@ export const KNOWN_DESTINATIONS: Record<string, GeoPoint> = {
   'kazimierz': { lat: 50.051, lng: 19.945 },
   'сукенниці': { lat: 50.061, lng: 19.937 },
 
-  // Shatsk Lakes
-  'шацьк': { lat: 51.498, lng: 23.931 },
-  'світязь': { lat: 51.498, lng: 23.856 },
-  'шацькі озера': { lat: 51.503, lng: 23.910 },
+  // Shatsk Lakes (precise land coordinates on shores, villages and campgrounds)
+  'гряда': { lat: 51.5205, lng: 23.8825 }, // Урочище Гряда, кемпінг на березі (суша)
+  'урочище гряда': { lat: 51.5205, lng: 23.8825 },
+  'світязь пляж': { lat: 51.4878, lng: 23.8475 },
+  'центральний пляж': { lat: 51.4878, lng: 23.8475 }, // Центральний пляж с. Світязь (суша)
+  'пляж': { lat: 51.4878, lng: 23.8475 },
+  'світязь': { lat: 51.4878, lng: 23.8475 }, // Набережна с. Світязь (суша)
+  'шацьк': { lat: 51.4880, lng: 23.9315 }, // смт Шацьк (суша)
+  'шацькі озера': { lat: 51.4878, lng: 23.8475 },
+  'пісочне': { lat: 51.5720, lng: 23.9140 }, // Озеро Пісочне, санаторій Лісова Пісня (берег)
+  'бакота': { lat: 48.5830, lng: 26.9980 }, // Оглядовий майданчик Бакоти (суша)
+  'драгобрат': { lat: 48.2490, lng: 24.2430 }, // Курорт Драгобрат
+  'ясіня': { lat: 48.2720, lng: 24.3600 },
 
   // Major cities
   'львів': { lat: 49.842, lng: 24.031 },
@@ -60,15 +69,11 @@ export function resolveItemCoordinates(
   // Search in known destinations dictionary
   for (const [key, point] of Object.entries(KNOWN_DESTINATIONS)) {
     if (searchText.includes(key)) {
-      // Deterministic slight offset based on id/day so overlapping points separate cleanly
-      const offsetSeed = (item.dayNumber * 7 + (item.title.length % 11)) / 1000;
-      const angle = (item.dayNumber * 1.5 + (item.title.charCodeAt(0) % 5)) * Math.PI;
-      const latOffset = Math.sin(angle) * offsetSeed * 0.4;
-      const lngOffset = Math.cos(angle) * offsetSeed * 0.4;
-
+      // Very tiny micro-offset (max ~40m) so multiple markers on the same street don't completely overlap
+      const microStep = ((item.id.charCodeAt(item.id.length - 1) % 3) - 1) * 0.0003;
       return {
-        lat: Number((point.lat + latOffset).toFixed(5)),
-        lng: Number((point.lng + lngOffset).toFixed(5)),
+        lat: Number((point.lat + microStep).toFixed(5)),
+        lng: Number((point.lng + microStep).toFixed(5)),
       };
     }
   }

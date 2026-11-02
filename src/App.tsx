@@ -21,6 +21,7 @@ import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
 import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
 import { SetBudgetModal } from './components/modals/SetBudgetModal';
 import { DataPortabilityModal } from './components/modals/DataPortabilityModal';
+import { EditTripModal } from './components/modals/EditTripModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { Trip } from './domain/types';
@@ -41,6 +42,7 @@ export default function App() {
   const [isCurrencyRatesOpen, setIsCurrencyRatesOpen] = useState(false);
   const [isSetBudgetOpen, setIsSetBudgetOpen] = useState(false);
   const [isDataPortabilityOpen, setIsDataPortabilityOpen] = useState(false);
+  const [isEditTripOpen, setIsEditTripOpen] = useState(false);
 
   const {
     trips,
@@ -52,6 +54,7 @@ export default function App() {
     deleteTrip,
     resetToDemo,
     loadTrip,
+    updateTripDetails,
     updateParticipantName,
     updateParticipantPaymentDetails,
     addParticipant,
@@ -106,7 +109,8 @@ export default function App() {
     isTripSwitcherOpen ||
     isCurrencyRatesOpen ||
     isSetBudgetOpen ||
-    isDataPortabilityOpen;
+    isDataPortabilityOpen ||
+    isEditTripOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -120,6 +124,7 @@ export default function App() {
     setIsCurrencyRatesOpen(false);
     setIsSetBudgetOpen(false);
     setIsDataPortabilityOpen(false);
+    setIsEditTripOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -186,6 +191,7 @@ export default function App() {
                 onNavigateTab={setActiveTab}
                 onOpenSetBudget={() => setIsSetBudgetOpen(true)}
                 onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
+                onOpenEditTrip={() => setIsEditTripOpen(true)}
               />
             )}
 
@@ -379,6 +385,13 @@ export default function App() {
         onClose={() => setIsDataPortabilityOpen(false)}
         trip={trip}
         onImportTrip={handleImportTrip}
+      />
+
+      <EditTripModal
+        isOpen={isEditTripOpen}
+        onClose={() => setIsEditTripOpen(false)}
+        trip={trip}
+        onUpdateTrip={updateTripDetails}
       />
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Trip, CurrencyCode, Participant } from '../../domain/types';
 import {
   TripLocationCategory,
@@ -19,6 +19,7 @@ import {
   Loader2,
   MapPin,
   PenTool,
+  Calendar,
 } from 'lucide-react';
 
 interface CreateTripModalProps {
@@ -59,9 +60,18 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   const [customBudget, setCustomBudget] = useState<string>('');
   const [durationDays, setDurationDays] = useState<number>(3);
   const [partySize, setPartySize] = useState<number>(4);
+  const [aiStartDate, setAiStartDate] = useState<string>(
+    new Date().toISOString().split('T')[0]
+  );
   const [vibe, setVibe] = useState<TripVibe>('active');
   const [isGenerating, setIsGenerating] = useState(false);
   const [loadingStepIdx, setLoadingStepIdx] = useState(0);
+
+  const aiEndDate = useMemo(() => {
+    const start = new Date(aiStartDate);
+    const end = new Date(start.getTime() + (durationDays - 1) * 86400000);
+    return end.toISOString().split('T')[0];
+  }, [aiStartDate, durationDays]);
 
   // Manual Creation state
   const [name, setName] = useState('');
@@ -170,6 +180,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
         durationDays,
         partySize,
         vibe,
+        startDate: aiStartDate,
       });
 
       setIsGenerating(false);
@@ -387,11 +398,84 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   </div>
                 </div>
 
-                {/* 3. Duration & Party Size */}
+                {/* 3. Dates & Calendar Selection */}
+                <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-sky-500" />
+                      3. Дати поїздки
+                    </label>
+                    <span className="text-[11px] font-mono-num font-semibold text-neutral-600 dark:text-neutral-300">
+                      {aiStartDate} — {aiEndDate} ({durationDays} дн.)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                        Дата виїзду (старт):
+                      </label>
+                      <input
+                        type="date"
+                        value={aiStartDate}
+                        onChange={(e) => setAiStartDate(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-mono-num font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                        Дата повернення:
+                      </label>
+                      <input
+                        type="date"
+                        disabled
+                        value={aiEndDate}
+                        className="w-full px-3 py-1.5 rounded-lg border border-neutral-200/60 dark:border-neutral-700/60 bg-neutral-100 dark:bg-neutral-800/40 text-xs font-mono-num text-neutral-400 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick date preset buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span className="text-[10px] text-neutral-400">Швидко:</span>
+                    <button
+                      type="button"
+                      onClick={() => setAiStartDate(new Date().toISOString().split('T')[0])}
+                      className="px-2 py-0.5 rounded-md bg-neutral-200/80 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] hover:bg-neutral-300"
+                    >
+                      Сьогодні
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextFri = new Date();
+                        const day = nextFri.getDay();
+                        const diff = (5 - day + 7) % 7 || 7;
+                        nextFri.setDate(nextFri.getDate() + diff);
+                        setAiStartDate(nextFri.toISOString().split('T')[0]);
+                      }}
+                      className="px-2 py-0.5 rounded-md bg-neutral-200/80 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] hover:bg-neutral-300"
+                    >
+                      Цієї пʼятниці
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const d = new Date(Date.now() + 7 * 86400000);
+                        setAiStartDate(d.toISOString().split('T')[0]);
+                      }}
+                      className="px-2 py-0.5 rounded-md bg-neutral-200/80 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 text-[10px] hover:bg-neutral-300"
+                    >
+                      Через тиждень
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4. Duration & Party Size */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                      3. Тривалість
+                      4. Тривалість
                     </label>
                     <div className="grid grid-cols-2 gap-1.5">
                       {[

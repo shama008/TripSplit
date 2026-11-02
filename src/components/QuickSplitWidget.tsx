@@ -1,15 +1,23 @@
 import { useState } from 'react';
 import { Calculator, Users } from 'lucide-react';
 import { splitEqually, splitByPercentage, splitByShares } from '../domain/calculator/splitEngine';
-import { SplitType } from '../domain/types';
+import { SplitType, Trip } from '../domain/types';
 
-export function QuickSplitWidget() {
+interface QuickSplitWidgetProps {
+  trip?: Trip;
+}
+
+export function QuickSplitWidget({ trip }: QuickSplitWidgetProps) {
+  const currencySymbol = trip?.baseCurrency === 'UAH' ? '₴' : (trip?.baseCurrency || '₴');
+  const participantNames = trip?.participants?.length
+    ? trip.participants.map((p) => p.name)
+    : ['Олексій', 'Дарина', 'Максим', 'Юля'];
+
+  const initialPeople = Math.min(Math.max(participantNames.length, 2), 4);
   const [amount, setAmount] = useState<number>(1200);
   const [splitType, setSplitType] = useState<SplitType>('equal');
-  const [peopleCount, setPeopleCount] = useState<number>(3);
+  const [peopleCount, setPeopleCount] = useState<number>(initialPeople);
 
-  // Dynamic participant keys
-  const participantNames = ['Олексій', 'Дарина', 'Максим', 'Юля'];
   const activeParticipants = participantNames.slice(0, peopleCount);
 
   // Calculate live results
@@ -76,11 +84,12 @@ export function QuickSplitWidget() {
         {/* Amount Input */}
         <div>
           <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-            Сума чека (₴)
+            Сума чека ({currencySymbol})
           </label>
           <input
             type="number"
             min="1"
+            step="any"
             value={amount}
             onChange={(e) => setAmount(Math.max(0, Number(e.target.value)))}
             className="w-full px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 font-bold focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 transition text-sm font-mono-num"
@@ -135,7 +144,7 @@ export function QuickSplitWidget() {
           <span>
             Сума:{' '}
             <strong className="text-neutral-900 dark:text-neutral-100 font-mono-num font-semibold">
-              {calculatedTotal.toFixed(2)} ₴
+              {calculatedTotal.toFixed(2)} {currencySymbol}
             </strong>
           </span>
         </div>
@@ -149,7 +158,7 @@ export function QuickSplitWidget() {
               <div className="flex items-center justify-between mb-1">
                 <span className="font-semibold text-neutral-900 dark:text-neutral-100 text-xs">{res.name}</span>
                 <span className="font-semibold text-accent text-sm font-mono-num">
-                  {res.amount.toFixed(2)} ₴
+                  {res.amount.toFixed(2)} {currencySymbol}
                 </span>
               </div>
               <p className="text-[11px] text-neutral-400 dark:text-neutral-500">{res.detail}</p>

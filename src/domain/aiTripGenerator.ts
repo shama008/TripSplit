@@ -165,7 +165,7 @@ const BLUEPRINTS: Record<TripLocationCategory, DestinationBlueprint> = {
     destination: 'Озеро Світязь, Шацький національний парк',
     currency: 'UAH',
     description: 'Найглибше озеро України з кришталевою лікувальною водою, заходи сонця на сапбордах, смачні чорничні пончики та затишні вечори з барбекю.',
-    center: { lat: 51.498, lng: 23.856 },
+    center: { lat: 51.4878, lng: 23.8475 },
     dailyBudgetDefault: {
       economy: 1000,
       standard: 2000,
@@ -173,10 +173,10 @@ const BLUEPRINTS: Record<TripLocationCategory, DestinationBlueprint> = {
     },
     landmarks: [
       {
-        title: 'Приїзд та заселення в котедж біля озера',
-        location: 'с. Світязь, урочище Гряда',
-        lat: 51.498,
-        lng: 23.856,
+        title: 'Приїзд та поселення в котедж на березі',
+        location: 'Урочище Гряда, Світязь',
+        lat: 51.5205,
+        lng: 23.8825,
         time: '12:00',
         notes: 'Перше знайомство з озером, купання та оренда лежаків',
         cost: 400,
@@ -184,26 +184,26 @@ const BLUEPRINTS: Record<TripLocationCategory, DestinationBlueprint> = {
       {
         title: 'Легендарні шацькі пончики з ожиною та згущенкою',
         location: 'Центральний пляж Світязя',
-        lat: 51.492,
-        lng: 23.848,
+        lat: 51.4878,
+        lng: 23.8475,
         time: '16:00',
         notes: 'Справжній гастрономічний символ Волині прямо з рук місцевих господинь',
         cost: 180,
       },
       {
-        title: 'Сплав на каяках та SUP-бордах до Острова Закоханих',
-        location: 'Острів посеред озера Світязь',
-        lat: 51.503,
-        lng: 23.910,
+        title: 'Сплав на каяках та SUP-бордах вздовж набережної',
+        location: 'Набережна с. Світязь, причал каяків',
+        lat: 51.4895,
+        lng: 23.8490,
         time: '10:00',
-        notes: 'Романтичний острів з гніздуванням бакланів та незайманою природою',
+        notes: 'Заплив уздовж мальовничої берегової лінії, чиста вода',
         cost: 800,
       },
       {
         title: 'Веломаршрут довкола озера Пісочне через хвойні бори',
         location: 'Озеро Пісочне, санаторій Лісова Пісня',
-        lat: 51.572,
-        lng: 23.914,
+        lat: 51.5720,
+        lng: 23.9140,
         time: '15:00',
         notes: 'Смарагдова прозора вода зі сріблом та гліцерином, цілюще соснове повітря',
         cost: 350,
@@ -211,8 +211,8 @@ const BLUEPRINTS: Record<TripLocationCategory, DestinationBlueprint> = {
       {
         title: 'Вечірнє барбекю та ватра на березі',
         location: 'Котеджне містечко Шацьк',
-        lat: 51.488,
-        lng: 23.931,
+        lat: 51.4880,
+        lng: 23.9315,
         time: '19:30',
         notes: 'Спільна вечеря, свіжа запечена риба, гітара біля вогню',
         cost: 950,
@@ -524,45 +524,8 @@ export function generateAiTrip(options: AiTripOptions): Trip {
     isPacked: index < 2,
   }));
 
-  // Initial starter expenses so budget and splits have immediate data
-  const expenses: Expense[] = [
-    {
-      id: `exp-${Date.now()}-1`,
-      tripId,
-      title: 'Бронювання житла / готелю',
-      category: 'accommodation',
-      amount: Math.round(totalCalculated * 0.38),
-      currency,
-      exchangeRateToBase: 1,
-      paidById: participants[0]?.id || 'p-1',
-      splitType: 'equal',
-      splits: participants.map((p) => ({
-        participantId: p.id,
-        amount: Math.round((totalCalculated * 0.38) / participants.length),
-      })),
-      date: startIso,
-      notes: 'Передоплата житла (автосгенеровано AI)',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: `exp-${Date.now()}-2`,
-      tripId,
-      title: locationType === 'abroad' ? 'Квитки на потяг / автобус' : 'Пальне та авто витрати',
-      category: 'transport',
-      amount: Math.round(totalCalculated * 0.18),
-      currency,
-      exchangeRateToBase: 1,
-      paidById: participants[1]?.id || participants[0]?.id || 'p-1',
-      splitType: 'equal',
-      splits: participants.map((p) => ({
-        participantId: p.id,
-        amount: Math.round((totalCalculated * 0.18) / participants.length),
-      })),
-      date: startIso,
-      notes: 'Дорожні витрати туди й назад',
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  // New AI trips start with 0 recorded expenses so users log receipts in real-time
+  const expenses: Expense[] = [];
 
   // Title refinement based on vibe
   let tripTitle = blueprint.name;
@@ -598,15 +561,8 @@ export function generateAiTrip(options: AiTripOptions): Trip {
     itinerary,
     packingList,
     groupKitty: {
-      isEnabled: true,
-      contributions: [
-        {
-          id: `contrib-${Date.now()}`,
-          date: startIso,
-          amountPerPerson: currency === 'EUR' ? 50 : 1000,
-          notes: 'Стартовий внесок у спільну касу подорожі',
-        },
-      ],
+      isEnabled: false,
+      contributions: [],
     },
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

@@ -39,9 +39,8 @@ describe('aiTripGenerator', () => {
     expect(trip.baseCurrency).toBe('EUR');
     expect(trip.participants).toHaveLength(3);
     expect(trip.packingList.some((p) => p.title.toLowerCase().includes('паспорт'))).toBe(true);
-    // Has realistic initial expenses
-    expect(trip.expenses.length).toBeGreaterThan(0);
-    expect(trip.expenses[0].currency).toBe('EUR');
+    // New trips start clean with 0 recorded expenses so users log checks in process
+    expect(trip.expenses).toHaveLength(0);
   });
 
   it('supports custom location and custom budget', () => {
@@ -61,3 +60,4 @@ describe('aiTripGenerator', () => {
     expect(trip.participants).toHaveLength(2);
   });
 });
+

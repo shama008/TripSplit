@@ -40,19 +40,26 @@ const AVATAR_COLORS = [
 function sanitizeTripData(trip: Trip): Trip {
   const sanitized = { ...trip };
 
-  // Ensure groupKitty is initialized
+  // Ensure groupKitty is initialized (only demo trip has demo contributions)
   if (!sanitized.groupKitty) {
-    sanitized.groupKitty = {
-      isEnabled: true,
-      contributions: [
-        {
-          id: 'contrib-demo-1',
-          date: sanitized.startDate || new Date().toISOString().split('T')[0],
-          amountPerPerson: 1000,
-          notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
-        },
-      ],
-    };
+    if (sanitized.id === DEMO_TRIP.id) {
+      sanitized.groupKitty = {
+        isEnabled: true,
+        contributions: [
+          {
+            id: 'contrib-demo-1',
+            date: sanitized.startDate || new Date().toISOString().split('T')[0],
+            amountPerPerson: 1000,
+            notes: 'Стартовий спільний банк (по 1 000 ₴ з кожного)',
+          },
+        ],
+      };
+    } else {
+      sanitized.groupKitty = {
+        isEnabled: false,
+        contributions: [],
+      };
+    }
   }
 
   // Ensure demo kitty expense exists if demo trip
@@ -219,6 +226,22 @@ export function useTripStore() {
     } else {
       updateActiveTrip(() => valueOrUpdater);
     }
+  };
+
+  // Update trip basic details (name, destination, dates, currency)
+  const updateTripDetails = (details: {
+    name?: string;
+    destination?: string;
+    description?: string;
+    startDate?: string;
+    endDate?: string;
+    baseCurrency?: CurrencyCode;
+  }) => {
+    updateActiveTrip((prev) => ({
+      ...prev,
+      ...details,
+      updatedAt: new Date().toISOString(),
+    }));
   };
 
   // Update participant name
@@ -548,6 +571,7 @@ export function useTripStore() {
     deleteTrip: deleteTripById,
     resetToDemo,
     loadTrip,
+    updateTripDetails,
     updateParticipantName,
     updateParticipantPaymentDetails,
     addParticipant,

@@ -3,7 +3,7 @@ import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -16,6 +16,7 @@ interface OverviewTabProps {
   onNavigateTab: (tabId: string) => void;
   onOpenSetBudget: () => void;
   onOpenDataPortability: () => void;
+  onOpenEditTrip: () => void;
 }
 
 export function OverviewTab({
@@ -29,6 +30,7 @@ export function OverviewTab({
   onNavigateTab,
   onOpenSetBudget,
   onOpenDataPortability,
+  onOpenEditTrip,
 }: OverviewTabProps) {
   const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
   const myName = trip.participants[0]?.name ?? 'Ви';
@@ -38,30 +40,48 @@ export function OverviewTab({
     <div className="space-y-6">
       {/* Hero Card */}
       <div className="relative overflow-hidden rounded-xl card-theme p-6 sm:p-8 shadow-sm border border-neutral-200 dark:border-neutral-800">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 mb-3 text-neutral-600 dark:text-neutral-300">
-            <span>Активна подорож • {trip.baseCurrency}</span>
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 mb-3 text-neutral-600 dark:text-neutral-300">
+              <span>Активна подорож • {trip.baseCurrency}</span>
+            </div>
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mb-2 text-neutral-900 dark:text-neutral-100">
+              {trip.name}
+            </h2>
+            <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm leading-relaxed mb-5">
+              {trip.description}
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-neutral-600 dark:text-neutral-300 font-medium">
+              <span className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                {trip.destination}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenEditTrip}
+                className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 transition cursor-pointer text-left"
+                title="Натисніть щоб змінити дати подорожі"
+              >
+                <Calendar className="w-3.5 h-3.5 text-sky-500" />
+                <span>{trip.startDate || 'Дати не вказано'} — {trip.endDate || ''}</span>
+                <Pencil className="w-2.5 h-2.5 text-neutral-400 ml-0.5" />
+              </button>
+              <span className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                <Users className="w-3.5 h-3.5 text-amber-500" />
+                {trip.participants.length} друзів
+              </span>
+            </div>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight mb-2 text-neutral-900 dark:text-neutral-100">
-            {trip.name}
-          </h2>
-          <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm leading-relaxed mb-5">
-            {trip.description}
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-neutral-600 dark:text-neutral-300 font-medium">
-            <span className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
-              <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-              {trip.destination}
-            </span>
-            <span className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
-              <Calendar className="w-3.5 h-3.5 text-sky-500" />
-              {trip.startDate} — {trip.endDate}
-            </span>
-            <span className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700">
-              <Users className="w-3.5 h-3.5 text-amber-500" />
-              {trip.participants.length} друзів
-            </span>
-          </div>
+
+          <button
+            type="button"
+            onClick={onOpenEditTrip}
+            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 transition shrink-0"
+            title="Редагувати назву, дати та локацію"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            <span>Редагувати подорож</span>
+          </button>
         </div>
       </div>
 
@@ -266,7 +286,7 @@ export function OverviewTab({
       </div>
 
       {/* Quick Split Playground */}
-      <QuickSplitWidget />
+      <QuickSplitWidget trip={trip} />
     </div>
   );
 }
