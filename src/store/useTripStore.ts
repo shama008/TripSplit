@@ -44,6 +44,23 @@ export function useTripStore() {
             parsed.expenses = [...(parsed.expenses || []), demoKittyExp];
           }
         }
+        // Populate card details from demo trip if missing on existing participants
+        if (parsed.participants) {
+          parsed.participants = parsed.participants.map((p: Participant) => {
+            if (!p.cardNumber) {
+              const demoP = DEMO_TRIP.participants.find((dp) => dp.id === p.id);
+              if (demoP?.cardNumber) {
+                return {
+                  ...p,
+                  cardNumber: demoP.cardNumber,
+                  bankName: demoP.bankName,
+                  paymentLink: demoP.paymentLink,
+                };
+              }
+            }
+            return p;
+          });
+        }
         return parsed;
       }
     } catch (e) {
@@ -78,6 +95,28 @@ export function useTripStore() {
       ...prev,
       participants: prev.participants.map((p) =>
         p.id === id ? { ...p, name: newName.trim() } : p
+      ),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Update participant payment details
+  const updateParticipantPaymentDetails = (
+    id: string,
+    details: { cardNumber?: string; bankName?: string; paymentLink?: string; iban?: string }
+  ) => {
+    setTrip((prev) => ({
+      ...prev,
+      participants: prev.participants.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              cardNumber: details.cardNumber !== undefined ? details.cardNumber.trim() : p.cardNumber,
+              bankName: details.bankName !== undefined ? details.bankName.trim() : p.bankName,
+              paymentLink: details.paymentLink !== undefined ? details.paymentLink.trim() : p.paymentLink,
+              iban: details.iban !== undefined ? details.iban.trim() : p.iban,
+            }
+          : p
       ),
       updatedAt: new Date().toISOString(),
     }));
@@ -302,6 +341,7 @@ export function useTripStore() {
     resetToDemo,
     loadTrip,
     updateParticipantName,
+    updateParticipantPaymentDetails,
     addParticipant,
     removeParticipant,
     addExpense,

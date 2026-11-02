@@ -42,8 +42,11 @@ export function ExportReportModal({
     } else {
       simplifiedDebts.forEach((d) => {
         const from = getParticipant(d.fromParticipantId)?.name;
-        const to = getParticipant(d.toParticipantId)?.name;
-        text += `• ${from} ➔ переказує ${d.amount.toFixed(2)} ₴ ➔ ${to}\n`;
+        const to = getParticipant(d.toParticipantId);
+        const cardDetails = to?.cardNumber
+          ? `\n  💳 Картка ${to.bankName || 'банку'}: ${to.cardNumber}${to.paymentLink ? ` (${to.paymentLink})` : ''}`
+          : '';
+        text += `• ${from} ➔ переказує ${d.amount.toFixed(2)} ₴ ➔ ${to?.name}${cardDetails}\n`;
       });
     }
     text += `\n📦 Збори речей: ${packedCount}/${trip.packingList.length} зібрано\n`;
@@ -140,17 +143,24 @@ export function ExportReportModal({
                 <div className="space-y-2">
                   {simplifiedDebts.map((d, i) => {
                     const from = getParticipant(d.fromParticipantId)?.name;
-                    const to = getParticipant(d.toParticipantId)?.name;
+                    const to = getParticipant(d.toParticipantId);
                     return (
-                      <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800">
-                        <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                          <strong className="text-rose-600 dark:text-rose-400">{from}</strong>{' '}
-                          ➔ переказує ➔{' '}
-                          <strong className="text-emerald-600 dark:text-emerald-400">{to}</strong>
-                        </span>
-                        <span className="text-sm font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
-                          {d.amount.toFixed(2)} ₴
-                        </span>
+                      <div key={i} className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                            <strong className="text-rose-600 dark:text-rose-400">{from}</strong>{' '}
+                            ➔ переказує ➔{' '}
+                            <strong className="text-emerald-600 dark:text-emerald-400">{to?.name}</strong>
+                          </span>
+                          <span className="text-sm font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
+                            {d.amount.toFixed(2)} ₴
+                          </span>
+                        </div>
+                        {to?.cardNumber && (
+                          <div className="text-[11px] font-mono-num text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-0.5">
+                            <span>💳 {to.bankName || 'Картка'}: {to.cardNumber}</span>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

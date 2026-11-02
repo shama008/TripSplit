@@ -12,6 +12,10 @@ export interface Participant {
   name: string;
   email?: string;
   avatarColor: string;
+  cardNumber?: string;
+  bankName?: string;
+  paymentLink?: string;
+  iban?: string;
 }
 
 export type ExpenseCategory =

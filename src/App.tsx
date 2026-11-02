@@ -39,6 +39,7 @@ export default function App() {
     resetToDemo,
     loadTrip,
     updateParticipantName,
+    updateParticipantPaymentDetails,
     addParticipant,
     removeParticipant,
     addExpense,
@@ -198,6 +199,7 @@ export default function App() {
                 onAddKittyContribution={addKittyContribution}
                 onToggleKitty={toggleGroupKitty}
                 onOpenAddExpense={() => setIsAddExpenseOpen(true)}
+                onUpdatePaymentDetails={updateParticipantPaymentDetails}
               />
             )}
 
@@ -270,6 +272,7 @@ export default function App() {
         onUpdateName={updateParticipantName}
         onAddParticipant={addParticipant}
         onRemoveParticipant={removeParticipant}
+        onUpdatePaymentDetails={updateParticipantPaymentDetails}
       />
 
       <CreateTripModal
