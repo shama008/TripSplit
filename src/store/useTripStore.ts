@@ -23,7 +23,16 @@ export function useTripStore() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Seamless migration for existing demo trips without groupKitty
+        if (parsed.id === DEMO_TRIP.id && !parsed.groupKitty) {
+          parsed.groupKitty = DEMO_TRIP.groupKitty;
+          if (!parsed.expenses?.some((e: Expense) => e.id === 'exp-kitty-1')) {
+            const demoExp = DEMO_TRIP.expenses.find((e) => e.id === 'exp-kitty-1');
+            if (demoExp) parsed.expenses = [...(parsed.expenses || []), demoExp];
+          }
+        }
+        return parsed;
       }
     } catch (e) {
       console.error('Failed to load trip from localStorage', e);
