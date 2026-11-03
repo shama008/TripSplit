@@ -147,6 +147,39 @@ export interface GeminiTripOptions {
   durationDays?: number;
 }
 
+/**
+ * Dynamically queries Google API for models supported by the provided API key.
+ * Prioritizes fast 'flash' models.
+ */
+async function getAvailableModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data.models || !Array.isArray(data.models)) return [];
+
+    const available = data.models
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((m: any) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((m: any) => (typeof m.name === 'string' ? m.name.replace(/^models\//, '') : ''))
+      .filter(Boolean);
+
+    // Prioritize 3.8-flash and flash models
+    available.sort((a: string, b: string) => {
+      const aScore = a.includes('3.8-flash') ? 4 : a.includes('flash') ? 3 : a.includes('pro') ? 2 : 1;
+      const bScore = b.includes('3.8-flash') ? 4 : b.includes('flash') ? 3 : b.includes('pro') ? 2 : 1;
+      return bScore - aScore;
+    });
+
+    return available;
+  } catch {
+    return [];
+  }
+}
+
 export async function generateTripWithGemini(options: GeminiTripOptions): Promise<Trip> {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
@@ -173,51 +206,61 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
 
   const fullPrompt = `${contextParts.join(' ')}\n\nЗапит користувача: ${options.prompt}`;
 
-  // Candidate models: start with high-capacity 1.5-flash, then 3.8-flash, 2.5-flash, 1.5-pro
-  const CANDIDATE_MODELS = [
-    'gemini-1.5-flash',
-    'gemini-3.8-flash',
-    'gemini-2.5-flash',
-    'gemini-1.5-pro',
-  ];
+  // 1. Discover models available for this API key
+  const discoveredModels = await getAvailableModels(apiKey);
+
+  // 2. Candidates: dynamically discovered first, with solid defaults
+  const CANDIDATE_MODELS = discoveredModels.length > 0
+    ? discoveredModels
+    : ['gemini-3.8-flash', 'gemini-3.8-pro'];
 
   let lastError: unknown;
   let text = '';
 
   for (const modelName of CANDIDATE_MODELS) {
-    try {
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        generationConfig: {
-          responseMimeType: 'application/json',
-          responseSchema: TRIP_RESPONSE_SCHEMA,
-          temperature: 0.9,
-        },
-        systemInstruction: buildSystemPrompt(),
-      });
+    // Retry up to 2 times for temporary 503 high demand spikes
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: TRIP_RESPONSE_SCHEMA,
+            temperature: 0.9,
+          },
+          systemInstruction: buildSystemPrompt(),
+        });
 
-      const result = await model.generateContent(fullPrompt);
-      text = result.response.text();
-      if (text) {
-        break; // Success!
+        const result = await model.generateContent(fullPrompt);
+        text = result.response.text();
+        if (text) {
+          break; // Success!
+        }
+      } catch (err) {
+        lastError = err;
+        const msg = err instanceof Error ? err.message : String(err);
+
+        // Stop immediately on invalid key so user can correct it
+        if (
+          msg.includes('API_KEY_INVALID') ||
+          msg.includes('401') ||
+          msg.includes('API key not valid')
+        ) {
+          throw err;
+        }
+
+        // If 503 / high demand, pause 1.5s and retry this model once
+        if ((msg.includes('503') || msg.includes('high demand') || msg.includes('overloaded')) && attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+
+        // Otherwise move to next candidate model
+        break;
       }
-    } catch (err) {
-      lastError = err;
-      const msg = err instanceof Error ? err.message : String(err);
-
-      // Stop immediately on invalid key so user can correct it
-      if (
-        msg.includes('API_KEY_INVALID') ||
-        msg.includes('401') ||
-        msg.includes('API key not valid')
-      ) {
-        throw err;
-      }
-
-      // For temporary model issues (503 high demand, 404 not found, 429 quota, 500 error),
-      // seamlessly try the next model candidate
-      continue;
     }
+
+    if (text) break;
   }
 
   if (!text) {
