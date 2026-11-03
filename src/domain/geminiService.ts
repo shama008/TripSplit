@@ -154,15 +154,6 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: 'gemini-2.0-flash',
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: TRIP_RESPONSE_SCHEMA,
-      temperature: 0.9,
-    },
-    systemInstruction: buildSystemPrompt(),
-  });
 
   // Build user prompt with context
   const today = new Date().toISOString().split('T')[0];
@@ -182,8 +173,54 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
 
   const fullPrompt = `${contextParts.join(' ')}\n\nЗапит користувача: ${options.prompt}`;
 
-  const result = await model.generateContent(fullPrompt);
-  const text = result.response.text();
+  // Candidate models: primary as requested by Gemini API + resilient fallbacks
+  const CANDIDATE_MODELS = [
+    'gemini-3.8-flash',
+    'gemini-2.5-flash',
+    'gemini-1.5-flash',
+  ];
+
+  let lastError: unknown;
+  let text = '';
+
+  for (const modelName of CANDIDATE_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: TRIP_RESPONSE_SCHEMA,
+          temperature: 0.9,
+        },
+        systemInstruction: buildSystemPrompt(),
+      });
+
+      const result = await model.generateContent(fullPrompt);
+      text = result.response.text();
+      if (text) {
+        break; // Success!
+      }
+    } catch (err) {
+      lastError = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      // If 404 / no longer available, attempt fallback model
+      if (
+        msg.includes('404') ||
+        msg.includes('not found') ||
+        msg.includes('no longer available') ||
+        msg.includes('is not supported')
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  if (!text) {
+    throw (lastError instanceof Error
+      ? lastError
+      : new Error('Не вдалося згенерувати подорож через Gemini.'));
+  }
 
   // Parse JSON response
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

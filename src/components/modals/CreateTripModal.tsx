@@ -381,7 +381,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                 </div>
                 <div>
                   <h4 className="font-bold text-base text-neutral-900 dark:text-neutral-100">
-                    Gemini 2.0 генерує подорож...
+                    Gemini AI генерує подорож...
                   </h4>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1.5 max-w-sm mx-auto leading-relaxed">
                     Підбираємо реальні місця з точними GPS-координатами, розраховуємо добовий бюджет та чек-лист спорядження
