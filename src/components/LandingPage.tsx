@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { MinCashFlowGraph } from './MinCashFlowGraph';
+import { TravelGlobe } from './TravelGlobe';
 
 interface LandingPageProps {
   trip: Trip;
@@ -82,6 +83,11 @@ export function LandingPage({
             <span>Готові напрямки</span>
             <ArrowRight className="w-4 h-4 text-neutral-400" />
           </button>
+        </div>
+
+        {/* Interactive 3D Travel Globe & Split Visualization */}
+        <div className="mt-10 sm:mt-12">
+          <TravelGlobe />
         </div>
       </section>
 
