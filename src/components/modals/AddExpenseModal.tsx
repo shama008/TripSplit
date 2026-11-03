@@ -3,7 +3,8 @@ import { Trip, Expense, ExpenseCategory, SplitType, CurrencyCode, KITTY_PAYER_ID
 import { calculateSplits } from '../../domain/calculator/splitEngine';
 import { calculateKittySummary } from '../../domain/calculator/kittyEngine';
 import { CURRENCY_METAS, SUPPORTED_CURRENCIES, getTripExchangeRate } from '../../domain/currencyRates';
-import { X, Receipt, Check, AlertCircle, PiggyBank, Settings2 } from 'lucide-react';
+import { parseReceiptText, ParsedReceipt } from '../../domain/receiptParser';
+import { X, Receipt, Check, AlertCircle, PiggyBank, Settings2, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface AddExpenseModalProps {
   isOpen: boolean;
@@ -40,6 +41,11 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
 
+  // Smart receipt / SMS parser state
+  const [isSmartPasteOpen, setIsSmartPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [appliedFeedback, setAppliedFeedback] = useState(false);
+
   const [equalIncluded, setEqualIncluded] = useState<Record<string, boolean>>(() => {
     const map: Record<string, boolean> = {};
     trip.participants.forEach((p) => { map[p.id] = true; });
@@ -56,6 +62,30 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
   const handleCurrencyChange = (newCurr: CurrencyCode) => {
     setCurrency(newCurr);
     setRateToBase(getTripExchangeRate(trip, newCurr));
+  };
+
+  const parsedResult: ParsedReceipt | null = pasteText.trim()
+    ? parseReceiptText(pasteText, trip.baseCurrency)
+    : null;
+
+  const applyParsedReceipt = (parsed?: ParsedReceipt | null) => {
+    const target = parsed || parsedResult;
+    if (!target) return;
+
+    if (target.title) setTitle(target.title);
+    if (target.amount !== null && target.amount > 0) setAmount(target.amount);
+    if (target.currency) handleCurrencyChange(target.currency);
+    if (target.category) setCategory(target.category);
+    if (target.date) setDate(target.date);
+
+    setAppliedFeedback(true);
+    setTimeout(() => setAppliedFeedback(false), 2500);
+  };
+
+  const handleSampleClick = (sample: string) => {
+    setPasteText(sample);
+    const parsed = parseReceiptText(sample, trip.baseCurrency);
+    applyParsedReceipt(parsed);
   };
 
   const amountInBase = amount * (rateToBase > 0 ? rateToBase : 1);
@@ -151,6 +181,113 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+          {/* Smart Receipt & Bank Parser Accordion */}
+          <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/70 via-indigo-50/30 to-purple-50/20 dark:from-indigo-950/30 dark:via-neutral-900 dark:to-purple-950/20 p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setIsSmartPasteOpen(!isSmartPasteOpen)}
+                className="flex items-center gap-2 text-left group"
+              >
+                <div className="w-6 h-6 rounded-lg bg-indigo-500/10 dark:bg-indigo-400/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                      Розумний парсер чека / SMS
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono">
+                      Mono • Privat24 • EU
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                    Вставте пуш з банку або чек — дані заповняться автоматично
+                  </p>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSmartPasteOpen(!isSmartPasteOpen)}
+                className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 p-1 rounded-md transition"
+              >
+                {isSmartPasteOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {isSmartPasteOpen && (
+              <div className="space-y-3 pt-1 border-t border-indigo-100/60 dark:border-indigo-900/40">
+                <div>
+                  <textarea
+                    rows={2}
+                    value={pasteText}
+                    onChange={(e) => setPasteText(e.target.value)}
+                    placeholder="Вставте SMS, пуш або нотатку (напр. 'Сільпо 1 450.50 ₴' або 'WOG 1 200 грн 02.11')..."
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-none"
+                  />
+                </div>
+
+                {/* Quick sample chips */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-medium text-neutral-500 dark:text-neutral-400">Приклади:</span>
+                  {[
+                    'Сільпо 1 450.50 ₴',
+                    'WOG 1 200 грн',
+                    'Укрзалізниця 820 ₴ 02.11',
+                    'Biedronka Krakow 64.50 PLN',
+                  ].map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => handleSampleClick(sample)}
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:border-indigo-400 dark:hover:border-indigo-600 text-neutral-700 dark:text-neutral-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Live Parsed Preview & Apply Button */}
+                {parsedResult && (parsedResult.amount !== null || parsedResult.title) && (
+                  <div className="p-2.5 rounded-lg bg-white dark:bg-neutral-800/80 border border-indigo-200 dark:border-indigo-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="text-xs space-y-0.5">
+                      <div className="font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                        <span>{parsedResult.title || 'Чек'}</span>
+                        {parsedResult.amount !== null && (
+                          <span className="font-mono-num font-bold text-indigo-600 dark:text-indigo-400">
+                            {parsedResult.amount.toLocaleString('uk-UA')} {parsedResult.currency}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+                        <span>Категорія: <strong className="text-neutral-700 dark:text-neutral-300">{CATEGORIES.find((c) => c.id === parsedResult.category)?.label || parsedResult.category}</strong></span>
+                        <span>•</span>
+                        <span>Дата: <strong className="text-neutral-700 dark:text-neutral-300 font-mono-num">{parsedResult.date}</strong></span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {appliedFeedback ? (
+                        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Застосовано!
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => applyParsedReceipt()}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          Застосувати
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Title */}
           <div>
             <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Назва витрати *</label>
