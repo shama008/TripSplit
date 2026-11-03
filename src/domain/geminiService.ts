@@ -173,11 +173,12 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
 
   const fullPrompt = `${contextParts.join(' ')}\n\nЗапит користувача: ${options.prompt}`;
 
-  // Candidate models: primary as requested by Gemini API + resilient fallbacks
+  // Candidate models: start with high-capacity 1.5-flash, then 3.8-flash, 2.5-flash, 1.5-pro
   const CANDIDATE_MODELS = [
+    'gemini-1.5-flash',
     'gemini-3.8-flash',
     'gemini-2.5-flash',
-    'gemini-1.5-flash',
+    'gemini-1.5-pro',
   ];
 
   let lastError: unknown;
@@ -203,16 +204,19 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
-      // If 404 / no longer available, attempt fallback model
+
+      // Stop immediately on invalid key so user can correct it
       if (
-        msg.includes('404') ||
-        msg.includes('not found') ||
-        msg.includes('no longer available') ||
-        msg.includes('is not supported')
+        msg.includes('API_KEY_INVALID') ||
+        msg.includes('401') ||
+        msg.includes('API key not valid')
       ) {
-        continue;
+        throw err;
       }
-      throw err;
+
+      // For temporary model issues (503 high demand, 404 not found, 429 quota, 500 error),
+      // seamlessly try the next model candidate
+      continue;
     }
   }
 

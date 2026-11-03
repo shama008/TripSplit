@@ -252,12 +252,14 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
       onClose();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Невідома помилка';
-      if (message.includes('API_KEY_INVALID') || message.includes('401')) {
+      if (message.includes('API_KEY_INVALID') || message.includes('401') || message.includes('API key not valid')) {
         setGeminiError('Невалідний API ключ. Перевірте його в Google AI Studio.');
       } else if (message.includes('SAFETY') || message.includes('blocked')) {
         setGeminiError('Запит заблоковано фільтром безпеки. Спробуйте переформулювати.');
       } else if (message.includes('quota') || message.includes('429')) {
-        setGeminiError('Перевищено ліміт запитів. Спробуйте через хвилину.');
+        setGeminiError('Перевищено ліміт запитів до Gemini API. Спробуйте через 1-2 хвилини.');
+      } else if (message.includes('503') || message.includes('high demand') || message.includes('overloaded')) {
+        setGeminiError('Сервери Gemini зараз перевантажені (High Demand). Зачекайте кілька секунд і натисніть кнопку знову.');
       } else {
         setGeminiError(message);
       }
