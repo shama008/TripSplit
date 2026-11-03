@@ -65,68 +65,72 @@ export function LandingPage({
               }
               onOpenTripWorkspace();
             }}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white transition flex items-center justify-center gap-2 max-w-full"
           >
-            <Compass className="w-4 h-4 text-emerald-400" />
-            <span>
+            <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="truncate max-w-[240px] sm:max-w-[280px]">
               {isDemo
                 ? 'Відкрити демо-тур: Карпати'
-                : `Відкрити поїздку: ${trip.name.length > 28 ? trip.name.slice(0, 28) + '…' : trip.name}`}
+                : `Відкрити поїздку: ${trip.name}`}
             </span>
           </button>
 
           <button
             onClick={onOpenTemplates}
-            className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5 shrink-0"
           >
             <span>Готові напрямки</span>
-            <ArrowRight className="w-4 h-4 text-neutral-400" />
+            <ArrowRight className="w-4 h-4 text-neutral-400 shrink-0" />
           </button>
         </div>
       </section>
 
       {/* Active Trip Quick Banner (if active) */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="p-5 sm:p-6 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+        <div className="p-5 sm:p-6 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 flex-1 min-w-0 w-full">
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs mt-0.5 sm:mt-0"
               style={{ backgroundColor: 'var(--accent)' }}
             >
-              <Compass className="w-6 h-6" />
+              <Compass className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold text-accent uppercase tracking-wider">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+                <span className="text-[10px] sm:text-[11px] font-semibold text-accent uppercase tracking-wider shrink-0">
                   Активний робочий простір
                 </span>
-                <span className="text-neutral-500 text-xs">•</span>
-                <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">{trip.destination}</span>
+                <span className="text-neutral-400 text-xs shrink-0">•</span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium truncate max-w-[180px] sm:max-w-xs" title={trip.destination}>
+                  {trip.destination}
+                </span>
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100 mt-0.5">{trip.name}</h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <h3 className="text-base sm:text-lg lg:text-xl font-bold text-neutral-900 dark:text-neutral-100 mt-0.5 line-clamp-1 break-words" title={trip.name}>
+                {trip.name}
+              </h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
                 {trip.participants.length} друзів • {trip.expenses.length} чеків зафіксовано •{' '}
                 {trip.itinerary.length} точок маршруту
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0 justify-end">
             {onOpenTripSwitcher && (
               <button
                 onClick={onOpenTripSwitcher}
                 className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-700 transition flex items-center justify-center gap-1.5 shrink-0"
               >
-                <Compass className="w-3.5 h-3.5 text-neutral-400" />
+                <Compass className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                 <span>Мої подорожі ({tripsCount || 1})</span>
               </button>
             )}
             <button
               onClick={onOpenTripWorkspace}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs whitespace-nowrap"
             >
               <span>Перейти до поїздки</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>
         </div>

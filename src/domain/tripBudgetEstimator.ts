@@ -154,3 +154,4 @@ export function estimateTripBudget(options: EstimateOptions): EstimatedBudgetBre
     dailyTotal,
   };
 }
+

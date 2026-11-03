@@ -97,3 +97,4 @@ describe('tripBudgetEstimator', () => {
     expect(result.transport).toBe(1200);
   });
 });
+
