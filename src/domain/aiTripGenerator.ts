@@ -4,7 +4,7 @@
  * tailored packing lists, starter expenses, and budget limits.
  */
 
-import { Trip, CurrencyCode, Participant, ItineraryItem, PackingItem, Expense } from './types';
+import { Trip, CurrencyCode, Participant, ItineraryItem, PackingItem, Expense, ExpenseCategory } from './types';
 
 export type TripLocationCategory =
   | 'mountains'
@@ -21,6 +21,7 @@ export interface AiTripOptions {
   customLocation?: string;
   budgetTier: BudgetTier;
   customBudget?: number;
+  categoryBudgets?: Partial<Record<string, number>>;
   durationDays: number; // 2 to 7 days
   partySize: number; // 2 to 8 people
   vibe: TripVibe;
@@ -621,10 +622,10 @@ export function generateAiTrip(options: AiTripOptions): Trip {
     budget: {
       totalBudget: totalCalculated,
       dailyBudgetLimit,
-      categoryBudgets: {
-        accommodation: Math.round(totalCalculated * 0.45),
-        food_drinks: Math.round(totalCalculated * 0.3),
-        transport: Math.round(totalCalculated * 0.2),
+      categoryBudgets: (options.categoryBudgets as Partial<Record<ExpenseCategory, number>>) || {
+        accommodation: Math.round(totalCalculated * 0.40),
+        transport: Math.round(totalCalculated * 0.20),
+        food_drinks: Math.round(totalCalculated * 0.25),
         entertainment: Math.round(totalCalculated * 0.15),
       },
     },

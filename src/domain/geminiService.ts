@@ -336,6 +336,12 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
     budget: {
       totalBudget: parsed.totalBudget || 0,
       dailyBudgetLimit: parsed.dailyBudgetLimit,
+      categoryBudgets: {
+        accommodation: Math.round((parsed.totalBudget || 0) * 0.40),
+        transport: Math.round((parsed.totalBudget || 0) * 0.20),
+        food_drinks: Math.round((parsed.totalBudget || 0) * 0.25),
+        entertainment: Math.round((parsed.totalBudget || 0) * 0.15),
+      },
     },
     participants,
     expenses: [],

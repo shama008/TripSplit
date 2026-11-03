@@ -12,6 +12,12 @@ import {
   setGeminiApiKey,
   removeGeminiApiKey,
 } from '../../domain/geminiService';
+import { SmartBudgetPlanner } from '../budget/SmartBudgetPlanner';
+import {
+  estimateTripBudget,
+  BudgetComfortLevel,
+  CustomExpenseItem,
+} from '../../domain/tripBudgetEstimator';
 import {
   X,
   Plus,
@@ -84,7 +90,6 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   const [locationType, setLocationType] = useState<TripLocationCategory>('mountains');
   const [customLocation, setCustomLocation] = useState('');
   const [budgetTier, setBudgetTier] = useState<BudgetTier>('standard');
-  const [customBudget, setCustomBudget] = useState<string>('');
   const [durationDays, setDurationDays] = useState<number>(3);
   const [partySize, setPartySize] = useState<number>(4);
   const [aiStartDate, setAiStartDate] = useState<string>(
@@ -115,6 +120,50 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   ]);
   const [newParticipantInput, setNewParticipantInput] = useState('');
 
+  // Manual Budget State
+  const [manualComfortLevel, setManualComfortLevel] = useState<BudgetComfortLevel>('standard');
+  const [manualOverrides, setManualOverrides] = useState<Partial<Record<'accommodation' | 'transport' | 'food_drinks' | 'entertainment', number>>>({});
+  const [manualCustomExpenses, setManualCustomExpenses] = useState<CustomExpenseItem[]>([]);
+
+  const manualDurationDays = useMemo(() => {
+    if (startDate && endDate) {
+      const s = new Date(startDate);
+      const e = new Date(endDate);
+      const diff = Math.ceil((e.getTime() - s.getTime()) / 86400000) + 1;
+      if (diff > 0) return diff;
+    }
+    return 3;
+  }, [startDate, endDate]);
+
+  const manualBudgetBreakdown = useMemo(() => {
+    return estimateTripBudget({
+      durationDays: manualDurationDays,
+      partySize: participants.length,
+      currency: baseCurrency,
+      comfortLevel: manualComfortLevel,
+      destination,
+      customExpenses: manualCustomExpenses,
+      manualOverrides,
+    });
+  }, [manualDurationDays, participants.length, baseCurrency, manualComfortLevel, destination, manualCustomExpenses, manualOverrides]);
+
+  // AI Template Budget State
+  const aiCurrency: CurrencyCode = locationType === 'abroad' ? 'EUR' : 'UAH';
+  const [aiCustomExpenses, setAiCustomExpenses] = useState<CustomExpenseItem[]>([]);
+  const [aiOverrides, setAiOverrides] = useState<Partial<Record<'accommodation' | 'transport' | 'food_drinks' | 'entertainment', number>>>({});
+
+  const aiBudgetBreakdown = useMemo(() => {
+    return estimateTripBudget({
+      durationDays,
+      partySize,
+      currency: aiCurrency,
+      comfortLevel: budgetTier === 'economy' ? 'economy' : budgetTier === 'premium' ? 'comfort' : 'standard',
+      destination: customLocation.trim() || undefined,
+      customExpenses: aiCustomExpenses,
+      manualOverrides: aiOverrides,
+    });
+  }, [durationDays, partySize, aiCurrency, budgetTier, customLocation, aiCustomExpenses, aiOverrides]);
+
   const handleAddParticipant = () => {
     if (!newParticipantInput.trim()) return;
     setParticipants([...participants, newParticipantInput.trim()]);
@@ -143,10 +192,26 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
       id: `trip-${Date.now()}`,
       name: name.trim(),
       destination: destination.trim() || 'Україна',
-      description: `Подорож компанії: ${participants.join(', ')}`,
+      description: `Подорож компанії (${participants.length} друзів): ${participants.join(', ')}. Прорахований бюджет: ${manualBudgetBreakdown.total.toLocaleString('uk-UA')} ${baseCurrency}.`,
       baseCurrency,
       startDate,
       endDate,
+      budget: {
+        totalBudget: manualBudgetBreakdown.total,
+        dailyBudgetLimit: manualBudgetBreakdown.dailyTotal,
+        categoryBudgets: {
+          accommodation: manualBudgetBreakdown.accommodation,
+          transport: manualBudgetBreakdown.transport,
+          food_drinks: manualBudgetBreakdown.food_drinks,
+          entertainment: manualBudgetBreakdown.entertainment,
+          ...(manualCustomExpenses.length > 0
+            ? manualCustomExpenses.reduce<Partial<Record<string, number>>>((acc, item) => {
+                acc[item.category] = (acc[item.category] || 0) + item.amount;
+                return acc;
+              }, {})
+            : {}),
+        },
+      },
       participants: formattedParticipants,
       expenses: [],
       settlements: [],
@@ -198,12 +263,17 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
 
     setTimeout(() => {
       clearInterval(stepInterval);
-      const parsedCustomBudget = customBudget ? parseFloat(customBudget) : undefined;
       const trip = generateAiTrip({
         locationType,
         customLocation: customLocation.trim() || undefined,
         budgetTier,
-        customBudget: parsedCustomBudget,
+        customBudget: aiBudgetBreakdown.total,
+        categoryBudgets: {
+          accommodation: aiBudgetBreakdown.accommodation,
+          transport: aiBudgetBreakdown.transport,
+          food_drinks: aiBudgetBreakdown.food_drinks,
+          entertainment: aiBudgetBreakdown.entertainment,
+        },
         durationDays,
         partySize,
         vibe,
@@ -636,61 +706,12 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   </div>
                 </div>
 
-                {/* 2. Budget Tier & Amount */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                      2. Орієнтовний бюджет
-                    </label>
-                    <span className="text-[10px] text-neutral-400">
-                      {locationType === 'abroad' ? 'в EUR' : 'в UAH'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { tier: 'economy' as BudgetTier, label: '🪙 Економ', desc: 'Хостели, намети, спільне авто' },
-                      { tier: 'standard' as BudgetTier, label: '⚖️ Стандарт', desc: 'Апартаменти, кафе, екскурсії' },
-                      { tier: 'premium' as BudgetTier, label: '💎 Преміум', desc: 'Котеджі, чани, ресторани' },
-                    ].map((b) => (
-                      <button
-                        key={b.tier}
-                        type="button"
-                        onClick={() => setBudgetTier(b.tier)}
-                        className={`p-2 rounded-xl border text-center transition ${
-                          budgetTier === b.tier
-                            ? 'border-neutral-900 dark:border-neutral-100 bg-neutral-50 dark:bg-neutral-800/80 shadow-2xs'
-                            : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900'
-                        }`}
-                      >
-                        <div className="font-semibold text-xs text-neutral-900 dark:text-neutral-100">
-                          {b.label}
-                        </div>
-                        <div className="text-[9px] text-neutral-400 mt-0.5 line-clamp-1">
-                          {b.desc}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="mt-2">
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      placeholder="Або введіть точний загальний бюджет (напр. 40000 ₴)"
-                      value={customBudget}
-                      onChange={(e) => setCustomBudget(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-mono-num font-medium"
-                    />
-                  </div>
-                </div>
-
-                {/* 3. Dates & Calendar Selection */}
+                {/* 2. Dates & Calendar Selection */}
                 <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
                       <Calendar className="w-4 h-4 text-sky-500" />
-                      3. Дати поїздки
+                      2. Дати поїздки
                     </label>
                     <span className="text-[11px] font-mono-num font-semibold text-neutral-600 dark:text-neutral-300">
                       {aiStartDate} — {aiEndDate} ({durationDays} дн.)
@@ -837,6 +858,40 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   </div>
                 </div>
 
+                {/* 5. Smart Budget Planner Breakdown */}
+                <div className="pt-1">
+                  <SmartBudgetPlanner
+                    currency={aiCurrency}
+                    durationDays={durationDays}
+                    partySize={partySize}
+                    breakdown={aiBudgetBreakdown}
+                    comfortLevel={
+                      budgetTier === 'economy'
+                        ? 'economy'
+                        : budgetTier === 'premium'
+                        ? 'comfort'
+                        : 'standard'
+                    }
+                    onChangeComfortLevel={(lvl) =>
+                      setBudgetTier(lvl === 'comfort' ? 'premium' : lvl)
+                    }
+                    onUpdateCategory={(cat, val) =>
+                      setAiOverrides((prev) => ({ ...prev, [cat]: val }))
+                    }
+                    onAddCustomExpense={(item) =>
+                      setAiCustomExpenses((prev) => [...prev, item])
+                    }
+                    onRemoveCustomExpense={(id) =>
+                      setAiCustomExpenses((prev) => prev.filter((it) => it.id !== id))
+                    }
+                    onUpdateCustomExpense={(id, amount) =>
+                      setAiCustomExpenses((prev) =>
+                        prev.map((it) => (it.id === id ? { ...it, amount } : it))
+                      )
+                    }
+                  />
+                </div>
+
                 {/* Generate Button */}
                 <div className="pt-2">
                   <button
@@ -980,6 +1035,32 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Smart Budget Planner Breakdown */}
+            <div className="pt-2">
+              <SmartBudgetPlanner
+                currency={baseCurrency}
+                durationDays={manualDurationDays}
+                partySize={participants.length}
+                breakdown={manualBudgetBreakdown}
+                comfortLevel={manualComfortLevel}
+                onChangeComfortLevel={setManualComfortLevel}
+                onUpdateCategory={(cat, val) =>
+                  setManualOverrides((prev) => ({ ...prev, [cat]: val }))
+                }
+                onAddCustomExpense={(item) =>
+                  setManualCustomExpenses((prev) => [...prev, item])
+                }
+                onRemoveCustomExpense={(id) =>
+                  setManualCustomExpenses((prev) => prev.filter((it) => it.id !== id))
+                }
+                onUpdateCustomExpense={(id, amount) =>
+                  setManualCustomExpenses((prev) =>
+                    prev.map((it) => (it.id === id ? { ...it, amount } : it))
+                  )
+                }
+              />
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
