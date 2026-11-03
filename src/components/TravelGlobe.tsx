@@ -1,16 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Compass, Plane, Luggage, Ticket } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
 
-// ─── High-Fidelity World Continents Representation ───────────────────────────
-// Detailed multi-polygon vertices [lat, lng] for major landmasses
+// ─── High-Detail Continent Vectors [lat, lng] ─────────────────────────────────
 interface LandPolygon {
   name: string;
   type: 'land' | 'island' | 'ice';
   points: [number, number][];
 }
 
-const CONTINENT_POLYGONS: LandPolygon[] = [
-  // Europe & Ukraine (High Detail)
+const CONTINENTS_DATA: LandPolygon[] = [
+  // Europe & Ukraine (Dense & detailed)
   {
     name: 'Europe',
     type: 'land',
@@ -144,704 +143,543 @@ const CONTINENT_POLYGONS: LandPolygon[] = [
   }
 ];
 
-// Major travel hubs across the world
-interface TravelHub {
-  name: string;
-  country: string;
-  lat: number;
-  lng: number;
-  price: string;
-  currency: string;
-  color?: string;
-  isMain?: boolean;
-}
+// ─── Procedural High-Res Earth Texture Builder (2048x1024) ────────────────────
+function createEarthTexture(): THREE.CanvasTexture {
+  const width = 2048;
+  const height = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
 
-const TRAVEL_HUBS: TravelHub[] = [
-  { name: 'Київ', country: 'UA', lat: 50.45, lng: 30.52, price: '1 450 ₴', currency: 'UAH', isMain: true },
-  { name: 'Львів', country: 'UA', lat: 49.84, lng: 24.03, price: '820 ₴', currency: 'UAH', isMain: true },
-  { name: 'Карпати', country: 'UA', lat: 48.25, lng: 24.55, price: '3 500 ₴', currency: 'UAH', isMain: true },
-  { name: 'Краків', country: 'PL', lat: 50.06, lng: 19.94, price: '64.5 PLN', currency: 'PLN' },
-  { name: 'Париж', country: 'FR', lat: 48.85, lng: 2.35, price: '45 €', currency: 'EUR' },
-  { name: 'Рим', country: 'IT', lat: 41.9, lng: 12.5, price: '75 €', currency: 'EUR' },
-  { name: 'Нью-Йорк', country: 'US', lat: 40.71, lng: -74.0, price: '120 $', currency: 'USD' },
-  { name: 'Токіо', country: 'JP', lat: 35.68, lng: 139.75, price: '14 000 ¥', currency: 'JPY' },
-];
+  // 1. Deep Ocean Base with realistic marine bathymetry
+  const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
+  oceanGrad.addColorStop(0, '#0c223c'); // Arctic cold navy
+  oceanGrad.addColorStop(0.3, '#103960');
+  oceanGrad.addColorStop(0.5, '#134676'); // Tropical deep azure
+  oceanGrad.addColorStop(0.7, '#103960');
+  oceanGrad.addColorStop(1, '#0c223c');
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(0, 0, width, height);
 
-export function TravelGlobe() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  // Function to project [lat, lng] to equirectangular pixel coordinates
+  const toXY = (lat: number, lng: number) => {
+    const x = ((lng + 180) / 360) * width;
+    const y = ((90 - lat) / 180) * height;
+    return { x, y };
+  };
 
-  const [isInteracting, setIsInteracting] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  // 2. Continental Shelves (Shallow turquoise coastal glow)
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#22d3ee44';
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
-  // Rotation angles & momentum
-  const rotYRef = useRef<number>(-0.55); // Centered on Europe/Ukraine
-  const rotXRef = useRef<number>(0.24); // Realistic axial tilt
-  const targetRotXRef = useRef<number>(0.24);
-  const scrollVelRef = useRef<number>(0);
-  const cloudOffsetRef = useRef<number>(0);
-
-  const dragRef = useRef<{ isDragging: boolean; lastX: number; lastY: number }>({
-    isDragging: false,
-    lastX: 0,
-    lastY: 0,
+  CONTINENTS_DATA.forEach((poly) => {
+    ctx.beginPath();
+    poly.points.forEach(([lat, lng], i) => {
+      const { x, y } = toXY(lat, lng);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.stroke();
   });
 
-  // Track window scroll for zoom, slide, and rotation acceleration
+  // 3. Continents Filling & Biome Coloration
+  CONTINENTS_DATA.forEach((poly) => {
+    ctx.beginPath();
+    poly.points.forEach(([lat, lng], i) => {
+      const { x, y } = toXY(lat, lng);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+
+    if (poly.type === 'ice') {
+      ctx.fillStyle = '#f1f5f9'; // Polar ice
+      ctx.strokeStyle = '#e2e8f0';
+    } else if (poly.name === 'Europe') {
+      // European lush forests and Ukraine steppes
+      const grad = ctx.createLinearGradient(0, height * 0.3, 0, height * 0.55);
+      grad.addColorStop(0, '#15803d');
+      grad.addColorStop(0.5, '#22c55e');
+      grad.addColorStop(1, '#16a34a');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#166534';
+    } else if (poly.name === 'Africa') {
+      // Golden Sahara into tropical rainforest
+      const grad = ctx.createLinearGradient(0, height * 0.45, 0, height * 0.7);
+      grad.addColorStop(0, '#ca8a04'); // Sahara
+      grad.addColorStop(0.45, '#eab308');
+      grad.addColorStop(0.7, '#15803d'); // Congo
+      grad.addColorStop(1, '#65a30d');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#a16207';
+    } else {
+      ctx.fillStyle = '#16a34a';
+      ctx.strokeStyle = '#15803d';
+    }
+
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // 4. Subtle City Glow clusters for Europe, North America, East Asia
+  ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+  const CITIES = [
+    [50.45, 30.52], [49.84, 24.03], [50.06, 19.94], [48.85, 2.35], [51.5, -0.1],
+    [40.71, -74.0], [34.05, -118.2], [35.68, 139.7], [31.23, 121.4], [1.35, 103.8]
+  ];
+  CITIES.forEach(([lat, lng]) => {
+    const { x, y } = toXY(lat, lng);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// ─── Procedural Realistic Clouds Texture (1024x512) ──────────────────────────
+function createCloudsTexture(): THREE.CanvasTexture {
+  const width = 1024;
+  const height = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  ctx.fillStyle = 'transparent';
+  ctx.clearRect(0, 0, width, height);
+
+  // Swirling cloud belts across temperate & tropical zones
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+  for (let i = 0; i < 400; i++) {
+    const x = Math.random() * width;
+    const yZone = (Math.random() < 0.5 ? 0.25 : 0.65) * height + (Math.random() - 0.5) * 120;
+    const radX = 30 + Math.random() * 80;
+    const radY = 10 + Math.random() * 25;
+    ctx.beginPath();
+    ctx.ellipse(x, yZone, radX, radY, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+// ─── Procedural Boarding Pass Card Texture ────────────────────────────────────
+function createBoardingPassTexture(route: string, price: string, seat: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+
+  // Background
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Border & Accent Header
+  ctx.fillStyle = '#4f46e5';
+  ctx.fillRect(0, 0, 512, 40);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('✈️ BOARDING PASS • TRIPSPLIT', 24, 28);
+
+  // Route
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 36px monospace';
+  ctx.fillText(route, 24, 105);
+
+  // Price & Split Tag
+  ctx.fillStyle = '#10b981';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText(price, 24, 155);
+
+  // Seat
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '20px sans-serif';
+  ctx.fillText(`SEAT: ${seat}  •  GATE B4`, 24, 200);
+
+  // Stub Perforation & Barcode
+  ctx.strokeStyle = '#475569';
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(370, 0);
+  ctx.lineTo(370, 256);
+  ctx.stroke();
+
+  // Barcode lines
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 18; i++) {
+    const w = i % 3 === 0 ? 4 : 2;
+    ctx.fillRect(395 + i * 5, 80, w, 110);
+  }
+
+  return new THREE.CanvasTexture(canvas);
+}
+
+// ─── 3D Airplane Mesh Builder ────────────────────────────────────────────────
+function createAirplaneMesh(color: string): THREE.Group {
+  const group = new THREE.Group();
+
+  // Fuselage body
+  const bodyGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.9, 16);
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 0.3,
+    roughness: 0.2,
+  });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.rotation.z = Math.PI / 2;
+  group.add(body);
+
+  // Cockpit nose
+  const noseGeo = new THREE.ConeGeometry(0.08, 0.25, 16);
+  const nose = new THREE.Mesh(noseGeo, bodyMat);
+  nose.position.x = 0.57;
+  nose.rotation.z = -Math.PI / 2;
+  group.add(nose);
+
+  // Main Wings
+  const wingGeo = new THREE.BoxGeometry(0.3, 0.02, 1.2);
+  const wingMat = new THREE.MeshStandardMaterial({
+    color,
+    metalness: 0.4,
+    roughness: 0.3,
+  });
+  const wings = new THREE.Mesh(wingGeo, wingMat);
+  wings.position.x = 0.1;
+  group.add(wings);
+
+  // Tail Vertical Stabilizer
+  const tailGeo = new THREE.BoxGeometry(0.18, 0.25, 0.02);
+  const tail = new THREE.Mesh(tailGeo, wingMat);
+  tail.position.set(-0.38, 0.14, 0);
+  group.add(tail);
+
+  // Jet Turbines
+  const engineGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.22, 12);
+  const engineMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+  const engineL = new THREE.Mesh(engineGeo, engineMat);
+  engineL.rotation.z = Math.PI / 2;
+  engineL.position.set(0.1, -0.06, 0.32);
+  const engineR = engineL.clone();
+  engineR.position.set(0.1, -0.06, -0.32);
+  group.add(engineL, engineR);
+
+  return group;
+}
+
+// ─── 3D Suitcase Mesh Builder ────────────────────────────────────────────────
+function createSuitcaseMesh(color: number): THREE.Group {
+  const group = new THREE.Group();
+
+  // Suitcase shell
+  const shellGeo = new THREE.BoxGeometry(0.55, 0.42, 0.22);
+  const shellMat = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.35,
+    metalness: 0.2,
+  });
+  const shell = new THREE.Mesh(shellGeo, shellMat);
+  group.add(shell);
+
+  // Telescopic handle
+  const handleGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.25, 8);
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8 });
+  const rod1 = new THREE.Mesh(handleGeo, handleMat);
+  rod1.position.set(-0.12, 0.3, 0);
+  const rod2 = rod1.clone();
+  rod2.position.set(0.12, 0.3, 0);
+  const gripGeo = new THREE.BoxGeometry(0.28, 0.03, 0.04);
+  const gripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+  const grip = new THREE.Mesh(gripGeo, gripMat);
+  grip.position.set(0, 0.42, 0);
+  group.add(rod1, rod2, grip);
+
+  // Caster wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.03, 12);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+  const w1 = new THREE.Mesh(wheelGeo, wheelMat);
+  w1.rotation.x = Math.PI / 2;
+  w1.position.set(-0.2, -0.23, 0.07);
+  const w2 = w1.clone();
+  w2.position.set(0.2, -0.23, 0.07);
+  const w3 = w1.clone();
+  w3.position.set(-0.2, -0.23, -0.07);
+  const w4 = w1.clone();
+  w4.position.set(0.2, -0.23, -0.07);
+  group.add(w1, w2, w3, w4);
+
+  return group;
+}
+
+export function TravelGlobe() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    let lastScrollY = window.scrollY;
+    const container = containerRef.current;
+    if (!container) return;
+
+    // ─── 1. Three.js Scene Setup ──────────────────────────────────────────────
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      45,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    camera.position.set(0, 0, 9.2);
+
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    // ─── 2. Lights ────────────────────────────────────────────────────────────
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    // Directional Sunlight (Sun from top-left)
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    sunLight.position.set(-6, 4, 8);
+    scene.add(sunLight);
+
+    // Subtle blue rim fill light
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.8);
+    rimLight.position.set(7, -3, -5);
+    scene.add(rimLight);
+
+    // ─── 3. Earth Group & Realistic Meshes ────────────────────────────────────
+    const earthGroup = new THREE.Group();
+    // Default position: slightly offset for hero composition
+    earthGroup.position.set(0.8, -0.3, 0);
+    earthGroup.rotation.x = 0.22; // Axial tilt
+    scene.add(earthGroup);
+
+    // Realistic Earth Sphere
+    const earthRadius = 3.65;
+    const earthGeo = new THREE.SphereGeometry(earthRadius, 64, 64);
+    const earthTexture = createEarthTexture();
+
+    const earthMat = new THREE.MeshStandardMaterial({
+      map: earthTexture,
+      roughness: 0.65,
+      metalness: 0.15,
+    });
+    const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+    earthGroup.add(earthMesh);
+
+    // Realistic Clouds Layer
+    const cloudsGeo = new THREE.SphereGeometry(earthRadius * 1.018, 64, 64);
+    const cloudsTexture = createCloudsTexture();
+    const cloudsMat = new THREE.MeshStandardMaterial({
+      map: cloudsTexture,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+    });
+    const cloudsMesh = new THREE.Mesh(cloudsGeo, cloudsMat);
+    earthGroup.add(cloudsMesh);
+
+    // Realistic Atmosphere Halo (Fresnel Shader)
+    const atmoGeo = new THREE.SphereGeometry(earthRadius * 1.06, 64, 64);
+    const atmoMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNormal;
+        void main() {
+          float intensity = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.8);
+          gl_FragColor = vec4(0.2, 0.75, 1.0, 1.0) * intensity * 1.1;
+        }
+      `,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      transparent: true,
+    });
+    const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+    earthGroup.add(atmoMesh);
+
+    // ─── 4. Orbiting 3D Airplanes ✈️ ──────────────────────────────────────────
+    const plane1 = createAirplaneMesh('#4f46e5');
+    const plane2 = createAirplaneMesh('#0ea5e9');
+    scene.add(plane1, plane2);
+
+    // ─── 5. Orbiting 3D Suitcases 🧳 ─────────────────────────────────────────
+    const suitcase1 = createSuitcaseMesh(0x10b981);
+    const suitcase2 = createSuitcaseMesh(0x7c3aed);
+    scene.add(suitcase1, suitcase2);
+
+    // ─── 6. Orbiting Flight Tickets (Boarding Passes) 🎫 ─────────────────────
+    const ticketGeo = new THREE.PlaneGeometry(1.6, 0.8);
+
+    const ticketTex1 = createBoardingPassTexture('KBP ✈️ CDG', '45 € • Спліт', '12A');
+    const ticketMat1 = new THREE.MeshStandardMaterial({
+      map: ticketTex1,
+      side: THREE.DoubleSide,
+      roughness: 0.4,
+    });
+    const ticket1 = new THREE.Mesh(ticketGeo, ticketMat1);
+
+    const ticketTex2 = createBoardingPassTexture('LWO ✈️ KRK', '64 PLN', '07F');
+    const ticketMat2 = new THREE.MeshStandardMaterial({
+      map: ticketTex2,
+      side: THREE.DoubleSide,
+      roughness: 0.4,
+    });
+    const ticket2 = new THREE.Mesh(ticketGeo, ticketMat2);
+
+    scene.add(ticket1, ticket2);
+
+    // ─── 7. Scroll Physics & Smooth Orbit Animation ──────────────────────────
+    let scrollY = window.scrollY;
+    let scrollVelocity = 0;
+    let lastScrollY = scrollY;
 
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       const delta = currentScrollY - lastScrollY;
       lastScrollY = currentScrollY;
-
-      // Accelerated rotation velocity from scrolling
-      scrollVelRef.current += delta * 0.003;
-
-      // Scroll progress for smooth zoom & vertical slide: 0 at top, 1 at 450px
-      const prog = Math.min(1, Math.max(0, currentScrollY / 450));
-      setScrollProgress(prog);
+      scrollVelocity += delta * 0.0018;
     };
-
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
-  // 60 FPS Canvas Render Loop
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const handleResize = () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    };
+    window.addEventListener('resize', handleResize);
 
     let animId: number;
-    let plane1Angle = 0;
-    let plane2Angle = Math.PI * 0.7;
-    let suitcaseAngle = Math.PI * 0.35;
-    let ticket1Angle = Math.PI * 1.15;
-    let ticket2Angle = Math.PI * 1.75;
+    let clock = new THREE.Clock();
 
-    const render = () => {
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (width === 0 || height === 0) {
-        animId = requestAnimationFrame(render);
-        return;
-      }
+    const animate = () => {
+      animId = requestAnimationFrame(animate);
+      const time = clock.getElapsedTime();
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-      }
+      // Damped scroll velocity
+      scrollVelocity *= 0.94;
+      scrollY = window.scrollY;
+      const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+      const scrollRatio = Math.min(1, Math.max(0, scrollY / maxScroll));
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, width, height);
+      // Earth rotation: constant ambient + dynamic scroll momentum
+      earthMesh.rotation.y += 0.0022 + scrollVelocity;
+      cloudsMesh.rotation.y += 0.0032 + scrollVelocity * 1.1;
 
-      const centerX = width / 2;
-      const centerY = height / 2;
+      // Scroll-driven Camera & Earth motion:
+      // Earth stays on screen throughout the entire landing page, zooms in and slides down:
+      earthGroup.position.y = -0.3 - scrollRatio * 1.6;
+      earthGroup.position.x = 0.8 - scrollRatio * 0.9; // Centering smoothly on deeper sections
+      camera.position.z = 9.2 - scrollRatio * 2.1; // Gets closer in perspective!
 
-      // Base radius with scroll zoom (smoothly scales up from 0.34 to 0.46 of container)
-      const baseRadius = Math.min(width, height) * (0.34 + scrollProgress * 0.12);
-
-      // Physics deceleration
-      scrollVelRef.current *= 0.94;
-      rotYRef.current += 0.0028 + scrollVelRef.current;
-      rotXRef.current += (targetRotXRef.current - rotXRef.current) * 0.08;
-      cloudOffsetRef.current += 0.0038; // Clouds drift slightly faster
-
-      const rotY = rotYRef.current;
-      const rotX = rotXRef.current;
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const accent = getComputedStyle(canvas).getPropertyValue('--accent').trim() || '#4f46e5';
-
-      // ─── 1. Deep Space Atmospheric Halo ────────────────────────────────────
-      const atmoGrad = ctx.createRadialGradient(
-        centerX - baseRadius * 0.3,
-        centerY - baseRadius * 0.3,
-        baseRadius * 0.75,
-        centerX,
-        centerY,
-        baseRadius * 1.45
+      // Orbiting Airplanes
+      const p1Angle = time * 0.45;
+      const r1 = earthRadius * 1.35;
+      plane1.position.set(
+        earthGroup.position.x + Math.cos(p1Angle) * r1,
+        earthGroup.position.y + Math.sin(p1Angle) * (r1 * 0.38) + 0.6,
+        earthGroup.position.z + Math.sin(p1Angle) * (r1 * 0.85)
       );
-      atmoGrad.addColorStop(0, `${accent}33`);
-      atmoGrad.addColorStop(0.4, isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(56, 189, 248, 0.25)');
-      atmoGrad.addColorStop(0.7, `${accent}0a`);
-      atmoGrad.addColorStop(1, 'transparent');
+      plane1.rotation.y = -p1Angle + Math.PI / 2;
+      plane1.rotation.z = Math.sin(time) * 0.15;
 
-      ctx.fillStyle = atmoGrad;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, baseRadius * 1.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      // ─── 2. Realistic Earth Oceanic Sphere ─────────────────────────────────
-      // Sun Direction: Top-Left (x: -0.45, y: -0.45, z: 0.75)
-      const oceanGrad = ctx.createRadialGradient(
-        centerX - baseRadius * 0.35,
-        centerY - baseRadius * 0.35,
-        baseRadius * 0.08,
-        centerX,
-        centerY,
-        baseRadius
+      const p2Angle = time * 0.38 + Math.PI;
+      const r2 = earthRadius * 1.48;
+      plane2.position.set(
+        earthGroup.position.x + Math.cos(p2Angle) * r2,
+        earthGroup.position.y - Math.sin(p2Angle) * (r2 * 0.42) - 0.5,
+        earthGroup.position.z + Math.sin(p2Angle) * (r2 * 0.85)
       );
+      plane2.rotation.y = -p2Angle + Math.PI / 2;
 
-      if (isDark) {
-        oceanGrad.addColorStop(0, '#19538c'); // Sunlit tropical ocean
-        oceanGrad.addColorStop(0.35, '#0d325a'); // Mid-ocean azure
-        oceanGrad.addColorStop(0.7, '#071d36'); // Deep abyssal navy
-        oceanGrad.addColorStop(1, '#020b17'); // Dark limb
-      } else {
-        oceanGrad.addColorStop(0, '#38bdf8'); // Bright sky-blue ocean
-        oceanGrad.addColorStop(0.4, '#0284c7');
-        oceanGrad.addColorStop(0.8, '#0369a1');
-        oceanGrad.addColorStop(1, '#075985');
-      }
-
-      ctx.fillStyle = oceanGrad;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, baseRadius, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Atmospheric Rim scattering
-      const rimGrad = ctx.createRadialGradient(
-        centerX,
-        centerY,
-        baseRadius * 0.88,
-        centerX,
-        centerY,
-        baseRadius
+      // Orbiting Suitcases (tumbling in 3D orbit)
+      const s1Angle = time * 0.32 + Math.PI * 0.5;
+      const rS1 = earthRadius * 1.38;
+      suitcase1.position.set(
+        earthGroup.position.x + Math.cos(s1Angle) * rS1,
+        earthGroup.position.y + Math.sin(s1Angle) * (rS1 * 0.45),
+        earthGroup.position.z + Math.sin(s1Angle) * (rS1 * 0.75)
       );
-      rimGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      rimGrad.addColorStop(0.8, 'rgba(56, 189, 248, 0.3)');
-      rimGrad.addColorStop(1, 'rgba(125, 211, 252, 0.7)');
-      ctx.fillStyle = rimGrad;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, baseRadius, 0, Math.PI * 2);
-      ctx.fill();
+      suitcase1.rotation.x = time * 0.8;
+      suitcase1.rotation.y = time * 0.5;
 
-      // ─── 3. Spherical 3D Projection Engine ─────────────────────────────────
-      const project = (latDeg: number, lngDeg: number, altRadius = baseRadius, rotYOffset = 0) => {
-        const phi = (latDeg * Math.PI) / 180;
-        const lambda = (lngDeg * Math.PI) / 180;
-        const totalY = rotY + rotYOffset;
-
-        let x = altRadius * Math.cos(phi) * Math.sin(lambda + totalY);
-        let y = -altRadius * Math.sin(phi);
-        let z = altRadius * Math.cos(phi) * Math.cos(lambda + totalY);
-
-        // Pitch tilt
-        const yTilt = y * Math.cos(rotX) - z * Math.sin(rotX);
-        const zTilt = y * Math.sin(rotX) + z * Math.cos(rotX);
-        y = yTilt;
-        z = zTilt;
-
-        const fov = 900;
-        const scale = fov / (fov + z);
-        const px = centerX + x * scale;
-        const py = centerY + y * scale;
-
-        return { px, py, z, scale, visible: z > -baseRadius * 0.05 };
-      };
-
-      // ─── 4. Detailed Continent Polygons & Coastlines ───────────────────────
-      // Clip rendering to the Earth sphere
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, baseRadius, 0, Math.PI * 2);
-      ctx.clip();
-
-      CONTINENT_POLYGONS.forEach((continent) => {
-        const projected = continent.points.map(([lat, lng]) => project(lat, lng));
-        // Check if any vertex is on front hemisphere
-        const isVisible = projected.some((p) => p.z > -baseRadius * 0.1);
-        if (!isVisible) return;
-
-        ctx.beginPath();
-        let first = true;
-        projected.forEach((p) => {
-          if (first) {
-            ctx.moveTo(p.px, p.py);
-            first = false;
-          } else {
-            ctx.lineTo(p.px, p.py);
-          }
-        });
-        ctx.closePath();
-
-        // Continent filling based on biome
-        if (continent.type === 'ice') {
-          ctx.fillStyle = isDark ? '#e2e8f0' : '#f8fafc';
-          ctx.strokeStyle = '#cbd5e1';
-        } else if (continent.name === 'Europe') {
-          // Lush emerald/green terrain for Europe & Ukraine
-          ctx.fillStyle = isDark ? '#15803d' : '#22c55e';
-          ctx.strokeStyle = isDark ? '#166534' : '#15803d';
-        } else if (continent.name === 'Africa') {
-          // Sahara amber into tropical green
-          ctx.fillStyle = isDark ? '#a16207' : '#ca8a04';
-          ctx.strokeStyle = isDark ? '#854d0e' : '#a16207';
-        } else {
-          ctx.fillStyle = isDark ? '#166534' : '#16a34a';
-          ctx.strokeStyle = isDark ? '#14532d' : '#15803d';
-        }
-
-        ctx.lineWidth = 1;
-        ctx.fill();
-        ctx.stroke();
-
-        // Coastal shelf turquoise glow
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      });
-
-      // ─── 5. Realistic Swirling Clouds Layer ────────────────────────────────
-      // Clouds drift across the globe with realistic patchy density
-      ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.35)';
-      const CLOUD_BANDS = [
-        { lat: 55, lngs: [-60, -20, 30, 80, 140, 200] },
-        { lat: 10, lngs: [-90, -30, 20, 90, 150, 210] },
-        { lat: -15, lngs: [-120, -50, 10, 70, 130, 220] },
-        { lat: -50, lngs: [-80, 0, 70, 140, 210] },
-      ];
-
-      CLOUD_BANDS.forEach((band) => {
-        band.lngs.forEach((lngBase) => {
-          const p = project(band.lat, lngBase, baseRadius * 1.015, cloudOffsetRef.current);
-          if (p.z > 0) {
-            ctx.beginPath();
-            ctx.ellipse(p.px, p.py, baseRadius * 0.16, baseRadius * 0.05, 0.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-      });
-
-      // Specular ocean sun glare
-      const sunGlare = ctx.createRadialGradient(
-        centerX - baseRadius * 0.35,
-        centerY - baseRadius * 0.35,
-        2,
-        centerX - baseRadius * 0.35,
-        centerY - baseRadius * 0.35,
-        baseRadius * 0.4
+      const s2Angle = time * 0.28 + Math.PI * 1.5;
+      const rS2 = earthRadius * 1.52;
+      suitcase2.position.set(
+        earthGroup.position.x + Math.cos(s2Angle) * rS2,
+        earthGroup.position.y + Math.sin(s2Angle) * (rS2 * 0.35) - 0.4,
+        earthGroup.position.z + Math.sin(s2Angle) * (rS2 * 0.85)
       );
-      sunGlare.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
-      sunGlare.addColorStop(0.3, 'rgba(255, 255, 255, 0.15)');
-      sunGlare.addColorStop(1, 'transparent');
-      ctx.fillStyle = sunGlare;
-      ctx.beginPath();
-      ctx.arc(centerX - baseRadius * 0.35, centerY - baseRadius * 0.35, baseRadius * 0.4, 0, Math.PI * 2);
-      ctx.fill();
+      suitcase2.rotation.x = time * 0.6;
+      suitcase2.rotation.z = time * 0.4;
 
-      // Earth Nightside Terminator Shadow (cast across bottom-right)
-      const nightShadow = ctx.createRadialGradient(
-        centerX + baseRadius * 0.6,
-        centerY + baseRadius * 0.6,
-        baseRadius * 0.3,
-        centerX,
-        centerY,
-        baseRadius * 1.05
+      // Orbiting Boarding Pass Tickets
+      const t1Angle = time * 0.25 + Math.PI * 0.2;
+      const rT1 = earthRadius * 1.44;
+      ticket1.position.set(
+        earthGroup.position.x + Math.cos(t1Angle) * rT1,
+        earthGroup.position.y + Math.sin(t1Angle) * (rT1 * 0.4) + 0.8,
+        earthGroup.position.z + Math.sin(t1Angle) * (rT1 * 0.8)
       );
-      nightShadow.addColorStop(0, 'rgba(3, 7, 18, 0.85)');
-      nightShadow.addColorStop(0.6, 'rgba(3, 7, 18, 0.45)');
-      nightShadow.addColorStop(1, 'transparent');
-      ctx.fillStyle = nightShadow;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, baseRadius, 0, Math.PI * 2);
-      ctx.fill();
+      ticket1.rotation.y = -t1Angle + Math.PI / 2;
+      ticket1.rotation.x = Math.sin(time * 0.8) * 0.2;
 
-      ctx.restore(); // End Earth Sphere Clip
+      const t2Angle = time * 0.22 + Math.PI * 1.2;
+      const rT2 = earthRadius * 1.58;
+      ticket2.position.set(
+        earthGroup.position.x + Math.cos(t2Angle) * rT2,
+        earthGroup.position.y + Math.sin(t2Angle) * (rT2 * 0.35) - 0.7,
+        earthGroup.position.z + Math.sin(t2Angle) * (rT2 * 0.8)
+      );
+      ticket2.rotation.y = -t2Angle + Math.PI / 2;
+      ticket2.rotation.z = Math.cos(time * 0.6) * 0.2;
 
-      // ─── 6. Travel Hubs (Clean Pins, No Distracting Stripes) ───────────────
-      TRAVEL_HUBS.forEach((hub) => {
-        const p = project(hub.lat, hub.lng);
-        if (p.z > 0) {
-          const depth = Math.max(0.35, p.z / baseRadius);
-
-          // Glowing city pin
-          ctx.fillStyle = hub.isMain ? accent : isDark ? '#ffffff' : '#0f172a';
-          ctx.beginPath();
-          ctx.arc(p.px, p.py, (hub.isMain ? 4.5 : 3) * depth, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (hub.isMain) {
-            ctx.strokeStyle = `${accent}88`;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(p.px, p.py, 7 + Math.sin(Date.now() * 0.006) * 2, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-
-          // Badge Pill when facing front
-          if (p.z > baseRadius * 0.3) {
-            ctx.font = '600 10.5px "Plus Jakarta Sans", sans-serif';
-            ctx.textAlign = 'center';
-            const label = `${hub.name} • ${hub.price}`;
-            const tw = ctx.measureText(label).width;
-
-            const bx = p.px - tw / 2 - 6;
-            const by = p.py - 20;
-
-            ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.9)' : 'rgba(255, 255, 255, 0.95)';
-            ctx.strokeStyle = hub.isMain ? accent : isDark ? '#334155' : '#cbd5e1';
-            ctx.lineWidth = 1;
-
-            ctx.beginPath();
-            ctx.roundRect(bx, by, tw + 12, 18, 6);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-            ctx.fillText(label, p.px, by + 13);
-          }
-        }
-      });
-
-      // ─── 7. Orbiting 3D Airplanes ✈️ ───────────────────────────────────────
-      plane1Angle = (plane1Angle + 0.012) % (Math.PI * 2);
-      plane2Angle = (plane2Angle + 0.009) % (Math.PI * 2);
-
-      const drawAirplane = (angle: number, orbitR: number, tilt: number, color: string) => {
-        const ox = centerX + Math.cos(angle) * orbitR;
-        const oy = centerY + Math.sin(angle) * orbitR * 0.38 + Math.cos(angle) * tilt;
-        const oz = Math.sin(angle); // Z-depth in orbit
-
-        const isFront = oz > -0.2;
-        if (!isFront) return;
-
-        const scale = 0.9 + (oz + 0.2) * 0.35;
-        const flightHeading = angle + Math.PI / 2;
-
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.rotate(flightHeading * 0.5);
-        ctx.scale(scale, scale);
-
-        // Contrail vapor smoke behind plane
-        ctx.strokeStyle = `${color}66`;
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(0, 18);
-        ctx.lineTo(0, 4);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Jetliner Body
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 12;
-
-        // Fuselage
-        ctx.beginPath();
-        ctx.moveTo(0, -14); // Nose
-        ctx.quadraticCurveTo(3.5, -4, 3.5, 8);
-        ctx.lineTo(1.5, 12);
-        ctx.lineTo(-1.5, 12);
-        ctx.quadraticCurveTo(-3.5, -4, 0, -14);
-        ctx.fill();
-
-        // Wings
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(0, -2);
-        ctx.lineTo(18, 6);
-        ctx.lineTo(16, 9);
-        ctx.lineTo(0, 4);
-        ctx.lineTo(-16, 9);
-        ctx.lineTo(-18, 6);
-        ctx.closePath();
-        ctx.fill();
-
-        // Tail Fins
-        ctx.beginPath();
-        ctx.moveTo(0, 7);
-        ctx.lineTo(8, 12);
-        ctx.lineTo(6, 13);
-        ctx.lineTo(0, 11);
-        ctx.lineTo(-6, 13);
-        ctx.lineTo(-8, 12);
-        ctx.closePath();
-        ctx.fill();
-
-        // Navigation light
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(0, -13, 2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-      };
-
-      drawAirplane(plane1Angle, baseRadius * 1.32, -15, accent);
-      drawAirplane(plane2Angle, baseRadius * 1.48, 25, '#0ea5e9');
-
-      // ─── 8. Orbiting 3D Travel Suitcases 🧳 ────────────────────────────────
-      suitcaseAngle = (suitcaseAngle + 0.007) % (Math.PI * 2);
-
-      const drawSuitcase = (angle: number, orbitR: number, sticker: string) => {
-        const ox = centerX + Math.cos(angle) * orbitR;
-        const oy = centerY + Math.sin(angle) * orbitR * 0.35 - 20;
-        const oz = Math.sin(angle);
-
-        if (oz <= -0.2) return;
-
-        const scale = 0.85 + (oz + 0.2) * 0.35;
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.scale(scale, scale);
-        ctx.rotate(Math.sin(angle * 2) * 0.15); // Gentle wobble
-
-        // Suitcase Body
-        ctx.shadowColor = 'rgba(0,0,0,0.3)';
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = isDark ? '#334155' : '#475569';
-        ctx.beginPath();
-        ctx.roundRect(-14, -10, 28, 20, 4);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Front Shell Ribs
-        ctx.fillStyle = isDark ? '#1e293b' : '#334155';
-        ctx.fillRect(-12, -7, 24, 3);
-        ctx.fillRect(-12, -1, 24, 3);
-        ctx.fillRect(-12, 5, 24, 3);
-
-        // Telescopic Handle
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-5, -10);
-        ctx.lineTo(-5, -16);
-        ctx.lineTo(5, -16);
-        ctx.lineTo(5, -10);
-        ctx.stroke();
-
-        // Handle grip
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(-6, -18, 12, 3);
-
-        // Caster Wheels
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(-9, 11, 2, 0, Math.PI * 2);
-        ctx.arc(9, 11, 2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Travel Sticker
-        ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.arc(5, -2, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 5px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(sticker, 5, 0);
-
-        ctx.restore();
-      };
-
-      drawSuitcase(suitcaseAngle, baseRadius * 1.38, 'TS');
-
-      // ─── 9. Orbiting Airline Flight Tickets 🎫 ──────────────────────────────
-      ticket1Angle = (ticket1Angle + 0.008) % (Math.PI * 2);
-      ticket2Angle = (ticket2Angle + 0.0065) % (Math.PI * 2);
-
-      const drawBoardingPass = (
-        angle: number,
-        orbitR: number,
-        route: string,
-        price: string,
-        seat: string
-      ) => {
-        const ox = centerX + Math.cos(angle) * orbitR;
-        const oy = centerY + Math.sin(angle) * orbitR * 0.36 + 25;
-        const oz = Math.sin(angle);
-
-        if (oz <= -0.2) return;
-
-        const scale = 0.8 + (oz + 0.2) * 0.35;
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.scale(scale, scale);
-        ctx.rotate(Math.sin(angle * 1.5) * 0.1);
-
-        const cardW = 90;
-        const cardH = 34;
-
-        // Card Drop Shadow
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-        ctx.shadowBlur = 12;
-
-        // Boarding pass surface
-        ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(255, 255, 255, 0.98)';
-        ctx.strokeStyle = `${accent}99`;
-        ctx.lineWidth = 1.2;
-
-        ctx.beginPath();
-        ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 6);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.stroke();
-
-        // Perforated Stub Line
-        ctx.setLineDash([2, 2]);
-        ctx.strokeStyle = isDark ? '#475569' : '#cbd5e1';
-        ctx.beginPath();
-        ctx.moveTo(cardW / 2 - 24, -cardH / 2);
-        ctx.lineTo(cardW / 2 - 24, cardH / 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Header: BOARDING PASS
-        ctx.fillStyle = accent;
-        ctx.font = 'bold 7px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText('BOARDING PASS', -cardW / 2 + 6, -cardH / 2 + 10);
-
-        // Flight route (e.g. KBP ➔ CDG)
-        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
-        ctx.fillText(route, -cardW / 2 + 6, -cardH / 2 + 22);
-
-        // Price badge
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-        ctx.font = 'bold 7.5px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(price, -cardW / 2 + 6, -cardH / 2 + 30);
-
-        // Stub info (Seat & barcode lines)
-        ctx.textAlign = 'center';
-        ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
-        ctx.font = 'bold 8px monospace';
-        ctx.fillText(seat, cardW / 2 - 12, -cardH / 2 + 12);
-
-        // Barcode lines
-        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
-        for (let b = 0; b < 6; b++) {
-          ctx.fillRect(cardW / 2 - 20 + b * 2.8, -cardH / 2 + 17, 1.4, 11);
-        }
-
-        ctx.restore();
-      };
-
-      drawBoardingPass(ticket1Angle, baseRadius * 1.42, 'KBP ✈️ CDG', '45 € • Спліт', '12A');
-      drawBoardingPass(ticket2Angle, baseRadius * 1.54, 'LWO ✈️ KRK', '64 PLN', '07F');
-
-      ctx.restore();
-      animId = requestAnimationFrame(render);
+      renderer.render(scene, camera);
     };
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [scrollProgress]);
+    animate();
 
-  // Pointer Drag Handlers
-  const handlePointerDown = (e: React.PointerEvent) => {
-    dragRef.current.isDragging = true;
-    dragRef.current.lastX = e.clientX;
-    dragRef.current.lastY = e.clientY;
-    setIsInteracting(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.isDragging) return;
-    const dx = e.clientX - dragRef.current.lastX;
-    const dy = e.clientY - dragRef.current.lastY;
-    dragRef.current.lastX = e.clientX;
-    dragRef.current.lastY = e.clientY;
-
-    rotYRef.current += dx * 0.007;
-    targetRotXRef.current = Math.max(-0.6, Math.min(0.6, targetRotXRef.current - dy * 0.005));
-  };
-
-  const handlePointerUp = () => {
-    dragRef.current.isDragging = false;
-    setIsInteracting(false);
-  };
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      renderer.dispose();
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+  }, []);
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-5xl mx-auto flex flex-col items-center select-none transition-transform duration-75"
+      className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none"
       style={{
-        // Parallax slide down as user scrolls down:
-        transform: `translateY(${scrollProgress * 65}px)`,
+        opacity: 0.94,
       }}
-    >
-      {/* 3D Earth Canvas */}
-      <div
-        className="relative w-full h-[380px] sm:h-[480px] cursor-grab active:cursor-grabbing flex items-center justify-center overflow-hidden touch-none"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-      >
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full block"
-          style={{ width: '100%', height: '100%' }}
-        />
-
-        {/* Ambient Navigation Pill */}
-        <div className="absolute bottom-3 px-4 py-1.5 rounded-full bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-800 text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 flex items-center gap-2 pointer-events-none shadow-xs transition-opacity duration-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>
-            {isInteracting
-              ? 'Обертання Землі...'
-              : 'Гортайте вниз для наближення або покрутіть планету мишкою'}
-          </span>
-          <Compass className="w-3.5 h-3.5 text-accent" />
-        </div>
-      </div>
-
-      {/* Feature highlights below globe */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full px-4 sm:px-6 mt-3">
-        <div className="p-3.5 rounded-xl card-theme border border-neutral-200/70 dark:border-neutral-800/80 flex items-center gap-3 shadow-xs">
-          <div className="w-9 h-9 rounded-lg bg-indigo-500/10 dark:bg-indigo-400/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-            <Plane className="w-4 h-4" />
-          </div>
-          <div className="text-left">
-            <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-              Польоти та авіаквитки
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              UAH, EUR, USD, PLN з авто-курсом
-            </div>
-          </div>
-        </div>
-
-        <div className="p-3.5 rounded-xl card-theme border border-neutral-200/70 dark:border-neutral-800/80 flex items-center gap-3 shadow-xs">
-          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 dark:bg-emerald-400/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <Luggage className="w-4 h-4" />
-          </div>
-          <div className="text-left">
-            <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-              Валізи та спорядження
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              Спільні збори без зайвої ваги
-            </div>
-          </div>
-        </div>
-
-        <div className="p-3.5 rounded-xl card-theme border border-neutral-200/70 dark:border-neutral-800/80 flex items-center gap-3 shadow-xs">
-          <div className="w-9 h-9 rounded-lg bg-purple-500/10 dark:bg-purple-400/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-            <Ticket className="w-4 h-4" />
-          </div>
-          <div className="text-left">
-            <div className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
-              Розумний спліт чеків
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              Спільні витрати від 4 до 15 друзів
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    />
   );
 }

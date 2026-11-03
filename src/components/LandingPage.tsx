@@ -33,9 +33,17 @@ export function LandingPage({
   const isDemo = trip.id === 'demo-karpaty';
 
   return (
-    <div className="space-y-16 pt-8 pb-16 sm:pt-14 sm:pb-20">
+    <div className="relative min-h-screen space-y-16 pt-8 pb-16 sm:pt-14 sm:pb-20">
+      {/* 3D Realistic Earth & Orbiting Elements Background (Persistent on Scroll) */}
+      <TravelGlobe />
+
       {/* Hero Section */}
-      <section className="text-center max-w-3xl mx-auto px-4">
+      <section className="relative z-10 text-center max-w-3xl mx-auto px-4">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border border-neutral-200/80 dark:border-neutral-800 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 mb-6 shadow-xs">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span>3D Планета Земля активна • Гортайте сторінку вниз</span>
+        </div>
+
         <h1 className="text-4xl sm:text-6xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight leading-[1.15] mb-6">
           Подорожуйте разом. <br className="hidden sm:inline" />
           <span className="text-accent">
@@ -43,7 +51,7 @@ export function LandingPage({
           </span>
         </h1>
 
-        <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed mb-8">
+        <p className="text-base sm:text-lg text-neutral-600 dark:text-neutral-300 max-w-2xl mx-auto leading-relaxed mb-8 backdrop-blur-xs">
           TripSplit закриває повний цикл групових мандрівок: від маршруту по днях та спільних
           зборів спорядження до мультивалютного спліту чеків і зведення 15 хаотичних боргів
           усього до 2–3 прямих оплат.
@@ -66,7 +74,7 @@ export function LandingPage({
               }
               onOpenTripWorkspace();
             }}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900/90 dark:bg-neutral-800/90 hover:bg-neutral-800 text-white backdrop-blur-md transition flex items-center justify-center gap-2 shadow-sm"
           >
             <Compass className="w-4 h-4 text-emerald-400" />
             <span>
@@ -78,22 +86,17 @@ export function LandingPage({
 
           <button
             onClick={onOpenTemplates}
-            className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5 shadow-xs"
           >
             <span>Готові напрямки</span>
             <ArrowRight className="w-4 h-4 text-neutral-400" />
           </button>
         </div>
-
-        {/* Interactive 3D Travel Globe & Split Visualization */}
-        <div className="mt-10 sm:mt-12">
-          <TravelGlobe />
-        </div>
       </section>
 
       {/* Active Trip Quick Banner (if active) */}
-      <section className="max-w-4xl mx-auto px-4">
-        <div className="p-5 sm:p-6 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <section className="relative z-10 max-w-4xl mx-auto px-4">
+        <div className="p-5 sm:p-6 rounded-xl card-theme bg-white/85 dark:bg-neutral-900/85 backdrop-blur-md border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs"
@@ -139,7 +142,7 @@ export function LandingPage({
       </section>
 
       {/* Interactive Split Sandbox Widget */}
-      <section className="max-w-4xl mx-auto px-4">
+      <section className="relative z-10 max-w-4xl mx-auto px-4">
         <div className="text-center mb-6">
           <h2 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
             Спробуйте живий калькулятор спліту
@@ -152,7 +155,7 @@ export function LandingPage({
       </section>
 
       {/* 4 Pillars of TripSplit Grid */}
-      <section className="max-w-5xl mx-auto px-4">
+      <section className="relative z-10 max-w-5xl mx-auto px-4">
         <div className="text-center mb-10">
           <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
             Як TripSplit організовує вашу поїздку
@@ -218,7 +221,7 @@ export function LandingPage({
       </section>
 
       {/* Min-Cash-Flow Graph Visualization */}
-      <section className="max-w-4xl mx-auto px-4">
+      <section className="relative z-10 max-w-4xl mx-auto px-4">
         <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 shadow-xs">
           <div className="text-center max-w-xl mx-auto mb-8">
             <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
