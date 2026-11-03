@@ -7,6 +7,12 @@ import {
   generateAiTrip,
 } from '../../domain/aiTripGenerator';
 import {
+  generateTripWithGemini,
+  getGeminiApiKey,
+  setGeminiApiKey,
+  removeGeminiApiKey,
+} from '../../domain/geminiService';
+import {
   X,
   Plus,
   Trash2,
@@ -20,6 +26,12 @@ import {
   MapPin,
   PenTool,
   Calendar,
+  Bot,
+  Key,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  Send,
 } from 'lucide-react';
 
 interface CreateTripModalProps {
@@ -39,7 +51,14 @@ const AVATAR_COLORS = [
   '#f97316', // orange
 ];
 
-type CreationMode = 'ai' | 'manual';
+type CreationMode = 'gemini' | 'ai' | 'manual';
+
+const GEMINI_PROMPT_EXAMPLES = [
+  'Вікенд у Барселоні на 4 дні, 3 друзі, бюджет 800€ на людину. Хочемо пляж, тапас і Саграда Фамілію.',
+  'Похід Карпатами на 3 дні, 5 людей, бюджетно. Хочемо Говерлу та озеро Бребенескул.',
+  'Тиждень у Нью-Йорку, 2 людини, преміум. Бродвей, Центральний парк, найкращі ресторани.',
+  'Кемпінг на Шацьких озерах, 6 друзів, каяки та барбекю.',
+];
 
 const AI_LOADING_STEPS = [
   'Аналізуємо обрану локацію та сезон...',
@@ -51,9 +70,17 @@ const AI_LOADING_STEPS = [
 export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripModalProps) {
   if (!isOpen) return null;
 
-  const [mode, setMode] = useState<CreationMode>('ai');
+  const [mode, setMode] = useState<CreationMode>('gemini');
 
-  // AI Generator state
+  // Gemini AI state
+  const [geminiPrompt, setGeminiPrompt] = useState('');
+  const [geminiApiKey, setGeminiApiKeyState] = useState(getGeminiApiKey() || '');
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [isGeminiGenerating, setIsGeminiGenerating] = useState(false);
+  const [geminiError, setGeminiError] = useState<string | null>(null);
+  const hasApiKey = !!getGeminiApiKey();
+
+  // AI Generator state (offline fallback)
   const [locationType, setLocationType] = useState<TripLocationCategory>('mountains');
   const [customLocation, setCustomLocation] = useState('');
   const [budgetTier, setBudgetTier] = useState<BudgetTier>('standard');
@@ -189,6 +216,56 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
     }, 1500);
   };
 
+  const handleSaveApiKey = () => {
+    const key = geminiApiKey.trim();
+    if (key) {
+      setGeminiApiKey(key);
+      setGeminiApiKeyState(key);
+      setGeminiError(null);
+    }
+  };
+
+  const handleRemoveApiKey = () => {
+    removeGeminiApiKey();
+    setGeminiApiKeyState('');
+  };
+
+  const handleGeminiGenerate = async () => {
+    if (!geminiPrompt.trim()) return;
+    if (!getGeminiApiKey()) {
+      setGeminiError('Будь ласка, вкажіть ваш безкоштовний API ключ Google Gemini вище.');
+      setShowApiKey(true);
+      return;
+    }
+
+    setIsGeminiGenerating(true);
+    setGeminiError(null);
+
+    try {
+      const trip = await generateTripWithGemini({
+        prompt: geminiPrompt.trim(),
+        partySize,
+        durationDays,
+        startDate: aiStartDate,
+      });
+      onCreateTrip(trip);
+      onClose();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Невідома помилка';
+      if (message.includes('API_KEY_INVALID') || message.includes('401')) {
+        setGeminiError('Невалідний API ключ. Перевірте його в Google AI Studio.');
+      } else if (message.includes('SAFETY') || message.includes('blocked')) {
+        setGeminiError('Запит заблоковано фільтром безпеки. Спробуйте переформулювати.');
+      } else if (message.includes('quota') || message.includes('429')) {
+        setGeminiError('Перевищено ліміт запитів. Спробуйте через хвилину.');
+      } else {
+        setGeminiError(message);
+      }
+    } finally {
+      setIsGeminiGenerating(false);
+    }
+  };
+
   const LOCATION_OPTIONS: Array<{
     type: TripLocationCategory;
     title: string;
@@ -258,6 +335,18 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
         <div className="px-6 pt-4 flex gap-1">
           <button
             type="button"
+            onClick={() => setMode('gemini')}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
+              mode === 'gemini'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-xs'
+                : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+            }`}
+          >
+            <Bot className="w-3.5 h-3.5 text-accent" />
+            <span>🤖 Справжній AI</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setMode('ai')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
               mode === 'ai'
@@ -266,7 +355,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-accent" />
-            <span>✨ Згенерувати з AI</span>
+            <span>✨ Швидкий шаблон</span>
           </button>
           <button
             type="button"
@@ -278,9 +367,205 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             }`}
           >
             <PenTool className="w-3.5 h-3.5" />
-            <span>Вручну з нуля</span>
+            <span>Вручну</span>
           </button>
         </div>
+
+        {/* Gemini Real AI Mode */}
+        {mode === 'gemini' && (
+          <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            {isGeminiGenerating ? (
+              <div className="py-14 text-center space-y-4 animate-in fade-in">
+                <div className="w-14 h-14 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center mx-auto text-accent">
+                  <Loader2 className="w-7 h-7 animate-spin" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-base text-neutral-900 dark:text-neutral-100">
+                    Gemini 2.0 генерує подорож...
+                  </h4>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1.5 max-w-sm mx-auto leading-relaxed">
+                    Підбираємо реальні місця з точними GPS-координатами, розраховуємо добовий бюджет та чек-лист спорядження
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* API Key Banner / Settings */}
+                <div className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                      <Key className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Google Gemini API Key</span>
+                      {hasApiKey && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-normal">
+                          Підключено
+                        </span>
+                      )}
+                    </div>
+                    {hasApiKey && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveApiKey}
+                        className="text-[11px] text-rose-500 hover:underline"
+                      >
+                        Видалити ключ
+                      </button>
+                    )}
+                  </div>
+
+                  {(!hasApiKey || showApiKey) && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex gap-1.5">
+                        <div className="relative flex-1">
+                          <input
+                            type={showApiKey ? 'text' : 'password'}
+                            placeholder="AIzaSy..."
+                            value={geminiApiKey}
+                            onChange={(e) => setGeminiApiKeyState(e.target.value)}
+                            className="w-full pl-3 pr-8 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowApiKey(!showApiKey)}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                          >
+                            {showApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSaveApiKey}
+                          disabled={!geminiApiKey.trim()}
+                          className="px-3 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-semibold disabled:opacity-50"
+                        >
+                          Зберегти
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-neutral-400 leading-relaxed">
+                        Безкоштовний ключ можна створити в 1 клік на{' '}
+                        <a
+                          href="https://aistudio.google.com/apikey"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-accent underline hover:opacity-80"
+                        >
+                          Google AI Studio
+                        </a>
+                        . Він зберігається суто у вашому браузері.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Free Prompt Textarea */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    Опишіть вашу ідеальну поїздку
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={geminiPrompt}
+                    onChange={(e) => setGeminiPrompt(e.target.value)}
+                    placeholder="Наприклад: 4 дні в Барселоні для 3 друзів, бюджет ~700€ на людину. Хочемо пляж, затишні тапас-бари, Саграда Фамілію та парки Гауді..."
+                    className="w-full p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-medium focus:ring-1 focus:ring-accent focus:outline-none resize-none leading-relaxed"
+                  />
+                </div>
+
+                {/* Example Quick Prompts */}
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider">
+                    Швидкі приклади для натхнення:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GEMINI_PROMPT_EXAMPLES.map((ex, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setGeminiPrompt(ex)}
+                        className="text-left text-[11px] px-2.5 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 transition border border-neutral-200/60 dark:border-neutral-700/60 line-clamp-1"
+                      >
+                        {ex.slice(0, 48)}...
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Optional Overrides (Duration / Party / Start Date) */}
+                <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800 grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                      Старт поїздки:
+                    </label>
+                    <input
+                      type="date"
+                      value={aiStartDate}
+                      onChange={(e) => setAiStartDate(e.target.value)}
+                      className="w-full px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-[11px] font-mono-num font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                      Днів:
+                    </label>
+                    <select
+                      value={durationDays}
+                      onChange={(e) => setDurationDays(Number(e.target.value))}
+                      className="w-full px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-[11px] font-mono-num font-medium"
+                    >
+                      <option value={2}>2 дні</option>
+                      <option value={3}>3 дні</option>
+                      <option value={4}>4 дні</option>
+                      <option value={5}>5 днів</option>
+                      <option value={7}>7 днів</option>
+                      <option value={10}>10 днів</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium text-neutral-500 dark:text-neutral-400 mb-1">
+                      Друзів:
+                    </label>
+                    <select
+                      value={partySize}
+                      onChange={(e) => setPartySize(Number(e.target.value))}
+                      className="w-full px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-[11px] font-mono-num font-medium"
+                    >
+                      <option value={2}>2 людини</option>
+                      <option value={3}>3 людини</option>
+                      <option value={4}>4 людини</option>
+                      <option value={5}>5 людей</option>
+                      <option value={6}>6 людей</option>
+                      <option value={8}>8 людей</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Error Banner */}
+                {geminiError && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2 animate-in fade-in">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div className="flex-1 leading-relaxed">{geminiError}</div>
+                  </div>
+                )}
+
+                {/* Submit Action */}
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={handleGeminiGenerate}
+                    disabled={!geminiPrompt.trim() || isGeminiGenerating}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Згенерувати подорож з Gemini</span>
+                  </button>
+                  <p className="text-[11px] text-neutral-400 text-center mt-1.5">
+                    Створить повну персоналізовану подорож: точки на карті, розклад, бюджет і список речей
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {/* AI Generator Mode */}
         {mode === 'ai' && (
