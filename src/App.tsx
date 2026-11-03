@@ -22,8 +22,11 @@ import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
 import { SetBudgetModal } from './components/modals/SetBudgetModal';
 import { DataPortabilityModal } from './components/modals/DataPortabilityModal';
 import { EditTripModal } from './components/modals/EditTripModal';
+import { ShareTripModal } from './components/modals/ShareTripModal';
+import { ImportSharedTripModal } from './components/modals/ImportSharedTripModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
+import { extractSharedTripFromUrl } from './domain/tripSharing';
 import { Trip } from './domain/types';
 
 export default function App() {
@@ -43,6 +46,9 @@ export default function App() {
   const [isSetBudgetOpen, setIsSetBudgetOpen] = useState(false);
   const [isDataPortabilityOpen, setIsDataPortabilityOpen] = useState(false);
   const [isEditTripOpen, setIsEditTripOpen] = useState(false);
+  const [isShareTripOpen, setIsShareTripOpen] = useState(false);
+  const [isImportSharedOpen, setIsImportSharedOpen] = useState(false);
+  const [incomingSharedTrip, setIncomingSharedTrip] = useState<Trip | null>(null);
 
   const {
     trips,
@@ -107,6 +113,51 @@ export default function App() {
     handleTabChange('overview');
   };
 
+  // Listen for incoming shared trip links in URL hash (#share=...)
+  useEffect(() => {
+    const handleCheckHash = () => {
+      if (typeof window === 'undefined') return;
+      const extracted = extractSharedTripFromUrl(window.location.href);
+      if (extracted) {
+        setIncomingSharedTrip(extracted);
+        setIsImportSharedOpen(true);
+      }
+    };
+
+    handleCheckHash();
+    window.addEventListener('hashchange', handleCheckHash);
+    return () => window.removeEventListener('hashchange', handleCheckHash);
+  }, []);
+
+  const handleConfirmSharedImport = (incoming: Trip) => {
+    // If a trip with the same ID already exists, create a unique clone ID
+    const exists = trips.some((t) => t.id === incoming.id);
+    const tripToLoad: Trip = exists
+      ? {
+          ...incoming,
+          id: `trip-shared-${Date.now()}`,
+          name: `${incoming.name} (Спільна)`,
+        }
+      : incoming;
+
+    loadTrip(tripToLoad);
+    setIsImportSharedOpen(false);
+    setIncomingSharedTrip(null);
+    handleTabChange('overview');
+
+    if (typeof window !== 'undefined' && window.location.hash.includes('share=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
+
+  const handleCancelSharedImport = () => {
+    setIsImportSharedOpen(false);
+    setIncomingSharedTrip(null);
+    if (typeof window !== 'undefined' && window.location.hash.includes('share=')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
+
   const hasOpenModal =
     isAddExpenseOpen ||
     isAddPackingOpen ||
@@ -119,7 +170,9 @@ export default function App() {
     isCurrencyRatesOpen ||
     isSetBudgetOpen ||
     isDataPortabilityOpen ||
-    isEditTripOpen;
+    isEditTripOpen ||
+    isShareTripOpen ||
+    isImportSharedOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -134,6 +187,8 @@ export default function App() {
     setIsSetBudgetOpen(false);
     setIsDataPortabilityOpen(false);
     setIsEditTripOpen(false);
+    setIsShareTripOpen(false);
+    setIsImportSharedOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -168,6 +223,7 @@ export default function App() {
         onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
         onOpenShortcutsModal={() => setIsShortcutsOpen(true)}
         onOpenCurrencyRatesModal={() => setIsCurrencyRatesOpen(true)}
+        onOpenShareTripModal={() => setIsShareTripOpen(true)}
       />
 
       {/* Main Container */}
@@ -201,6 +257,7 @@ export default function App() {
                 onOpenSetBudget={() => setIsSetBudgetOpen(true)}
                 onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
                 onOpenEditTrip={() => setIsEditTripOpen(true)}
+                onOpenShareTrip={() => setIsShareTripOpen(true)}
               />
             )}
 
@@ -401,6 +458,19 @@ export default function App() {
         onClose={() => setIsEditTripOpen(false)}
         trip={trip}
         onUpdateTrip={updateTripDetails}
+      />
+
+      <ShareTripModal
+        isOpen={isShareTripOpen}
+        onClose={() => setIsShareTripOpen(false)}
+        trip={trip}
+      />
+
+      <ImportSharedTripModal
+        isOpen={isImportSharedOpen}
+        trip={incomingSharedTrip}
+        onConfirm={handleConfirmSharedImport}
+        onCancel={handleCancelSharedImport}
       />
     </div>
   );

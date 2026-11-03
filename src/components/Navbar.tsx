@@ -15,6 +15,7 @@ import {
   Sparkles,
   ChevronDown,
   Coins,
+  Share2,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
@@ -34,6 +35,7 @@ interface NavbarProps {
   onOpenCreateTripModal: () => void;
   onOpenShortcutsModal: () => void;
   onOpenCurrencyRatesModal?: () => void;
+  onOpenShareTripModal?: () => void;
 }
 
 export function Navbar({
@@ -50,6 +52,7 @@ export function Navbar({
   onOpenCreateTripModal,
   onOpenShortcutsModal,
   onOpenCurrencyRatesModal,
+  onOpenShareTripModal,
 }: NavbarProps) {
   const tabs = [
     { id: 'landing', label: 'Головна', icon: Home },
@@ -151,6 +154,18 @@ export function Navbar({
               <FileText className="w-3.5 h-3.5 text-neutral-500" />
               <span className="hidden md:inline">Звіт</span>
             </button>
+
+            {/* Share Trip (Link & QR) */}
+            {onOpenShareTripModal && (
+              <button
+                onClick={onOpenShareTripModal}
+                title="Поділитися поїздкою (QR-код та посилання)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-800 transition"
+              >
+                <Share2 className="w-3.5 h-3.5 text-accent" />
+                <span className="hidden md:inline">Поділитися</span>
+              </button>
+            )}
 
             {/* Reset Demo */}
             <button

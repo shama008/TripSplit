@@ -3,7 +3,7 @@ import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil, Share2 } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -17,6 +17,7 @@ interface OverviewTabProps {
   onOpenSetBudget: () => void;
   onOpenDataPortability: () => void;
   onOpenEditTrip: () => void;
+  onOpenShareTrip?: () => void;
 }
 
 export function OverviewTab({
@@ -31,6 +32,7 @@ export function OverviewTab({
   onOpenSetBudget,
   onOpenDataPortability,
   onOpenEditTrip,
+  onOpenShareTrip,
 }: OverviewTabProps) {
   const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
   const myName = trip.participants[0]?.name ?? 'Ви';
@@ -73,15 +75,28 @@ export function OverviewTab({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenEditTrip}
-            className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 transition shrink-0"
-            title="Редагувати назву, дати та локацію"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            <span>Редагувати подорож</span>
-          </button>
+          <div className="self-start flex items-center gap-2 shrink-0">
+            {onOpenShareTrip && (
+              <button
+                type="button"
+                onClick={onOpenShareTrip}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-2xs"
+                title="Поділитися посиланням або QR-кодом"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Поділитися</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenEditTrip}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 transition"
+              title="Редагувати назву, дати та локацію"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Редагувати подорож</span>
+            </button>
+          </div>
         </div>
       </div>
 
