@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTripStore } from './store/useTripStore';
 import { useTheme } from './hooks/useTheme';
 import { Navbar } from './components/Navbar';
@@ -82,20 +82,29 @@ export default function App() {
     budgetSummary,
   } = useTripStore();
 
+  const handleTabChange = (tabId: string) => {
+    setActiveTab(tabId);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeTab]);
+
   const handleSelectTemplate = (templateId: string) => {
     const newTrip = createTripFromTemplate(templateId);
     createTrip(newTrip);
-    setActiveTab('overview');
+    handleTabChange('overview');
   };
 
   const handleCreateTrip = (newTrip: Trip) => {
     createTrip(newTrip);
-    setActiveTab('overview');
+    handleTabChange('overview');
   };
 
   const handleImportTrip = (importedTrip: Trip) => {
     loadTrip(importedTrip);
-    setActiveTab('overview');
+    handleTabChange('overview');
   };
 
   const hasOpenModal =
@@ -138,7 +147,7 @@ export default function App() {
     onOpenSetBudget: () => setIsSetBudgetOpen(true),
     onOpenDataPortability: () => setIsDataPortabilityOpen(true),
     onCloseModals: handleCloseModals,
-    onTabChange: setActiveTab,
+    onTabChange: handleTabChange,
     hasOpenModal,
   });
 
@@ -151,7 +160,7 @@ export default function App() {
         onOpenTripSwitcher={() => setIsTripSwitcherOpen(true)}
         onResetDemo={resetToDemo}
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         onOpenExportModal={() => setIsExportReportOpen(true)}
         onOpenParticipantsModal={() => setIsParticipantsOpen(true)}
         theme={theme}
@@ -168,10 +177,10 @@ export default function App() {
             <LandingPage
               trip={trip}
               tripsCount={trips.length}
-              onOpenTripWorkspace={() => setActiveTab('overview')}
+              onOpenTripWorkspace={() => handleTabChange('overview')}
               onOpenCreateTripModal={() => setIsCreateTripOpen(true)}
-              onOpenTemplates={() => setActiveTab('ideas')}
-              onLoadDemoTrip={() => { resetToDemo(); setActiveTab('overview'); }}
+              onOpenTemplates={() => handleTabChange('ideas')}
+              onLoadDemoTrip={() => { resetToDemo(); handleTabChange('overview'); }}
               onOpenTripSwitcher={() => setIsTripSwitcherOpen(true)}
             />
           </div>
@@ -188,7 +197,7 @@ export default function App() {
                 packingProgress={packingProgress}
                 kittySummary={kittySummary}
                 budgetSummary={budgetSummary}
-                onNavigateTab={setActiveTab}
+                onNavigateTab={handleTabChange}
                 onOpenSetBudget={() => setIsSetBudgetOpen(true)}
                 onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
                 onOpenEditTrip={() => setIsEditTripOpen(true)}

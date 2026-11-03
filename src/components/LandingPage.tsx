@@ -29,11 +29,13 @@ export function LandingPage({
   onLoadDemoTrip,
   onOpenTripSwitcher,
 }: LandingPageProps) {
+  const isDemo = trip.id === 'demo-karpaty';
+
   return (
-    <div className="space-y-16 py-6 sm:py-10">
+    <div className="space-y-16 pt-8 pb-16 sm:pt-14 sm:pb-20">
       {/* Hero Section */}
       <section className="text-center max-w-3xl mx-auto px-4">
-        <h1 className="text-4xl sm:text-6xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight leading-[1.1] mb-6">
+        <h1 className="text-4xl sm:text-6xl font-bold text-neutral-900 dark:text-neutral-50 tracking-tight leading-[1.15] mb-6">
           Подорожуйте разом. <br className="hidden sm:inline" />
           <span className="text-accent">
             Рахуйте без стресу.
@@ -58,13 +60,19 @@ export function LandingPage({
 
           <button
             onClick={() => {
-              onLoadDemoTrip();
+              if (isDemo) {
+                onLoadDemoTrip();
+              }
               onOpenTripWorkspace();
             }}
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl text-sm font-semibold bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white transition flex items-center justify-center gap-2"
           >
             <Compass className="w-4 h-4 text-emerald-400" />
-            <span>Відкрити демо: {trip.name}</span>
+            <span>
+              {isDemo
+                ? 'Відкрити демо-тур: Карпати'
+                : `Відкрити поїздку: ${trip.name.length > 28 ? trip.name.slice(0, 28) + '…' : trip.name}`}
+            </span>
           </button>
 
           <button
