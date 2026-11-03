@@ -3,6 +3,7 @@ import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
+import { VaultQuickWidget } from './VaultQuickWidget';
 import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil, Share2 } from 'lucide-react';
 
 interface OverviewTabProps {
@@ -222,6 +223,12 @@ export function OverviewTab({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Travel Vault Quick Codes & Keys */}
+      <VaultQuickWidget
+        items={trip.vaultItems || []}
+        onNavigateToVault={() => onNavigateTab('vault')}
+      />
 
       {/* Debt Optimizer Preview Banner */}
       <div className="bg-neutral-100 dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

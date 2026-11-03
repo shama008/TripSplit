@@ -115,6 +115,36 @@ export interface TripBudget {
   categoryBudgets?: Partial<Record<ExpenseCategory, number>>; // Optional caps by category
 }
 
+export type VaultCategory =
+  | 'lodging'     // Житло / Апартаменти / Готель
+  | 'transport'   // Квитки на потяг, літак, автобус
+  | 'access'      // Wi-Fi, домофони, кейбокси, коди дверей
+  | 'activity'    // Екскурсії, музеї, скіпаси, оренда
+  | 'links'       // Корисні посилання, Spotify плейлист
+  | 'emergency';  // Страховий поліс, екстрені контакти
+
+export interface VaultItem {
+  id: string;
+  tripId: string;
+  title: string;
+  category: VaultCategory;
+  provider?: string;          // e.g. "Booking.com", "Airbnb", "Укрзалізниця", "WizzAir"
+  confirmationNumber?: string;// Номер броні або квитка
+  accessCode?: string;        // Код домофона, PIN або кейбокс
+  wifiNetwork?: string;       // Назва Wi-Fi
+  wifiPassword?: string;      // Пароль Wi-Fi
+  checkInTime?: string;       // "14:00" або "14.07 14:00"
+  checkOutTime?: string;      // "11:00" або "18.07 11:00"
+  seatDetails?: string;       // "Вагон 3, місця 15-18"
+  address?: string;           // Адреса житла
+  url?: string;               // Лінк на сайт або бронювання
+  contactPhone?: string;      // Телефон господаря або підтримки
+  notes?: string;             // Додаткові нотатки
+  isPinned?: boolean;         // Закріплено вгорі
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -131,6 +161,7 @@ export interface Trip {
   itinerary: ItineraryItem[];
   packingList: PackingItem[];
   groupKitty?: GroupKitty;
+  vaultItems?: VaultItem[];
   createdAt: string;
   updatedAt: string;
 }

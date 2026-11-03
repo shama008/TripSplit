@@ -69,7 +69,8 @@ describe('useKeyboardShortcuts matcher', () => {
 
     it('resolves by logical string key', () => {
       expect(resolveTabShortcut({ key: '2' })).toBe('overview');
-      expect(resolveTabShortcut({ key: '9' })).toBeUndefined();
+      expect(resolveTabShortcut({ key: '9' })).toBe('vault');
+      expect(resolveTabShortcut({ key: '0' })).toBeUndefined();
     });
   });
 });

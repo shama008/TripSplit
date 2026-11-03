@@ -33,6 +33,7 @@ export const DIGIT_CODE_MAP: Record<string, string> = {
   Digit6: 'kitty',
   Digit7: 'settlements',
   Digit8: 'ideas',
+  Digit9: 'vault',
   Numpad1: 'landing',
   Numpad2: 'overview',
   Numpad3: 'itinerary',
@@ -41,6 +42,7 @@ export const DIGIT_CODE_MAP: Record<string, string> = {
   Numpad6: 'kitty',
   Numpad7: 'settlements',
   Numpad8: 'ideas',
+  Numpad9: 'vault',
 };
 
 export const TAB_INDEX_MAP: Record<string, string> = {
@@ -52,6 +54,7 @@ export const TAB_INDEX_MAP: Record<string, string> = {
   '6': 'kitty',
   '7': 'settlements',
   '8': 'ideas',
+  '9': 'vault',
 };
 
 /**
@@ -187,6 +190,13 @@ export function useKeyboardShortcuts({
       if (isShortcutMatch(e, 'KeyK', 'k', 'л')) {
         e.preventDefault();
         onTabChange('kitty');
+        return;
+      }
+
+      // V / М -> Vault (Сейф & Квитки)
+      if (isShortcutMatch(e, 'KeyV', 'v', 'м')) {
+        e.preventDefault();
+        onTabChange('vault');
         return;
       }
 

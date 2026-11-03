@@ -9,6 +9,7 @@ import {
   Check,
   ArrowRight,
   ShieldCheck,
+  Lock,
 } from 'lucide-react';
 import { CURRENCY_METAS } from '../../domain/currencyRates';
 
@@ -114,6 +115,18 @@ export function ImportSharedTripModal({
                   </span>
                 </div>
               </div>
+
+              {trip.vaultItems && trip.vaultItems.length > 0 && (
+                <div className="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200/60 dark:border-neutral-700/60 col-span-2 sm:col-span-1">
+                  <Lock className="w-4 h-4 text-amber-500 shrink-0" />
+                  <div className="min-w-0">
+                    <span className="text-[10px] text-neutral-400 block">Сейф</span>
+                    <span className="text-xs font-semibold font-mono-num">
+                      {trip.vaultItems.length} записів
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Participants list chip preview */}
@@ -167,3 +180,4 @@ export function ImportSharedTripModal({
     </div>
   );
 }
+

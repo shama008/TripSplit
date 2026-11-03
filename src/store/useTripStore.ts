@@ -9,6 +9,7 @@ import {
   GroupKitty,
   CurrencyCode,
   TripBudget,
+  VaultItem,
 } from '../domain/types';
 import { DEMO_TRIP } from '../domain/demoData';
 import {
@@ -89,6 +90,15 @@ function sanitizeTripData(trip: Trip): Trip {
       }
       return p;
     });
+  }
+
+  // Ensure vaultItems is initialized
+  if (!sanitized.vaultItems) {
+    if (sanitized.id === DEMO_TRIP.id && DEMO_TRIP.vaultItems) {
+      sanitized.vaultItems = DEMO_TRIP.vaultItems;
+    } else {
+      sanitized.vaultItems = [];
+    }
   }
 
   return sanitized;
@@ -531,6 +541,55 @@ export function useTripStore() {
     }));
   };
 
+  // Vault items management (documents, tickets, Wi-Fi, keybox codes)
+  const addVaultItem = (item: Omit<VaultItem, 'id' | 'tripId' | 'createdAt' | 'updatedAt'>) => {
+    const now = new Date().toISOString();
+    const newItem: VaultItem = {
+      ...item,
+      id: `vault-${Date.now()}`,
+      tripId: trip.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    updateActiveTrip((prev) => ({
+      ...prev,
+      vaultItems: [...(prev.vaultItems || []), newItem],
+      updatedAt: now,
+    }));
+  };
+
+  const updateVaultItem = (
+    id: string,
+    updates: Partial<Omit<VaultItem, 'id' | 'tripId' | 'createdAt'>>
+  ) => {
+    const now = new Date().toISOString();
+    updateActiveTrip((prev) => ({
+      ...prev,
+      vaultItems: (prev.vaultItems || []).map((item) =>
+        item.id === id ? { ...item, ...updates, updatedAt: now } : item
+      ),
+      updatedAt: now,
+    }));
+  };
+
+  const deleteVaultItem = (id: string) => {
+    updateActiveTrip((prev) => ({
+      ...prev,
+      vaultItems: (prev.vaultItems || []).filter((item) => item.id !== id),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const togglePinVaultItem = (id: string) => {
+    updateActiveTrip((prev) => ({
+      ...prev,
+      vaultItems: (prev.vaultItems || []).map((item) =>
+        item.id === id ? { ...item, isPinned: !item.isPinned, updatedAt: new Date().toISOString() } : item
+      ),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // Computed financial figures
   const participantIds = useMemo(() => trip.participants.map((p) => p.id), [trip.participants]);
 
@@ -591,6 +650,10 @@ export function useTripStore() {
     updateExchangeRates,
     resetExchangeRates,
     setTripBudget,
+    addVaultItem,
+    updateVaultItem,
+    deleteVaultItem,
+    togglePinVaultItem,
     balances,
     simplifiedDebts,
     totalSpending,

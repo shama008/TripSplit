@@ -6,6 +6,7 @@ import { LandingPage } from './components/LandingPage';
 import { OverviewTab } from './components/OverviewTab';
 import { ItineraryTab } from './components/ItineraryTab';
 import { PackingTab } from './components/PackingTab';
+import { VaultTab } from './components/VaultTab';
 import { ExpensesTab } from './components/ExpensesTab';
 import { SettlementsTab } from './components/SettlementsTab';
 import { GroupKittyWidget } from './components/GroupKittyWidget';
@@ -80,6 +81,10 @@ export default function App() {
     updateExchangeRates,
     resetExchangeRates,
     setTripBudget,
+    addVaultItem,
+    updateVaultItem,
+    deleteVaultItem,
+    togglePinVaultItem,
     balances,
     simplifiedDebts,
     totalSpending,
@@ -276,6 +281,16 @@ export default function App() {
                 onToggleItem={togglePackingItem}
                 onOpenAddModal={() => setIsAddPackingOpen(true)}
                 onDeleteItem={deletePackingItem}
+              />
+            )}
+
+            {activeTab === 'vault' && (
+              <VaultTab
+                items={trip.vaultItems || []}
+                onAddItem={addVaultItem}
+                onUpdateItem={updateVaultItem}
+                onDeleteItem={deleteVaultItem}
+                onTogglePin={togglePinVaultItem}
               />
             )}
 

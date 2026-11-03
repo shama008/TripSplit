@@ -305,6 +305,9 @@ export function importTripFromJson(raw: string): ImportResult {
     packingList: Array.isArray(tripData.packingList)
       ? (tripData.packingList as Trip['packingList'])
       : [],
+    vaultItems: Array.isArray(tripData.vaultItems)
+      ? (tripData.vaultItems as Trip['vaultItems'])
+      : [],
     groupKitty: typeof tripData.groupKitty === 'object' && tripData.groupKitty !== null
       ? (tripData.groupKitty as Trip['groupKitty'])
       : undefined,

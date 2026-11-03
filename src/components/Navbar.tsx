@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Coins,
   Share2,
+  Lock,
 } from 'lucide-react';
 import { Trip } from '../domain/types';
 import { Theme } from '../hooks/useTheme';
@@ -59,6 +60,7 @@ export function Navbar({
     { id: 'overview', label: 'Огляд', icon: Compass },
     { id: 'itinerary', label: 'Маршрут & Мапа', icon: Map },
     { id: 'packing', label: 'Речі', icon: CheckSquare },
+    { id: 'vault', label: 'Сейф & Квитки', icon: Lock },
     { id: 'expenses', label: 'Витрати', icon: Receipt },
     { id: 'kitty', label: 'Спільна каса', icon: PiggyBank },
     { id: 'settlements', label: 'Борги & Спліт', icon: ArrowLeftRight },

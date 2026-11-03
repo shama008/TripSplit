@@ -82,6 +82,13 @@ export function duplicateTrip(trip: Trip): Trip {
       : undefined,
   }));
 
+  // Re-map vault items
+  const newVaultItems = trip.vaultItems?.map((item, idx) => ({
+    ...item,
+    id: `vault-${timestamp}-${idx + 1}`,
+    tripId: newTripId,
+  })) || [];
+
   return {
     ...trip,
     id: newTripId,
@@ -91,6 +98,7 @@ export function duplicateTrip(trip: Trip): Trip {
     settlements: [],
     itinerary: newItinerary,
     packingList: newPackingList,
+    vaultItems: newVaultItems,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

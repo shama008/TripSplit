@@ -21,6 +21,7 @@ export function encodeTripToShareString(trip: Trip): string {
     itinerary: trip.itinerary || [],
     packingList: trip.packingList || [],
     settlements: trip.settlements || [],
+    vaultItems: trip.vaultItems || [],
   };
 
   const json = JSON.stringify(cleanTrip);
@@ -100,3 +101,4 @@ export function buildTelegramShareUrl(trip: Trip, shareUrl: string): string {
 export function buildInvitationMessage(trip: Trip, shareUrl: string): string {
   return `✈️ Привіт! Долучайся до нашої подорожі "${trip.name}" (${trip.destination}) у TripSplit:\n\n🔗 ${shareUrl}\n\nТут наш маршрут, розклад по днях, спільний бюджет і розподіл чеків без втрати копійок.`;
 }
+
