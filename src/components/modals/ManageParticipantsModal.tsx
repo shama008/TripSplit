@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trip } from '../../domain/types';
 import {
   X,
@@ -11,12 +11,17 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  UserCheck,
+  Loader2,
+  Search,
 } from 'lucide-react';
 import {
   formatCardNumber,
   POPULAR_BANKS,
   getBankConfig,
 } from '../../domain/calculator/paymentHelper';
+import { useAuth } from '../../context/AuthContext';
+import { getFriendsList, FriendProfile } from '../../domain/friendsService';
 
 interface ManageParticipantsModalProps {
   isOpen: boolean;
@@ -42,6 +47,8 @@ export function ManageParticipantsModal({
 }: ManageParticipantsModalProps) {
   if (!isOpen) return null;
 
+  const { user } = useAuth();
+
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editNameValue, setEditNameValue] = useState('');
@@ -51,6 +58,22 @@ export function ManageParticipantsModal({
   const [editCardNumber, setEditCardNumber] = useState('');
   const [editBankName, setEditBankName] = useState('');
   const [editPaymentLink, setEditPaymentLink] = useState('');
+
+  // Friends picker
+  const [showFriendsPicker, setShowFriendsPicker] = useState(false);
+  const [friends, setFriends] = useState<FriendProfile[]>([]);
+  const [loadingFriends, setLoadingFriends] = useState(false);
+  const [friendSearch, setFriendSearch] = useState('');
+
+  useEffect(() => {
+    if (showFriendsPicker && user) {
+      setLoadingFriends(true);
+      getFriendsList(user.id).then((list) => {
+        setFriends(list);
+        setLoadingFriends(false);
+      });
+    }
+  }, [showFriendsPicker, user]);
 
   const handleStartEdit = (id: string, currentName: string) => {
     setEditingId(id);
@@ -94,6 +117,24 @@ export function ManageParticipantsModal({
     setNewName('');
   };
 
+  // Перевіряємо чи друг вже в поїздці
+  const existingNames = new Set(trip.participants.map((p) => p.name.toLowerCase()));
+
+  const handleInviteFriend = (friend: FriendProfile) => {
+    if (existingNames.has(friend.fullName.toLowerCase())) return;
+    onAddParticipant(friend.fullName);
+    setShowFriendsPicker(false);
+    setFriendSearch('');
+  };
+
+  const filteredFriends = friends.filter((f) => {
+    const q = friendSearch.toLowerCase();
+    return (
+      f.fullName.toLowerCase().includes(q) ||
+      f.username.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8">
@@ -120,29 +161,128 @@ export function ManageParticipantsModal({
 
         {/* Body */}
         <div className="p-6 space-y-5">
-          {/* Add New Participant Form */}
-          <form onSubmit={handleAddSubmit} className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Ім'я нового друга (напр. Тарас)"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="flex-1 px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 transition"
-            />
-            <button
-              type="submit"
-              disabled={!newName.trim()}
-              className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-900 transition flex items-center gap-1.5 shadow-xs shrink-0"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>Додати</span>
-            </button>
-          </form>
+          {/* Add New Participant: ручне поле + кнопка «З друзів» */}
+          <div className="space-y-2">
+            <form onSubmit={handleAddSubmit} className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Ім'я нового учасника"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="flex-1 px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 transition"
+              />
+              <button
+                type="submit"
+                disabled={!newName.trim()}
+                className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-900 transition flex items-center gap-1.5 shadow-xs shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>Додати</span>
+              </button>
+            </form>
+
+            {/* Запросити з друзів — тільки якщо авторизований */}
+            {user && (
+              <button
+                type="button"
+                onClick={() => setShowFriendsPicker((v) => !v)}
+                className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold border transition ${
+                  showFriendsPicker
+                    ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white'
+                    : 'bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-700'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                Запросити з друзів
+                {showFriendsPicker ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+            )}
+
+            {/* Friends Picker Panel */}
+            {showFriendsPicker && user && (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/60 overflow-hidden">
+                <div className="p-3 border-b border-neutral-200 dark:border-neutral-700">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={friendSearch}
+                      onChange={(e) => setFriendSearch(e.target.value)}
+                      placeholder="Пошук серед друзів..."
+                      className="w-full pl-8 pr-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white transition"
+                    />
+                  </div>
+                </div>
+
+                <div className="max-h-48 overflow-y-auto">
+                  {loadingFriends ? (
+                    <div className="flex justify-center py-6">
+                      <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
+                    </div>
+                  ) : filteredFriends.length === 0 ? (
+                    <div className="text-center py-6">
+                      <Users className="w-7 h-7 text-neutral-300 dark:text-neutral-600 mx-auto mb-1.5" />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        {friends.length === 0
+                          ? 'Список друзів порожній'
+                          : 'Нікого не знайдено'}
+                      </p>
+                    </div>
+                  ) : (
+                    filteredFriends.map((friend) => {
+                      const alreadyIn = existingNames.has(friend.fullName.toLowerCase());
+                      return (
+                        <button
+                          key={friend.id}
+                          type="button"
+                          disabled={alreadyIn}
+                          onClick={() => handleInviteFriend(friend)}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition border-b border-neutral-100 dark:border-neutral-700 last:border-0 ${
+                            alreadyIn
+                              ? 'opacity-50 cursor-not-allowed'
+                              : 'hover:bg-white dark:hover:bg-neutral-800'
+                          }`}
+                        >
+                          <div
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0"
+                            style={{ backgroundColor: friend.avatarColor }}
+                          >
+                            {friend.fullName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
+                              {friend.fullName}
+                            </p>
+                            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-num">
+                              @{friend.username}
+                            </p>
+                          </div>
+                          {alreadyIn ? (
+                            <span className="flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
+                              <UserCheck className="w-3 h-3" /> В поїздці
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 text-[10px] font-medium text-neutral-500 dark:text-neutral-400 shrink-0">
+                              <UserPlus className="w-3 h-3" /> Додати
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Current Participants List */}
           <div className="space-y-2.5 max-h-[55vh] overflow-y-auto pr-1">
             <label className="block text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2">
-              Друзі в поїздці ({trip.participants.length})
+              Учасники в поїздці ({trip.participants.length})
             </label>
 
             {trip.participants.map((p) => {
@@ -360,3 +500,4 @@ export function ManageParticipantsModal({
     </div>
   );
 }
+

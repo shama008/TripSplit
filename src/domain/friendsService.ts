@@ -256,3 +256,4 @@ export async function removeFriend(
   saveLocalFriends(friends);
   return {};
 }
+
