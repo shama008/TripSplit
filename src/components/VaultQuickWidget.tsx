@@ -177,3 +177,4 @@ export function VaultQuickWidget({ items, onNavigateToVault }: VaultQuickWidgetP
     </div>
   );
 }
+

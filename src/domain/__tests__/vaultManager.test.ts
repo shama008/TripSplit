@@ -86,3 +86,4 @@ describe('vaultManager', () => {
     expect(snippet).toContain('Адреса: м. Львів, вул. Матейка 6');
   });
 });
+

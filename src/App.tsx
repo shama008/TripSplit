@@ -25,6 +25,9 @@ import { DataPortabilityModal } from './components/modals/DataPortabilityModal';
 import { EditTripModal } from './components/modals/EditTripModal';
 import { ShareTripModal } from './components/modals/ShareTripModal';
 import { ImportSharedTripModal } from './components/modals/ImportSharedTripModal';
+import { AuthModal } from './components/modals/AuthModal';
+import { UserProfileModal } from './components/modals/UserProfileModal';
+import { FriendsModal } from './components/modals/FriendsModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { extractSharedTripFromUrl } from './domain/tripSharing';
@@ -50,6 +53,11 @@ export default function App() {
   const [isShareTripOpen, setIsShareTripOpen] = useState(false);
   const [isImportSharedOpen, setIsImportSharedOpen] = useState(false);
   const [incomingSharedTrip, setIncomingSharedTrip] = useState<Trip | null>(null);
+
+  // Auth modals
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
+  const [isFriendsOpen, setIsFriendsOpen] = useState(false);
 
   const {
     trips,
@@ -177,7 +185,10 @@ export default function App() {
     isDataPortabilityOpen ||
     isEditTripOpen ||
     isShareTripOpen ||
-    isImportSharedOpen;
+    isImportSharedOpen ||
+    isAuthOpen ||
+    isUserProfileOpen ||
+    isFriendsOpen;
 
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
@@ -229,6 +240,9 @@ export default function App() {
         onOpenShortcutsModal={() => setIsShortcutsOpen(true)}
         onOpenCurrencyRatesModal={() => setIsCurrencyRatesOpen(true)}
         onOpenShareTripModal={() => setIsShareTripOpen(true)}
+        onOpenAuthModal={() => setIsAuthOpen(true)}
+        onOpenUserProfile={() => setIsUserProfileOpen(true)}
+        onOpenFriends={() => setIsFriendsOpen(true)}
       />
 
       {/* Main Container */}
@@ -486,6 +500,22 @@ export default function App() {
         trip={incomingSharedTrip}
         onConfirm={handleConfirmSharedImport}
         onCancel={handleCancelSharedImport}
+      />
+
+      {/* Auth Modals */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+      />
+
+      <UserProfileModal
+        isOpen={isUserProfileOpen}
+        onClose={() => setIsUserProfileOpen(false)}
+      />
+
+      <FriendsModal
+        isOpen={isFriendsOpen}
+        onClose={() => setIsFriendsOpen(false)}
       />
     </div>
   );
