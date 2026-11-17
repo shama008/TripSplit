@@ -9,7 +9,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { supabase, isSupabaseConnected } from '../lib/supabase';
+import { getSupabaseClient, isSupabaseConnected } from '../lib/supabase';
 import { sanitizeExternalUrl } from '../lib/sanitize';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -129,49 +129,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let unsubscribe: (() => void) | undefined;
 
-    if (isCloud && supabase) {
-      const client = supabase;
-
-      client.auth
-        .getSession()
-        .then(async ({ data: { session } }) => {
-          if (!mounted) return;
-          if (session?.user) {
-            const { data } = await client
-              .from('profiles')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
-            if (mounted && data) setUser(mapRowToProfile(data));
+    if (isCloud) {
+      getSupabaseClient()
+        .then(async (client) => {
+          if (!mounted || !client) {
+            if (mounted) setLoading(false);
+            return;
           }
+
+          try {
+            const {
+              data: { session },
+            } = await client.auth.getSession();
+            if (mounted && session?.user) {
+              const { data } = await client
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+              if (mounted && data) setUser(mapRowToProfile(data));
+            }
+          } catch (err) {
+            console.error('Supabase session restore failed:', err);
+          } finally {
+            if (mounted) setLoading(false);
+          }
+
+          const {
+            data: { subscription },
+          } = client.auth.onAuthStateChange(async (_event, session) => {
+            if (!mounted) return;
+            if (session?.user) {
+              const { data } = await client
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+              if (mounted && data) setUser(mapRowToProfile(data));
+            } else {
+              setUser(null);
+            }
+          });
+
+          unsubscribe = () => subscription.unsubscribe();
         })
-        .catch((err) => {
-          console.error('Supabase session restore failed:', err);
-        })
-        .finally(() => {
+        .catch(() => {
           if (mounted) setLoading(false);
         });
 
-      const {
-        data: { subscription },
-      } = client.auth.onAuthStateChange(async (_event, session) => {
-        if (!mounted) return;
-        if (session?.user) {
-          const { data } = await client
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          if (mounted && data) setUser(mapRowToProfile(data));
-        } else {
-          setUser(null);
-        }
-      });
-
       return () => {
         mounted = false;
-        subscription.unsubscribe();
+        unsubscribe?.();
       };
     } else {
       const localProfile = loadLocalProfile();
@@ -194,9 +204,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error: 'Нікнейм має бути щонайменше 3 символи (лише латиниця, цифри, _)' };
       }
 
-      if (isCloud && supabase) {
-        const client = supabase;
-
+      const client = isCloud ? await getSupabaseClient() : null;
+      if (client) {
         // Опціональна перевірка через RPC (працює навіть для anon)
         const availRes = await client.rpc('is_username_available', {
           p_username: cleanUsername,
@@ -265,8 +274,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (email: string, password: string): Promise<{ error?: string }> => {
       const normalizedEmail = email.trim().toLowerCase();
 
-      if (isCloud && supabase) {
-        const { error } = await supabase.auth.signInWithPassword({
+      const client = isCloud ? await getSupabaseClient() : null;
+      if (client) {
+        const { error } = await client.auth.signInWithPassword({
           email: normalizedEmail,
           password,
         });
@@ -298,8 +308,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Sign Out ──────────────────────────────────────────────────────────────
   const signOut = useCallback(async () => {
-    if (isCloud && supabase) {
-      const client = supabase;
+    const client = isCloud ? await getSupabaseClient() : null;
+    if (client) {
       await client.auth.signOut();
     }
     setUser(null);
@@ -335,8 +345,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ...(data.paymentLink !== undefined ? { paymentLink: cleanPaymentLink ?? undefined } : {}),
       };
 
-      if (isCloud && supabase) {
-        const client = supabase;
+      const client = isCloud ? await getSupabaseClient() : null;
+      if (client) {
         const mapped: Record<string, unknown> = {};
         if (sanitizedData.fullName !== undefined) mapped.full_name = sanitizedData.fullName;
         if (sanitizedData.avatarUrl !== undefined) mapped.avatar_url = sanitizedData.avatarUrl;

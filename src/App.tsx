@@ -7,7 +7,6 @@ import { LandingPage } from './components/LandingPage';
 import { OverviewTab } from './components/OverviewTab';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
-import { extractSharedTripFromUrl } from './domain/tripSharing';
 import { GuideTabId } from './domain/helpGuideData';
 import { FeatureHintBanner } from './components/common/FeatureHintBanner';
 import { Expense, Trip } from './domain/types';
@@ -236,20 +235,31 @@ export default function App() {
     }
   };
 
-  // Listen for incoming shared trip links in URL hash (#share=...)
+  // Listen for incoming shared trip links in URL hash (#share=...) only when present
   useEffect(() => {
+    let active = true;
     const handleCheckHash = () => {
       if (typeof window === 'undefined') return;
-      const extracted = extractSharedTripFromUrl(window.location.href);
-      if (extracted) {
-        setIncomingSharedTrip(extracted);
-        setIsImportSharedOpen(true);
-      }
+      const href = window.location.href;
+      if (!href.includes('share=')) return;
+      import('./domain/tripSharing')
+        .then(({ extractSharedTripFromUrl }) => {
+          if (!active) return;
+          const extracted = extractSharedTripFromUrl(href);
+          if (extracted) {
+            setIncomingSharedTrip(extracted);
+            setIsImportSharedOpen(true);
+          }
+        })
+        .catch(() => undefined);
     };
 
     handleCheckHash();
     window.addEventListener('hashchange', handleCheckHash);
-    return () => window.removeEventListener('hashchange', handleCheckHash);
+    return () => {
+      active = false;
+      window.removeEventListener('hashchange', handleCheckHash);
+    };
   }, []);
 
   const handleConfirmSharedImport = (incoming: Trip) => {

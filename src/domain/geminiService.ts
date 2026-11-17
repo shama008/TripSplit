@@ -6,7 +6,7 @@
  * budget, and real GPS coordinates.
  */
 
-import { GoogleGenerativeAI, SchemaType, ResponseSchema } from '@google/generative-ai';
+import type { ResponseSchema } from '@google/generative-ai';
 import type { Trip, CurrencyCode, ItineraryItem, PackingItem } from './types';
 
 // ---------------------------------------------------------------------------
@@ -90,68 +90,72 @@ const AVATAR_COLORS = [
 ];
 
 // ---------------------------------------------------------------------------
-// JSON response schema for Gemini structured output
+// JSON response schema builder for Gemini structured output (keeps SDK lazy)
 // ---------------------------------------------------------------------------
-const TRIP_RESPONSE_SCHEMA: ResponseSchema = {
-  type: SchemaType.OBJECT,
-  properties: {
-    name: { type: SchemaType.STRING, description: 'Назва подорожі українською' },
-    destination: { type: SchemaType.STRING, description: 'Місто / регіон / країна призначення' },
-    description: { type: SchemaType.STRING, description: 'Короткий атмосферний опис подорожі (1-2 речення), українською' },
-    baseCurrency: { type: SchemaType.STRING, description: 'Код валюти: UAH, EUR, USD, PLN або GBP' },
-    startDate: { type: SchemaType.STRING, description: 'Дата початку у форматі YYYY-MM-DD' },
-    endDate: { type: SchemaType.STRING, description: 'Дата закінчення у форматі YYYY-MM-DD' },
-    totalBudget: { type: SchemaType.NUMBER, description: 'Загальний бюджет подорожі у базовій валюті' },
-    dailyBudgetLimit: { type: SchemaType.NUMBER, description: 'Денний ліміт витрат' },
-    participants: {
-      type: SchemaType.ARRAY,
-      items: {
-        type: SchemaType.OBJECT,
-        properties: {
-          name: { type: SchemaType.STRING },
-        },
-        required: ['name'],
-      },
-    },
-    itinerary: {
-      type: SchemaType.ARRAY,
-      items: {
-        type: SchemaType.OBJECT,
-        properties: {
-          dayNumber: { type: SchemaType.NUMBER },
-          time: { type: SchemaType.STRING, description: 'Час у форматі HH:MM' },
-          title: { type: SchemaType.STRING, description: 'Назва активності українською' },
-          location: { type: SchemaType.STRING, description: 'Назва місця' },
-          lat: { type: SchemaType.NUMBER, description: 'GPS широта (latitude). Має бути точна координата реального місця НА СУШІ, а не у воді.' },
-          lng: { type: SchemaType.NUMBER, description: 'GPS довгота (longitude). Має бути точна координата реального місця НА СУШІ, а не у воді.' },
-          notes: { type: SchemaType.STRING },
-          costEstimate: { type: SchemaType.NUMBER },
-        },
-        required: ['dayNumber', 'time', 'title', 'location', 'lat', 'lng'],
-      },
-    },
-    packingList: {
-      type: SchemaType.ARRAY,
-      items: {
-        type: SchemaType.OBJECT,
-        properties: {
-          title: { type: SchemaType.STRING, description: 'Назва речі українською' },
-          category: {
-            type: SchemaType.STRING,
-            description: 'Категорія: documents, clothing, gear, first_aid, food, electronics, other',
+function buildTripResponseSchema(
+  SchemaTypeEnum: typeof import('@google/generative-ai').SchemaType
+): ResponseSchema {
+  return {
+    type: SchemaTypeEnum.OBJECT,
+    properties: {
+      name: { type: SchemaTypeEnum.STRING, description: 'Назва подорожі українською' },
+      destination: { type: SchemaTypeEnum.STRING, description: 'Місто / регіон / країна призначення' },
+      description: { type: SchemaTypeEnum.STRING, description: 'Короткий атмосферний опис подорожі (1-2 речення), українською' },
+      baseCurrency: { type: SchemaTypeEnum.STRING, description: 'Код валюти: UAH, EUR, USD, PLN або GBP' },
+      startDate: { type: SchemaTypeEnum.STRING, description: 'Дата початку у форматі YYYY-MM-DD' },
+      endDate: { type: SchemaTypeEnum.STRING, description: 'Дата закінчення у форматі YYYY-MM-DD' },
+      totalBudget: { type: SchemaTypeEnum.NUMBER, description: 'Загальний бюджет подорожі у базовій валюті' },
+      dailyBudgetLimit: { type: SchemaTypeEnum.NUMBER, description: 'Денний ліміт витрат' },
+      participants: {
+        type: SchemaTypeEnum.ARRAY,
+        items: {
+          type: SchemaTypeEnum.OBJECT,
+          properties: {
+            name: { type: SchemaTypeEnum.STRING },
           },
-          isGroupItem: { type: SchemaType.BOOLEAN, description: 'true — спільна річ на групу, false — особиста' },
+          required: ['name'],
         },
-        required: ['title', 'category', 'isGroupItem'],
+      },
+      itinerary: {
+        type: SchemaTypeEnum.ARRAY,
+        items: {
+          type: SchemaTypeEnum.OBJECT,
+          properties: {
+            dayNumber: { type: SchemaTypeEnum.NUMBER },
+            time: { type: SchemaTypeEnum.STRING, description: 'Час у форматі HH:MM' },
+            title: { type: SchemaTypeEnum.STRING, description: 'Назва активності українською' },
+            location: { type: SchemaTypeEnum.STRING, description: 'Назва місця' },
+            lat: { type: SchemaTypeEnum.NUMBER, description: 'GPS широта (latitude). Має бути точна координата реального місця НА СУШІ, а не у воді.' },
+            lng: { type: SchemaTypeEnum.NUMBER, description: 'GPS довгота (longitude). Має бути точна координата реального місця НА СУШІ, а не у воді.' },
+            notes: { type: SchemaTypeEnum.STRING },
+            costEstimate: { type: SchemaTypeEnum.NUMBER },
+          },
+          required: ['dayNumber', 'time', 'title', 'location', 'lat', 'lng'],
+        },
+      },
+      packingList: {
+        type: SchemaTypeEnum.ARRAY,
+        items: {
+          type: SchemaTypeEnum.OBJECT,
+          properties: {
+            title: { type: SchemaTypeEnum.STRING, description: 'Назва речі українською' },
+            category: {
+              type: SchemaTypeEnum.STRING,
+              description: 'Категорія: documents, clothing, gear, first_aid, food, electronics, other',
+            },
+            isGroupItem: { type: SchemaTypeEnum.BOOLEAN, description: 'true — спільна річ на групу, false — особиста' },
+          },
+          required: ['title', 'category', 'isGroupItem'],
+        },
       },
     },
-  },
-  required: [
-    'name', 'destination', 'description', 'baseCurrency',
-    'startDate', 'endDate', 'totalBudget', 'dailyBudgetLimit',
-    'participants', 'itinerary', 'packingList',
-  ],
-};
+    required: [
+      'name', 'destination', 'description', 'baseCurrency',
+      'startDate', 'endDate', 'totalBudget', 'dailyBudgetLimit',
+      'participants', 'itinerary', 'packingList',
+    ],
+  };
+}
 
 // ---------------------------------------------------------------------------
 // System prompt — instructs Gemini on what to generate
@@ -232,7 +236,9 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
     throw new Error('API ключ Gemini не налаштований. Додайте його в налаштуваннях.');
   }
 
+  const { GoogleGenerativeAI, SchemaType } = await import('@google/generative-ai');
   const genAI = new GoogleGenerativeAI(apiKey);
+  const responseSchema = buildTripResponseSchema(SchemaType);
 
   // Build user prompt with context
   const today = new Date().toISOString().split('T')[0];
@@ -271,7 +277,7 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
           model: modelName,
           generationConfig: {
             responseMimeType: 'application/json',
-            responseSchema: TRIP_RESPONSE_SCHEMA,
+            responseSchema,
             temperature: 0.9,
           },
           systemInstruction: buildSystemPrompt(),

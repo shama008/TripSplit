@@ -5,7 +5,7 @@ import { GuideTabId } from '../domain/helpGuideData';
 import { FeatureHintBanner } from './common/FeatureHintBanner';
 import { useToast } from '../context/ToastContext';
 import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Pencil, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight, DollarSign } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { ExpensesAnalytics } from './ExpensesAnalytics';
 
 interface ExpensesTabProps {
@@ -41,9 +41,15 @@ export function ExpensesTab({
   const { confirmAction, showToast } = useToast();
   const baseSymbol = getCurrencySymbol(trip.baseCurrency);
 
-  const getParticipant = (id: string) => {
-    return trip.participants.find((p) => p.id === id);
-  };
+  const participantMap = useMemo(
+    () => new Map(trip.participants.map((p) => [p.id, p])),
+    [trip.participants]
+  );
+
+  const getParticipant = useCallback(
+    (id: string) => participantMap.get(id),
+    [participantMap]
+  );
 
   // Filtered expenses
   const filteredExpenses = useMemo(() => {
@@ -72,7 +78,7 @@ export function ExpensesTab({
       }
       return true;
     });
-  }, [trip.expenses, selectedCategory, selectedPayerId, searchQuery]);
+  }, [trip.expenses, selectedCategory, selectedPayerId, searchQuery, getParticipant]);
 
   const hasActiveFilters = Boolean(searchQuery.trim() || selectedCategory || selectedPayerId);
 

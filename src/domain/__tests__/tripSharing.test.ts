@@ -106,4 +106,19 @@ describe('tripSharing', () => {
     expect(decoded?.participants[0].paymentLink).toBeUndefined();
     expect(decoded?.participants[0].iban).toBeUndefined();
   });
+
+  it('produces significantly shorter URLs with compact v2 encoding and still decodes legacy v1 links', () => {
+    const rawJson = JSON.stringify(DEMO_TRIP);
+    const bytes = new TextEncoder().encode(rawJson);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const legacyV1 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+    const compactV2 = encodeTripToShareString(DEMO_TRIP);
+    expect(compactV2.length).toBeLessThan(legacyV1.length);
+
+    const decodedLegacy = decodeTripFromShareString(legacyV1);
+    expect(decodedLegacy).not.toBeNull();
+    expect(decodedLegacy?.name).toBe(DEMO_TRIP.name);
+  });
 });

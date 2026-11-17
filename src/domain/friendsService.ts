@@ -6,7 +6,7 @@
  * - LOCAL (mock): localStorage + демонстраційний довідник мандрівників для офлайн-тестування
  */
 
-import { supabase, isSupabaseConnected } from '../lib/supabase';
+import { getSupabaseClient, isSupabaseConnected } from '../lib/supabase';
 import { isValidUuid, sanitizeExternalUrl } from '../lib/sanitize';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -136,7 +136,8 @@ export async function searchUsers(
   const q = sanitizeSearchQuery(query);
   if (q.length < 2) return [];
 
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     // 1. Основний безпечний шлях: параметризована RPC-функція search_public_profiles
     const rpcRes = await supabase.rpc('search_public_profiles', { p_query: q });
     if (!rpcRes.error && Array.isArray(rpcRes.data)) {
@@ -182,7 +183,8 @@ export async function sendFriendRequest(
     return { error: 'Не можна додати себе в друзі' };
   }
 
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     if (!isValidUuid(currentUserId) || !isValidUuid(friendId)) {
       return { error: 'Некоректний ідентифікатор користувача' };
     }
@@ -217,7 +219,8 @@ export async function sendFriendRequest(
  * Отримати список друзів (статус accepted) з дедуплікацією та реквізитами.
  */
 export async function getFriendsList(currentUserId: string): Promise<FriendProfile[]> {
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     if (!isValidUuid(currentUserId)) return [];
 
     const { data: sent } = await supabase
@@ -257,7 +260,8 @@ export async function getFriendsList(currentUserId: string): Promise<FriendProfi
  * Отримати вхідні запити (pending) від інших до нас.
  */
 export async function getPendingRequests(currentUserId: string): Promise<FriendRequest[]> {
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     if (!isValidUuid(currentUserId)) return [];
 
     // Спробуємо RPC для вхідних запитів (працює навіть при строгому RLS на profiles)
@@ -304,7 +308,8 @@ export async function respondToFriendRequest(
   requestId: string,
   action: 'accepted' | 'declined'
 ): Promise<{ error?: string }> {
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     if (!isValidUuid(requestId)) return { error: 'Некоректний ID запиту' };
     const { error } = await supabase
       .from('friendships')
@@ -339,7 +344,8 @@ export async function removeFriend(
   currentUserId: string,
   friendId: string
 ): Promise<{ error?: string }> {
-  if (isSupabaseConnected() && supabase) {
+  const supabase = isSupabaseConnected() ? await getSupabaseClient() : null;
+  if (supabase) {
     if (!isValidUuid(currentUserId) || !isValidUuid(friendId)) {
       return { error: 'Некоректний ідентифікатор користувача' };
     }

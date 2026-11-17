@@ -1,12 +1,11 @@
 /**
- * Supabase Client
+ * Supabase Client (Lazy-loaded)
  *
- * Створює клієнта Supabase для взаємодії з PostgreSQL, Auth та Realtime.
- * Якщо змінні середовища не налаштовані — повертає null,
- * що дозволяє додатку працювати у локальному офлайн-режимі.
+ * Завантажує SDK `@supabase/supabase-js` динамічно ЛИШЕ коли налаштовані
+ * реальні змінні середовища, щоб не обтяжувати початковий бандл в офлайн-режимі.
  */
 
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -21,23 +20,38 @@ function isConfigured(): boolean {
   );
 }
 
-/**
- * Supabase client — null коли ключі не налаштовані (працює в офлайн-режимі).
- */
-export const supabase: SupabaseClient | null = isConfigured()
-  ? createClient(supabaseUrl!, supabaseAnonKey!, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null;
+let cachedClientPromise: Promise<SupabaseClient | null> | null = null;
 
 /**
- * Повертає true, якщо Supabase клієнт підключено до живої бази даних.
+ * Повертає true, якщо змінні середовища Supabase налаштовані.
  */
 export function isSupabaseConnected(): boolean {
-  return supabase !== null;
+  return isConfigured();
 }
 
+/**
+ * Повертає ініціалізований клієнт Supabase або null (ліниво підвантажуючи SDK).
+ */
+export async function getSupabaseClient(): Promise<SupabaseClient | null> {
+  if (!isConfigured()) return null;
+
+  if (!cachedClientPromise) {
+    cachedClientPromise = import('@supabase/supabase-js')
+      .then(({ createClient }) =>
+        createClient(supabaseUrl!, supabaseAnonKey!, {
+          auth: {
+            autoRefreshToken: true,
+            persistSession: true,
+            detectSessionInUrl: true,
+          },
+        })
+      )
+      .catch((err) => {
+        console.error('Failed to lazy-load Supabase client:', err);
+        cachedClientPromise = null;
+        return null;
+      });
+  }
+
+  return cachedClientPromise;
+}

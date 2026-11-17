@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { PackingItem, Trip } from '../domain/types';
 import { PACKING_PRESETS, getMissingPresetItems } from '../domain/packingPresets';
 import { GuideTabId } from '../domain/helpGuideData';
@@ -59,9 +59,15 @@ export function PackingTab({
   const totalCount = trip.packingList.length;
   const progressPct = totalCount > 0 ? Math.round((packedCount / totalCount) * 100) : 0;
 
-  const getParticipant = (id?: string) => {
-    return trip.participants.find((p) => p.id === id);
-  };
+  const participantMap = useMemo(
+    () => new Map(trip.participants.map((p) => [p.id, p])),
+    [trip.participants]
+  );
+
+  const getParticipant = useCallback(
+    (id?: string) => (id ? participantMap.get(id) : undefined),
+    [participantMap]
+  );
 
   const filterBtn = (val: PackingFilter, label: string) => (
     <button

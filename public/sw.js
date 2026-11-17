@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tripsplit-shell-v1';
+const CACHE_NAME = 'tripsplit-shell-v2';
 const APP_SHELL = ['/', '/index.html', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept external API calls (Supabase, Gemini, map tiles)
+  // Never intercept external API calls (Supabase, Gemini, map tiles, fonts)
   if (url.origin !== self.location.origin) return;
 
   // Network-first for HTML navigations so deploys propagate cleanly
@@ -32,8 +32,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((resp) => {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          if (resp.ok) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', clone));
+          }
           return resp;
         })
         .catch(() => caches.match('/index.html'))
@@ -41,18 +43,36 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for hashed static JS/CSS/SVG assets
+  // Immutable hashed /assets/* -> Cache-First; other local files -> Stale-While-Revalidate
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((resp) => {
+            if (resp.ok) {
+              const clone = resp.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return resp;
+          })
+      )
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((resp) => {
-          if (resp.ok && (url.pathname.startsWith('/assets/') || url.pathname === '/favicon.svg')) {
+    caches.match(request).then((cached) => {
+      const networkFetch = fetch(request)
+        .then((resp) => {
+          if (resp.ok) {
             const clone = resp.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
           return resp;
         })
-    )
+        .catch(() => cached);
+      return cached || networkFetch;
+    })
   );
 });

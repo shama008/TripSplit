@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 export type ThemeMode = 'light' | 'dark';
 export type AccentColor = 'indigo' | 'rose' | 'violet' | 'emerald' | 'amber' | 'sky';
@@ -150,13 +150,13 @@ export function useTheme() {
     }
   }, [theme]);
 
-  const setTheme = (next: Partial<Theme>) => {
+  const setTheme = useCallback((next: Partial<Theme>) => {
     setThemeState((prev) => ({ ...prev, ...next }));
-  };
+  }, []);
 
-  const toggleMode = () => {
+  const toggleMode = useCallback(() => {
     setThemeState((prev) => ({ ...prev, mode: prev.mode === 'light' ? 'dark' : 'light' }));
-  };
+  }, []);
 
   return { theme, setTheme, toggleMode };
 }

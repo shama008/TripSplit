@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Trip,
   SettlementPayment,
@@ -158,18 +158,43 @@ export function useTripStore() {
     }
   });
 
+  const latestTripsRef = useRef(trips);
+  const hasPendingWriteRef = useRef(false);
+  latestTripsRef.current = trips;
+
+  const flushTripsToStorage = useCallback((data: Trip[]) => {
+    try {
+      localStorage.setItem(TRIPS_COLLECTION_KEY, JSON.stringify(data));
+      hasPendingWriteRef.current = false;
+      setStorageWarning(null);
+    } catch (e) {
+      console.error('Failed to save trips collection to localStorage', e);
+      setStorageWarning('Сховище браузера переповнене — нові зміни можуть не зберегтися. Експортуйте бекап JSON.');
+    }
+  }, []);
+
   useEffect(() => {
+    hasPendingWriteRef.current = true;
     const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(TRIPS_COLLECTION_KEY, JSON.stringify(trips));
-        setStorageWarning(null);
-      } catch (e) {
-        console.error('Failed to save trips collection to localStorage', e);
-        setStorageWarning('Сховище браузера переповнене — нові зміни можуть не зберегтися. Експортуйте бекап JSON.');
-      }
+      flushTripsToStorage(trips);
     }, 150);
     return () => clearTimeout(timer);
-  }, [trips]);
+  }, [trips, flushTripsToStorage]);
+
+  useEffect(() => {
+    const flushOnHide = () => {
+      if (hasPendingWriteRef.current) {
+        flushTripsToStorage(latestTripsRef.current);
+      }
+    };
+    window.addEventListener('pagehide', flushOnHide);
+    window.addEventListener('beforeunload', flushOnHide);
+    return () => {
+      flushOnHide();
+      window.removeEventListener('pagehide', flushOnHide);
+      window.removeEventListener('beforeunload', flushOnHide);
+    };
+  }, [flushTripsToStorage]);
 
   // Save active trip id to localStorage
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Trip, ParticipantSummary, SimplifiedDebt, Participant } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { GroupKittyWidget } from './GroupKittyWidget';
@@ -83,9 +83,15 @@ export function SettlementsTab({
   const [bankInput, setBankInput] = useState('Monobank');
   const [linkInput, setLinkInput] = useState('');
 
-  const getParticipant = (id: string) => {
-    return trip.participants.find((p) => p.id === id);
-  };
+  const participantMap = useMemo(
+    () => new Map(trip.participants.map((p) => [p.id, p])),
+    [trip.participants]
+  );
+
+  const getParticipant = useCallback(
+    (id: string) => participantMap.get(id),
+    [participantMap]
+  );
 
   const handleCopyCard = async (cardNum: string, debtKey: string) => {
     const rawNumber = cleanCardNumber(cardNum);

@@ -226,6 +226,25 @@ body {
   display: none;
 }
 
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  .app-theme-bg {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .card-theme {
+    box-shadow: none !important;
+    border-color: #d1d5db !important;
+  }
+}
+
 /* ── Custom Scrollbar ───────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 5px;
