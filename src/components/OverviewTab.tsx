@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
 import { getCurrencySymbol } from '../domain/currencyRates';
+import { GuideTabId } from '../domain/helpGuideData';
+import { FeatureHintBanner } from './common/FeatureHintBanner';
+import { BalanceInspectorModal } from './modals/BalanceInspectorModal';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
 import { VaultQuickWidget } from './VaultQuickWidget';
-import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil, Share2 } from 'lucide-react';
+import { MapPin, Calendar, Users, Wallet, ArrowRightLeft, CheckSquare, ArrowRight, PiggyBank, HardDriveDownload, Map, Pencil, Share2, Receipt } from 'lucide-react';
 
 interface OverviewTabProps {
   trip: Trip;
@@ -22,6 +26,7 @@ interface OverviewTabProps {
   onOpenDataPortability: () => void;
   onOpenEditTrip: () => void;
   onOpenShareTrip?: () => void;
+  onOpenGuide?: (sectionId: GuideTabId) => void;
 }
 
 export function OverviewTab({
@@ -39,7 +44,9 @@ export function OverviewTab({
   onOpenDataPortability,
   onOpenEditTrip,
   onOpenShareTrip,
+  onOpenGuide,
 }: OverviewTabProps) {
+  const [isInspectBalanceOpen, setIsInspectBalanceOpen] = useState(false);
   const activeParticipant =
     trip.participants.find((p) => p.id === activeParticipantId) || trip.participants[0];
   const myBalance = activeParticipant ? (balances[activeParticipant.id]?.netBalance ?? 0) : 0;
@@ -49,6 +56,8 @@ export function OverviewTab({
 
   return (
     <div className="space-y-6">
+      <FeatureHintBanner tabId="overview" onOpenGuide={onOpenGuide} />
+
       {/* Hero Card */}
       <div className="relative overflow-hidden rounded-xl card-theme p-6 sm:p-8 shadow-sm border border-neutral-200 dark:border-neutral-800">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -165,9 +174,21 @@ export function OverviewTab({
               ? `+${myBalance.toLocaleString('uk-UA')} ${baseSymbol}`
               : `${myBalance.toLocaleString('uk-UA')} ${baseSymbol}`}
           </div>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
-            {myBalance > 0 ? 'Вам повертають' : myBalance < 0 ? 'Вам слід переказати' : 'Усе розраховано'}
-          </p>
+          <div className="flex items-center justify-between gap-2 mt-1">
+            <p className="text-xs text-neutral-400 dark:text-neutral-500">
+              {myBalance > 0 ? 'Вам повертають' : myBalance < 0 ? 'Вам слід переказати' : 'Усе розраховано'}
+            </p>
+            {activeParticipant && (
+              <button
+                type="button"
+                onClick={() => setIsInspectBalanceOpen(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline shrink-0"
+              >
+                <Receipt className="w-3 h-3" />
+                <span>Деталі</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Packing Readiness */}
@@ -332,6 +353,12 @@ export function OverviewTab({
 
       {/* Quick Split Playground */}
       <QuickSplitWidget trip={trip} />
+      <BalanceInspectorModal
+        isOpen={isInspectBalanceOpen}
+        onClose={() => setIsInspectBalanceOpen(false)}
+        trip={trip}
+        participantId={activeParticipant?.id || null}
+      />
     </div>
   );
 }

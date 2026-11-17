@@ -459,6 +459,22 @@ export function useTripStore() {
     }));
   };
 
+  // Add multiple packing items at once (for packing presets)
+  const addPackingItemsBatch = (items: Array<Omit<PackingItem, 'id' | 'tripId'>>) => {
+    if (items.length === 0) return;
+    const baseTs = Date.now();
+    const newItems: PackingItem[] = items.map((item, idx) => ({
+      ...item,
+      id: `pk-${baseTs}-${idx}`,
+      tripId: trip.id,
+    }));
+    updateActiveTrip((prev) => ({
+      ...prev,
+      packingList: [...prev.packingList, ...newItems],
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   // Toggle packing item checkbox
   const togglePackingItem = (itemId: string) => {
     updateActiveTrip((prev) => ({
@@ -515,6 +531,24 @@ export function useTripStore() {
       itinerary: prev.itinerary.filter((item) => item.id !== itemId),
       updatedAt: new Date().toISOString(),
     }));
+  };
+
+  // Reorder itinerary items within a single day (after route optimization)
+  const reorderDayItinerary = (dayNumber: number, orderedDayItemIds: string[]) => {
+    updateActiveTrip((prev) => {
+      const dayMap = new Map(
+        prev.itinerary.filter((i) => i.dayNumber === dayNumber).map((i) => [i.id, i])
+      );
+      const reorderedDay = orderedDayItemIds
+        .map((id) => dayMap.get(id))
+        .filter((i): i is ItineraryItem => Boolean(i));
+      const others = prev.itinerary.filter((i) => i.dayNumber !== dayNumber);
+      return {
+        ...prev,
+        itinerary: [...others, ...reorderedDay].sort((a, b) => a.dayNumber - b.dayNumber),
+        updatedAt: new Date().toISOString(),
+      };
+    });
   };
 
   // Group Kitty: Enable or update kitty
@@ -758,11 +792,13 @@ export function useTripStore() {
     updateExpense,
     deleteExpense,
     addPackingItem,
+    addPackingItemsBatch,
     togglePackingItem,
     deletePackingItem,
     addItineraryItem,
     toggleItineraryStatus,
     deleteItineraryItem,
+    reorderDayItinerary,
     settleDebt,
     enableGroupKitty,
     addKittyContribution,

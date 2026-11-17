@@ -1,6 +1,8 @@
 import { Trip, Expense, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { getCurrencySymbol } from '../domain/currencyRates';
+import { GuideTabId } from '../domain/helpGuideData';
+import { FeatureHintBanner } from './common/FeatureHintBanner';
 import { useToast } from '../context/ToastContext';
 import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Pencil, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight, DollarSign } from 'lucide-react';
 import { useState, useMemo } from 'react';
@@ -16,6 +18,7 @@ interface ExpensesTabProps {
   kittySummary?: KittySummary;
   onNavigateTab?: (tabId: string) => void;
   onOpenCurrencyRates?: () => void;
+  onOpenGuide?: (sectionId: GuideTabId) => void;
 }
 
 export function ExpensesTab({
@@ -28,6 +31,7 @@ export function ExpensesTab({
   kittySummary,
   onNavigateTab,
   onOpenCurrencyRates,
+  onOpenGuide,
 }: ExpensesTabProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'both' | 'analytics' | 'list'>('both');
@@ -80,6 +84,8 @@ export function ExpensesTab({
 
   return (
     <div className="space-y-6">
+      <FeatureHintBanner tabId="expenses" onOpenGuide={onOpenGuide} />
+
       {/* Header with Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

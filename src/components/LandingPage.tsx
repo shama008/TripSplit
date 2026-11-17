@@ -7,6 +7,7 @@ import {
   Calendar,
   ShieldCheck,
   Zap,
+  BookOpen,
 } from 'lucide-react';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { MinCashFlowGraph } from './MinCashFlowGraph';
@@ -19,6 +20,7 @@ interface LandingPageProps {
   onOpenTemplates: () => void;
   onLoadDemoTrip: () => void;
   onOpenTripSwitcher?: () => void;
+  onOpenGuideModal?: () => void;
 }
 
 export function LandingPage({
@@ -29,6 +31,7 @@ export function LandingPage({
   onOpenTemplates,
   onLoadDemoTrip,
   onOpenTripSwitcher,
+  onOpenGuideModal,
 }: LandingPageProps) {
   const isDemo = trip.id === DEMO_TRIP.id;
 
@@ -83,6 +86,16 @@ export function LandingPage({
             <span>Готові напрямки</span>
             <ArrowRight className="w-4 h-4 text-neutral-400 shrink-0" />
           </button>
+
+          {onOpenGuideModal && (
+            <button
+              onClick={onOpenGuideModal}
+              className="w-full sm:w-auto px-5 py-3.5 rounded-xl text-sm font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition flex items-center justify-center gap-1.5 shrink-0"
+            >
+              <BookOpen className="w-4 h-4 text-accent shrink-0" />
+              <span>Як користуватись</span>
+            </button>
+          )}
         </div>
       </section>
 

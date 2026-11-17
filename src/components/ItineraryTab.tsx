@@ -2,6 +2,15 @@ import { useState } from 'react';
 import { Trip } from '../domain/types';
 import { getCurrencySymbol } from '../domain/currencyRates';
 import {
+  buildGoogleMapsDirectionsUrl,
+  exportItineraryToIcs,
+  optimizeDayRoute,
+} from '../domain/itineraryTools';
+import { downloadFile, sanitizeFilename } from '../domain/dataPortability';
+import { GuideTabId } from '../domain/helpGuideData';
+import { FeatureHintBanner } from './common/FeatureHintBanner';
+import { useToast } from '../context/ToastContext';
+import {
   Clock,
   MapPin,
   CheckCircle2,
@@ -11,6 +20,9 @@ import {
   Map,
   List,
   Layout,
+  Navigation,
+  Route,
+  CalendarPlus,
 } from 'lucide-react';
 import { ItineraryMap } from './ItineraryMap';
 
@@ -19,6 +31,8 @@ interface ItineraryTabProps {
   onToggleStatus: (itemId: string) => void;
   onOpenAddModal: () => void;
   onDeleteItem: (itemId: string) => void;
+  onReorderDay?: (dayNumber: number, orderedDayItemIds: string[]) => void;
+  onOpenGuide?: (sectionId: GuideTabId) => void;
 }
 
 export function ItineraryTab({
@@ -26,9 +40,41 @@ export function ItineraryTab({
   onToggleStatus,
   onOpenAddModal,
   onDeleteItem,
+  onReorderDay,
+  onOpenGuide,
 }: ItineraryTabProps) {
   const [viewMode, setViewMode] = useState<'both' | 'map' | 'list'>('both');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const { showToast } = useToast();
+
+  const handleExportIcs = () => {
+    if (trip.itinerary.length === 0) {
+      showToast('Додайте хоча б одну активність перед експортом у календар', 'warning');
+      return;
+    }
+    const ics = exportItineraryToIcs(trip);
+    downloadFile(ics, `${sanitizeFilename(trip.name)}_schedule.ics`, 'text/calendar;charset=utf-8');
+    showToast('Файл .ics для Google / Apple Calendar збережено', 'success');
+  };
+
+  const handleOptimizeDay = (dayNumber: number) => {
+    if (!onReorderDay) return;
+    const res = optimizeDayRoute(trip.itinerary, dayNumber, trip.destination);
+    if (!res.changedOrder) {
+      showToast(`День ${dayNumber}: маршрут вже оптимальний за відстанню`, 'info');
+      return;
+    }
+    onReorderDay(
+      dayNumber,
+      res.optimizedItems.map((i) => i.id)
+    );
+    showToast(
+      res.savedKm > 0
+        ? `День ${dayNumber} оптимізовано! Економія: ~${res.savedKm} км`
+        : `Порядок точок на День ${dayNumber} покращено`,
+      'success'
+    );
+  };
 
   // Group by dayNumber
   const days = Array.from(new Set(trip.itinerary.map((i) => i.dayNumber))).sort((a, b) => a - b);
@@ -36,6 +82,8 @@ export function ItineraryTab({
 
   return (
     <div className="space-y-6">
+      <FeatureHintBanner tabId="itinerary" onOpenGuide={onOpenGuide} />
+
       {/* Header with Title and Mode Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -97,6 +145,18 @@ export function ItineraryTab({
             </div>
           )}
 
+          {trip.itinerary.length > 0 && (
+            <button
+              type="button"
+              onClick={handleExportIcs}
+              title="Експортувати весь розклад у Google або Apple Календар (.ics)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition shrink-0"
+            >
+              <CalendarPlus className="w-3.5 h-3.5 text-accent" />
+              <span className="hidden md:inline">У Календар (.ics)</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenAddModal}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 transition shadow-sm shrink-0"
@@ -137,9 +197,10 @@ export function ItineraryTab({
             <div className="space-y-5 animate-fade-in-up">
               {days.map((dayNum) => {
                 const items = trip.itinerary.filter((i) => i.dayNumber === dayNum);
+                const gmapsUrl = buildGoogleMapsDirectionsUrl(items, trip.destination);
                 return (
                   <div key={dayNum} className="card-theme rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-sm overflow-hidden">
-                    <div className="bg-neutral-50 dark:bg-neutral-800/60 px-5 py-3 border-b border-neutral-200 dark:border-neutral-700/80 flex items-center justify-between">
+                    <div className="bg-neutral-50 dark:bg-neutral-800/60 px-5 py-3 border-b border-neutral-200 dark:border-neutral-700/80 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-center font-bold text-xs">
                           {dayNum}
@@ -147,10 +208,37 @@ export function ItineraryTab({
                         <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-sm">
                           День {dayNum}
                         </span>
+                        <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                          • {items.length} акт.
+                        </span>
                       </div>
-                      <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                        {items.length} активності
-                      </span>
+
+                      <div className="flex items-center gap-1.5">
+                        {onReorderDay && items.length >= 3 && (
+                          <button
+                            type="button"
+                            onClick={() => handleOptimizeDay(dayNum)}
+                            title="Впорядкувати зупинки цього дня за найкоротшою відстанню"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-neutral-300 transition"
+                          >
+                            <Route className="w-3 h-3 text-accent" />
+                            <span>Оптимізувати порядок</span>
+                          </button>
+                        )}
+
+                        {gmapsUrl && (
+                          <a
+                            href={gmapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-sky-600 dark:text-sky-400 hover:border-sky-300 transition"
+                            title="Відкрити послідовність точок у Google Maps"
+                          >
+                            <Navigation className="w-3 h-3" />
+                            <span>Google Maps</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
 
                     <div className="divide-y divide-neutral-100 dark:divide-neutral-800">

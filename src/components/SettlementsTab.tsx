@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { Trip, ParticipantSummary, SimplifiedDebt, Participant } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { GroupKittyWidget } from './GroupKittyWidget';
+import { LiveSettlementGraph } from './LiveSettlementGraph';
+import { BalanceInspectorModal } from './modals/BalanceInspectorModal';
+import { SettlementQrModal } from './modals/SettlementQrModal';
+import { FeatureHintBanner } from './common/FeatureHintBanner';
+import { GuideTabId } from '../domain/helpGuideData';
 import {
   ArrowRight,
   CheckCircle2,
@@ -11,6 +16,10 @@ import {
   ExternalLink,
   CreditCard,
   X,
+  QrCode,
+  Eye,
+  EyeOff,
+  Receipt,
 } from 'lucide-react';
 import {
   formatCardNumber,
@@ -37,6 +46,7 @@ interface SettlementsTabProps {
     id: string,
     details: { cardNumber?: string; bankName?: string; paymentLink?: string; iban?: string }
   ) => void;
+  onOpenGuide?: (sectionId: GuideTabId) => void;
 }
 
 export function SettlementsTab({
@@ -50,10 +60,22 @@ export function SettlementsTab({
   onToggleKitty,
   onOpenAddExpense,
   onUpdatePaymentDetails,
+  onOpenGuide,
 }: SettlementsTabProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [inspectParticipantId, setInspectParticipantId] = useState<string | null>(null);
+  const [qrDebt, setQrDebt] = useState<SimplifiedDebt | null>(null);
+  const [privacyMode, setPrivacyMode] = useState(false);
   const { showToast } = useToast();
   const baseSymbol = getCurrencySymbol(trip.baseCurrency);
+
+  const displayCard = (raw: string) => {
+    const clean = cleanCardNumber(raw);
+    if (privacyMode && clean.length >= 4) {
+      return `•••• •••• •••• ${clean.slice(-4)}`;
+    }
+    return formatCardNumber(raw);
+  };
 
   // Quick edit modal state for a participant's payment details
   const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
@@ -107,6 +129,8 @@ export function SettlementsTab({
 
   return (
     <div className="space-y-6">
+      <FeatureHintBanner tabId="settlements" onOpenGuide={onOpenGuide} />
+
       {/* Group Kitty / Shared Fund Widget */}
       <GroupKittyWidget
         trip={trip}
@@ -132,10 +156,32 @@ export function SettlementsTab({
 
       {/* Participant Net Balances Grid */}
       <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-5 sm:p-6">
-        <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base mb-4 flex items-center justify-between">
-          <span>Фінансовий баланс учасників</span>
-          <span className="text-xs font-semibold text-neutral-400">Базова валюта: {trip.baseCurrency}</span>
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base">
+              Фінансовий баланс учасників
+            </h3>
+            <p className="text-[11px] text-neutral-400 mt-0.5">
+              Натисніть на картку учасника, щоб побачити аудит чеків («Звідки сума»)
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPrivacyMode((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                privacyMode
+                  ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-transparent'
+                  : 'bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
+              }`}
+              title="Маскувати номери банківських карток"
+            >
+              {privacyMode ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+              <span>{privacyMode ? 'Картки приховано' : 'Приховати картки'}</span>
+            </button>
+            <span className="text-xs font-semibold text-neutral-400">Валюта: {trip.baseCurrency}</span>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {trip.participants.map((p) => {
@@ -147,7 +193,16 @@ export function SettlementsTab({
             return (
               <div
                 key={p.id}
-                className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex flex-col justify-between"
+                role="button"
+                tabIndex={0}
+                onClick={() => setInspectParticipantId(p.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setInspectParticipantId(p.id);
+                  }
+                }}
+                className="p-4 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 hover:border-accent/60 hover:bg-neutral-100/50 dark:hover:bg-neutral-800/70 transition cursor-pointer flex flex-col justify-between group"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -191,8 +246,9 @@ export function SettlementsTab({
                 </div>
 
                 <div className="pt-2 border-t border-neutral-200/60 dark:border-neutral-800 flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    Баланс:
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1 group-hover:text-accent transition">
+                    <Receipt className="w-3 h-3" />
+                    Аудит:
                   </span>
                   <span
                     className={`font-bold font-mono-num text-sm ${
@@ -216,6 +272,9 @@ export function SettlementsTab({
           })}
         </div>
       </div>
+
+      {/* Live Interactive Debt Graph */}
+      <LiveSettlementGraph trip={trip} simplifiedDebts={simplifiedDebts} />
 
       {/* Optimized Transactions Cards with Quick Pay Hub */}
       <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-5 sm:p-6">
@@ -329,7 +388,7 @@ export function SettlementsTab({
                           >
                             {toPerson.bankName || 'Картка'}
                           </span>
-                          <span>{formatCardNumber(toPerson.cardNumber)}</span>
+                          <span>{displayCard(toPerson.cardNumber)}</span>
                         </div>
 
                         {/* Copy Card Button */}
@@ -353,6 +412,17 @@ export function SettlementsTab({
                               <span>Скопіювати картку</span>
                             </>
                           )}
+                        </button>
+
+                        {/* QR Payment Button */}
+                        <button
+                          type="button"
+                          onClick={() => setQrDebt(debt)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700/60 transition"
+                          title="Відкрити QR-код та призначення платежу"
+                        >
+                          <QrCode className="w-3.5 h-3.5 text-accent" />
+                          <span>QR-оплата</span>
                         </button>
 
                         {/* Direct Pay Link (Monobank etc.) */}
@@ -503,6 +573,21 @@ export function SettlementsTab({
           </div>
         </div>
       )}
+      <BalanceInspectorModal
+        isOpen={Boolean(inspectParticipantId)}
+        onClose={() => setInspectParticipantId(null)}
+        trip={trip}
+        participantId={inspectParticipantId}
+      />
+
+      <SettlementQrModal
+        isOpen={Boolean(qrDebt)}
+        onClose={() => setQrDebt(null)}
+        trip={trip}
+        fromPerson={qrDebt ? getParticipant(qrDebt.fromParticipantId) : undefined}
+        toPerson={qrDebt ? getParticipant(qrDebt.toParticipantId) : undefined}
+        amount={qrDebt?.amount || 0}
+      />
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { OverviewTab } from './components/OverviewTab';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { extractSharedTripFromUrl } from './domain/tripSharing';
+import { GuideTabId } from './domain/helpGuideData';
+import { FeatureHintBanner } from './components/common/FeatureHintBanner';
 import { Expense, Trip } from './domain/types';
 
 // Lazy-loaded heavy workspace tabs (code-splitting)
@@ -85,6 +87,9 @@ const UserProfileModal = lazy(() =>
 const FriendsModal = lazy(() =>
   import('./components/modals/FriendsModal').then((m) => ({ default: m.FriendsModal }))
 );
+const HelpGuideModal = lazy(() =>
+  import('./components/modals/HelpGuideModal').then((m) => ({ default: m.HelpGuideModal }))
+);
 
 function TabLoadingFallback() {
   return (
@@ -118,10 +123,22 @@ export default function App() {
   const [isImportSharedOpen, setIsImportSharedOpen] = useState(false);
   const [incomingSharedTrip, setIncomingSharedTrip] = useState<Trip | null>(null);
 
-  // Auth modals
+  // Auth & Guide modals
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isUserProfileOpen, setIsUserProfileOpen] = useState(false);
   const [isFriendsOpen, setIsFriendsOpen] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [guideSection, setGuideSection] = useState<GuideTabId>('overview');
+
+  const handleOpenGuide = (sectionId?: GuideTabId) => {
+    const resolved: GuideTabId =
+      sectionId ||
+      (['overview', 'itinerary', 'packing', 'vault', 'expenses', 'kitty', 'settlements'].includes(activeTab)
+        ? (activeTab as GuideTabId)
+        : 'overview');
+    setGuideSection(resolved);
+    setIsGuideOpen(true);
+  };
 
   const {
     trips,
@@ -145,11 +162,13 @@ export default function App() {
     updateExpense,
     deleteExpense,
     addPackingItem,
+    addPackingItemsBatch,
     togglePackingItem,
     deletePackingItem,
     addItineraryItem,
     toggleItineraryStatus,
     deleteItineraryItem,
+    reorderDayItinerary,
     settleDebt,
     enableGroupKitty,
     addKittyContribution,
@@ -280,7 +299,8 @@ export default function App() {
     isImportSharedOpen ||
     isAuthOpen ||
     isUserProfileOpen ||
-    isFriendsOpen;
+    isFriendsOpen ||
+    isGuideOpen;
 
   // Lock body scroll when any modal is active
   useEffect(() => {
@@ -309,6 +329,7 @@ export default function App() {
     setIsAuthOpen(false);
     setIsUserProfileOpen(false);
     setIsFriendsOpen(false);
+    setIsGuideOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -347,6 +368,7 @@ export default function App() {
         onOpenAuthModal={() => setIsAuthOpen(true)}
         onOpenUserProfile={() => setIsUserProfileOpen(true)}
         onOpenFriends={() => setIsFriendsOpen(true)}
+        onOpenGuideModal={() => handleOpenGuide()}
       />
 
       {/* Main Container */}
@@ -361,6 +383,7 @@ export default function App() {
               onOpenTemplates={() => handleTabChange('ideas')}
               onLoadDemoTrip={() => { resetToDemo(); handleTabChange('overview'); }}
               onOpenTripSwitcher={() => setIsTripSwitcherOpen(true)}
+              onOpenGuideModal={() => handleOpenGuide('overview')}
             />
           </div>
         )}
@@ -383,6 +406,7 @@ export default function App() {
                 onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
                 onOpenEditTrip={() => setIsEditTripOpen(true)}
                 onOpenShareTrip={() => setIsShareTripOpen(true)}
+                onOpenGuide={handleOpenGuide}
               />
             )}
 
@@ -393,25 +417,32 @@ export default function App() {
                   onToggleStatus={toggleItineraryStatus}
                   onOpenAddModal={() => setIsAddItineraryOpen(true)}
                   onDeleteItem={deleteItineraryItem}
+                  onReorderDay={reorderDayItinerary}
+                  onOpenGuide={handleOpenGuide}
                 />
               )}
 
               {activeTab === 'packing' && (
                 <PackingTab
                   trip={trip}
+                  activeParticipantId={activeParticipantId}
                   onToggleItem={togglePackingItem}
                   onOpenAddModal={() => setIsAddPackingOpen(true)}
+                  onAddItemsBatch={addPackingItemsBatch}
                   onDeleteItem={deletePackingItem}
+                  onOpenGuide={handleOpenGuide}
                 />
               )}
 
               {activeTab === 'vault' && (
                 <VaultTab
+                  trip={trip}
                   items={trip.vaultItems || []}
                   onAddItem={addVaultItem}
                   onUpdateItem={updateVaultItem}
                   onDeleteItem={deleteVaultItem}
                   onTogglePin={togglePinVaultItem}
+                  onOpenGuide={handleOpenGuide}
                 />
               )}
 
@@ -432,11 +463,13 @@ export default function App() {
                   kittySummary={kittySummary}
                   onNavigateTab={setActiveTab}
                   onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
+                  onOpenGuide={handleOpenGuide}
                 />
               )}
 
               {activeTab === 'kitty' && (
                 <div className="space-y-6">
+                  <FeatureHintBanner tabId="kitty" onOpenGuide={handleOpenGuide} />
                   <GroupKittyWidget
                     trip={trip}
                     kittySummary={kittySummary}
@@ -466,6 +499,7 @@ export default function App() {
                     setIsAddExpenseOpen(true);
                   }}
                   onUpdatePaymentDetails={updateParticipantPaymentDetails}
+                  onOpenGuide={handleOpenGuide}
                 />
               )}
 
@@ -486,7 +520,13 @@ export default function App() {
           <p className="font-medium">
             <strong>TripSplit</strong> — Travel Planner &amp; Expense Optimizer
           </p>
-          <div className="flex items-center gap-3 text-neutral-400 dark:text-neutral-500">
+          <div className="flex items-center gap-4 text-neutral-400 dark:text-neutral-500">
+            <button
+              onClick={() => handleOpenGuide()}
+              className="hover:text-accent font-medium transition"
+            >
+              Гід та інструкції
+            </button>
             <button
               onClick={() => setIsShortcutsOpen(true)}
               className="hover:text-accent font-medium transition flex items-center gap-1.5"
@@ -679,6 +719,15 @@ export default function App() {
           <FriendsModal
             isOpen={isFriendsOpen}
             onClose={() => setIsFriendsOpen(false)}
+          />
+        )}
+
+        {isGuideOpen && (
+          <HelpGuideModal
+            isOpen={isGuideOpen}
+            onClose={() => setIsGuideOpen(false)}
+            initialSection={guideSection}
+            onNavigateTab={handleTabChange}
           />
         )}
       </Suspense>

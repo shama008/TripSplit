@@ -20,8 +20,13 @@ import {
   Trash2,
   Share2,
   Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
-import { VaultCategory, VaultItem } from '../domain/types';
+import { Trip, VaultCategory, VaultItem } from '../domain/types';
+import { GuideTabId } from '../domain/helpGuideData';
+import { FeatureHintBanner } from './common/FeatureHintBanner';
+import { EmergencySosModal } from './modals/EmergencySosModal';
 import { copyToClipboard } from '../lib/clipboard';
 import { sanitizeExternalUrl, sanitizePhoneHref } from '../lib/sanitize';
 import { useToast } from '../context/ToastContext';
@@ -35,25 +40,31 @@ import {
 import { AddVaultItemModal } from './modals/AddVaultItemModal';
 
 interface VaultTabProps {
+  trip?: Trip;
   items: VaultItem[];
   onAddItem: (item: Omit<VaultItem, 'id' | 'tripId' | 'createdAt' | 'updatedAt'>) => void;
   onUpdateItem: (id: string, updates: Partial<Omit<VaultItem, 'id' | 'tripId' | 'createdAt'>>) => void;
   onDeleteItem: (id: string) => void;
   onTogglePin: (id: string) => void;
+  onOpenGuide?: (sectionId: GuideTabId) => void;
 }
 
 export function VaultTab({
+  trip,
   items,
   onAddItem,
   onUpdateItem,
   onDeleteItem,
   onTogglePin,
+  onOpenGuide,
 }: VaultTabProps) {
   const [selectedCategory, setSelectedCategory] = useState<VaultCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [privacyMode, setPrivacyMode] = useState(false);
+  const [isSosOpen, setIsSosOpen] = useState(false);
   const { showToast, confirmAction } = useToast();
 
   const handleCopy = async (text: string, key: string) => {
@@ -134,7 +145,7 @@ export function VaultTab({
 
             {item.confirmationNumber && (
               <span className="text-[11px] font-mono-num font-semibold px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
-                #{item.confirmationNumber}
+                #{privacyMode ? '••••••' : item.confirmationNumber}
               </span>
             )}
           </div>
@@ -200,7 +211,7 @@ export function VaultTab({
                   </span>
                   {item.wifiPassword && (
                     <span className="font-mono-num text-neutral-600 dark:text-neutral-300 bg-white dark:bg-neutral-700 px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-600 truncate">
-                      {item.wifiPassword}
+                      {privacyMode ? '••••••••' : item.wifiPassword}
                     </span>
                   )}
                 </div>
@@ -229,7 +240,7 @@ export function VaultTab({
                   <Key className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                   <span className="text-neutral-500 dark:text-neutral-400">Код:</span>
                   <span className="font-semibold font-mono-num text-neutral-900 dark:text-neutral-100 truncate">
-                    {item.accessCode}
+                    {privacyMode ? '••••••' : item.accessCode}
                   </span>
                 </div>
                 <button
@@ -264,7 +275,7 @@ export function VaultTab({
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address)}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline shrink-0 flex items-center gap-0.5"
               >
                 <span>Мапа</span>
@@ -354,6 +365,8 @@ export function VaultTab({
 
   return (
     <div className="space-y-6">
+      <FeatureHintBanner tabId="vault" onOpenGuide={onOpenGuide} />
+
       {/* Hero Header */}
       <div className="card-theme rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-neutral-800 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -370,16 +383,44 @@ export function VaultTab({
             </p>
           </div>
 
-          <button
-            onClick={() => {
-              setEditingItem(null);
-              setIsAddModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-sm shrink-0 self-start sm:self-center"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Додати документ / код</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setPrivacyMode((v) => !v)}
+              title="Приховати паролі, PIN-коди та номери бронювань на екрані"
+              className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition ${
+                privacyMode
+                  ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-transparent'
+                  : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50'
+              }`}
+            >
+              {privacyMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{privacyMode ? 'Секрети приховано' : 'Приватний режим'}</span>
+            </button>
+
+            {trip && (
+              <button
+                type="button"
+                onClick={() => setIsSosOpen(true)}
+                title="Швидкі номери 112/103 та контакти житла"
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>SOS-картка</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => {
+                setEditingItem(null);
+                setIsAddModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-sm shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Додати документ / код</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -499,6 +540,15 @@ export function VaultTab({
         }}
         editItem={editingItem}
       />
+
+      {trip && (
+        <EmergencySosModal
+          isOpen={isSosOpen}
+          onClose={() => setIsSosOpen(false)}
+          trip={trip}
+          vaultItems={items}
+        />
+      )}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   Lock,
   LogIn,
   UserCircle2,
+  BookOpen,
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { Trip } from '../domain/types';
@@ -42,6 +43,7 @@ interface NavbarProps {
   onOpenAuthModal?: () => void;
   onOpenUserProfile?: () => void;
   onOpenFriends?: () => void;
+  onOpenGuideModal?: () => void;
 }
 
 export function Navbar({
@@ -61,6 +63,7 @@ export function Navbar({
   onOpenAuthModal,
   onOpenUserProfile,
   onOpenFriends,
+  onOpenGuideModal,
 }: NavbarProps) {
   const { user, signOut } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -188,6 +191,18 @@ export function Navbar({
               >
                 <Share2 className="w-3.5 h-3.5 text-accent" />
                 <span className="hidden md:inline">Поділитися</span>
+              </button>
+            )}
+
+            {/* Interactive Guide */}
+            {onOpenGuideModal && (
+              <button
+                onClick={onOpenGuideModal}
+                title="Гід користувача та інструкції"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-800 transition"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-accent" />
+                <span className="hidden lg:inline">Інструкції</span>
               </button>
             )}
 
