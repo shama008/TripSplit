@@ -67,11 +67,17 @@
 3. АКТУАЛЬНИЙ ПЛАН РОБІТ (У ЧЕРЗІ НА РЕАЛІЗАЦІЮ):
 ================================================================================
 
-[ ] ЕТАП 23: Хмарна база даних (Supabase PostgreSQL), Автентифікація, Особистий кабінет, Система друзів та Спільні подорожі
-    - Крок 23.1: Клієнтська інфраструктура Supabase + SQL-міграція схеми (профілі, друзі, поїздки, учасники, RLS)
-    - Крок 23.2: Модуль авторизації (Вхід / Реєстрація / Google OAuth, AuthContext з підтримкою offline mock-режиму)
-    - Крок 23.3: Особистий кабінет користувача (редагування профілю, нікнейм @username, збережені реквізити Monobank/IBAN за замовчуванням)
-    - Крок 23.4: Соціальний модуль та система друзів (пошук за нікнеймом/email, запити в друзі, список друзів)
-    - Крок 23.5: Спільні подорожі (додавання друзів до подорожі в 1 клік, запрошення та хмарна синхронізація)
+[ ] ЕТАП 23: Повне підключення хмарної БД Supabase (PostgreSQL), Автентифікація, Друзі та Спільна синхронізація
+    - Підготовлена основа в коді: `src/lib/supabase.ts`, `AuthContext`, `friendsService`, `supabase/migrations/001_initial_schema.sql`, `.env.example` (зараз працює в локальному режимі).
+    - Крок 23.1: Створити проєкт на supabase.com, виконати `supabase/migrations/001_initial_schema.sql` у SQL Editor та додати `VITE_SUPABASE_URL` і `VITE_SUPABASE_ANON_KEY` у `.env`.
+    - Крок 23.2: Налаштувати Supabase Auth (Email/Password + Google OAuth, `Site URL` і `Redirect URLs` для localhost та Render).
+    - Крок 23.3: Підключити хмарне збереження/читання подорожей, учасників, витрат, маршруту, чек-листа, сейфу й погашень у `useTripStore` з PostgreSQL (з офлайн-кешем у `localStorage`).
+    - Крок 23.4: Перевірити всі RLS-політики та RPC (`search_public_profiles`, `get_pending_friend_requests`, `is_username_available`) на реальному проєкті Supabase.
+
+[ ] ЕТАП 25: Деплой та хостинг веб-додатку на сервері Render
+    - Крок 25.1: Налаштувати конфігурацію деплою для Render (Static Site: build command `npm install && npm run build`, publish directory `dist`, SPA rewrite `/* -> /index.html` або `render.yaml`).
+    - Крок 25.2: Підключити GitHub-репозиторій (`main`) до Render з автоматичним деплоєм.
+    - Крок 25.3: Додати змінні середовища (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, опціонально `VITE_GEMINI_API_KEY`) у Render Environment Settings та прописати URL сайту Render у Supabase Auth.
+    - Крок 25.4: Перевірити продакшн-збірку на HTTPS-домені Render: вхід через Supabase, посилання `#share=...`, QR-коди, PWA Service Worker (`sw.js`) та буфер обміну.
 
 ================================================================================
