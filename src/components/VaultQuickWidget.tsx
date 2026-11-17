@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Lock, Wifi, Key, MapPin, Copy, Check, ArrowRight, ShieldCheck } from 'lucide-react';
 import { VaultItem } from '../domain/types';
 import { formatWifiCopyString, formatAccessCodeCopyString } from '../domain/vaultManager';
+import { copyToClipboard } from '../lib/clipboard';
+import { useToast } from '../context/ToastContext';
 
 interface VaultQuickWidgetProps {
   items: VaultItem[];
@@ -10,11 +12,17 @@ interface VaultQuickWidgetProps {
 
 export function VaultQuickWidget({ items, onNavigateToVault }: VaultQuickWidgetProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { showToast } = useToast();
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const handleCopy = async (text: string, key: string) => {
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setCopiedKey(key);
+      showToast('Скопійовано у буфер обміну', 'success');
+      setTimeout(() => setCopiedKey(null), 2000);
+    } else {
+      showToast('Не вдалося скопіювати', 'error');
+    }
   };
 
   // Find top priority items: Wi-Fi or Access code, and Lodging
@@ -41,7 +49,7 @@ export function VaultQuickWidget({ items, onNavigateToVault }: VaultQuickWidgetP
         </div>
         <button
           onClick={onNavigateToVault}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-xs whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-sm whitespace-nowrap"
         >
           <span>Заповнити сейф</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -51,7 +59,7 @@ export function VaultQuickWidget({ items, onNavigateToVault }: VaultQuickWidgetP
   }
 
   return (
-    <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs space-y-4">
+    <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm space-y-4">
       {/* Widget Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">

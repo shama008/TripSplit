@@ -33,7 +33,13 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
   const categories = ['Дії', 'Навігація', 'Загальне'] as const;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Гарячі клавіші"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="card-theme rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -77,7 +83,7 @@ export function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
                         {item.keys.map((k) => (
                           <kbd
                             key={k}
-                            className="px-2 py-1 rounded-lg font-mono font-bold text-xs bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100 border border-neutral-300 dark:border-neutral-600 shadow-xs"
+                            className="px-2 py-1 rounded-lg font-mono font-bold text-xs bg-white dark:bg-neutral-700 text-neutral-900 dark:text-neutral-100 border border-neutral-300 dark:border-neutral-600 shadow-sm"
                           >
                             {k}
                           </kbd>

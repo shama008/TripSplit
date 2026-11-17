@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   RotateCcw,
@@ -32,8 +32,6 @@ export function CurrencyRatesModal({
   onUpdateRates,
   onResetRates,
 }: CurrencyRatesModalProps) {
-  if (!isOpen) return null;
-
   // Other currencies to configure (excluding trip.baseCurrency)
   const otherCurrencies = SUPPORTED_CURRENCIES.filter((c) => c !== trip.baseCurrency);
 
@@ -54,6 +52,19 @@ export function CurrencyRatesModal({
   const [converterCurrency, setConverterCurrency] = useState<CurrencyCode>(
     otherCurrencies[0] || 'EUR'
   );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const next: Partial<Record<CurrencyCode, number>> = {};
+    SUPPORTED_CURRENCIES.filter((c) => c !== trip.baseCurrency).forEach((c) => {
+      next[c] = getTripExchangeRate(trip, c);
+    });
+    setRates(next);
+    setConverterCurrency(SUPPORTED_CURRENCIES.find((c) => c !== trip.baseCurrency) || 'EUR');
+    setSaveSuccess(false);
+  }, [isOpen, trip.id, trip.baseCurrency, trip.customExchangeRates]);
+
+  if (!isOpen) return null;
 
   const handleRateChange = (curr: CurrencyCode, valueStr: string) => {
     const val = parseFloat(valueStr);
@@ -105,7 +116,13 @@ export function CurrencyRatesModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Курси валют подорожі"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 animate-fade-in-up">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">

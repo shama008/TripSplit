@@ -63,4 +63,47 @@ describe('tripSharing', () => {
     expect(msg).toContain(DEMO_TRIP.name);
     expect(msg).toContain(shareUrl);
   });
+
+  it('strips vault items and bank card details when privacy options disable them', () => {
+    const tripWithSecrets = {
+      ...DEMO_TRIP,
+      participants: DEMO_TRIP.participants.map((p, idx) =>
+        idx === 0
+          ? {
+              ...p,
+              cardNumber: '4441 1144 8888 9999',
+              bankName: 'Monobank',
+              paymentLink: 'https://send.monobank.ua/jar/secret',
+              iban: 'UA213223130000026007233566001',
+            }
+          : p
+      ),
+      vaultItems: [
+        {
+          id: 'v-secret',
+          tripId: DEMO_TRIP.id,
+          title: 'Код від дверей',
+          category: 'lodging' as const,
+          wifiPassword: 'SecretWifiPassword',
+          accessCode: '1234#',
+          isPinned: true,
+          createdAt: '2026-07-01T10:00:00Z',
+          updatedAt: '2026-07-01T10:00:00Z',
+        },
+      ],
+    };
+
+    const sanitizedEncoded = encodeTripToShareString(tripWithSecrets, {
+      includeVault: false,
+      includePaymentDetails: false,
+    });
+    const decoded = decodeTripFromShareString(sanitizedEncoded);
+
+    expect(decoded).not.toBeNull();
+    expect(decoded?.vaultItems).toEqual([]);
+    expect(decoded?.participants[0].cardNumber).toBeUndefined();
+    expect(decoded?.participants[0].bankName).toBeUndefined();
+    expect(decoded?.participants[0].paymentLink).toBeUndefined();
+    expect(decoded?.participants[0].iban).toBeUndefined();
+  });
 });

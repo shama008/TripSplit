@@ -56,12 +56,19 @@ export function getTripExchangeRate(trip: { baseCurrency: CurrencyCode; customEx
 }
 
 /**
+ * Повертає короткий символ валюти (₴, €, $, zł, £)
+ */
+export function getCurrencySymbol(currency: CurrencyCode): string {
+  return CURRENCY_METAS[currency]?.symbol || currency;
+}
+
+/**
  * Formats a currency amount with symbol
  */
 export function formatCurrencyAmount(amount: number, currency: CurrencyCode): string {
-  const meta = CURRENCY_METAS[currency] || { symbol: currency };
+  const symbol = getCurrencySymbol(currency);
   const formattedNum = Number(amount.toFixed(2)).toLocaleString('uk-UA');
-  return `${formattedNum} ${meta.symbol}`;
+  return `${formattedNum} ${symbol}`;
 }
 
 /**
@@ -77,7 +84,7 @@ export function convertAmount(
   if (from === to) return amount;
 
   // If `to` is the base currency and we have custom rate for `from`
-  if (baseCurrency && to === baseCurrency && customRates?.[from]) {
+  if (baseCurrency && to === baseCurrency && customRates?.[from] && customRates[from]! > 0) {
     return amount * customRates[from]!;
   }
 
@@ -86,8 +93,16 @@ export function convertAmount(
     return amount / customRates[to]!;
   }
 
-  // Fallback to cross-rate
-  const fromRate = (baseCurrency && customRates?.[from]) || getDefaultRateToBase(from, 'USD');
-  const toRate = (baseCurrency && customRates?.[to]) || getDefaultRateToBase(to, 'USD');
-  return (amount * fromRate) / toRate;
+  // Cross-rate through a unified base currency (either trip.baseCurrency or USD)
+  if (baseCurrency) {
+    const fromToBase = getTripExchangeRate({ baseCurrency, customExchangeRates: customRates }, from);
+    const toToBase = getTripExchangeRate({ baseCurrency, customExchangeRates: customRates }, to);
+    if (toToBase > 0) {
+      return (amount * fromToBase) / toToBase;
+    }
+  }
+
+  const fromRateInUsd = getDefaultRateToBase(from, 'USD');
+  const toRateInUsd = getDefaultRateToBase(to, 'USD');
+  return (amount * fromRateInUsd) / (toRateInUsd > 0 ? toRateInUsd : 1);
 }

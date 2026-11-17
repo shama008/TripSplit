@@ -1,7 +1,5 @@
 import {
   Compass,
-  RotateCcw,
-
   FileText,
   Users,
   Plus,
@@ -32,7 +30,7 @@ interface NavbarProps {
   onOpenTripSwitcher?: () => void;
   theme: Theme;
   onSetTheme: (next: Partial<Theme>) => void;
-  onResetDemo: () => void;
+  onResetDemo?: () => void;
   activeTab: string;
   onTabChange: (tabId: string) => void;
   onOpenExportModal: () => void;
@@ -52,7 +50,6 @@ export function Navbar({
   onOpenTripSwitcher,
   theme,
   onSetTheme,
-  onResetDemo,
   activeTab,
   onTabChange,
   onOpenExportModal,
@@ -104,7 +101,7 @@ export function Navbar({
               className="flex items-center gap-2 group text-left"
               title="Головна сторінка"
             >
-              <div className="w-8 h-8 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-sm tracking-wider shadow-xs group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-sm tracking-wider shadow-sm group-hover:scale-105 transition-transform">
                 TS
               </div>
               <div>
@@ -144,7 +141,7 @@ export function Navbar({
             <button
               onClick={onOpenCreateTripModal}
               title="Створити нову подорож (T)"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Нова поїздка</span>
@@ -193,15 +190,6 @@ export function Navbar({
                 <span className="hidden md:inline">Поділитися</span>
               </button>
             )}
-
-            {/* Reset Demo */}
-            <button
-              onClick={onResetDemo}
-              title="Скинути до демо-подорожі Карпати"
-              className="p-1.5 rounded-lg text-xs text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
 
             {/* Shortcuts Help */}
             <button
@@ -287,7 +275,7 @@ export function Navbar({
                 onClick={() => onTabChange(tab.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
                   isActive
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold shadow-2xs'
+                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 font-semibold shadow-sm'
                     : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800/60'
                 }`}
               >

@@ -18,6 +18,10 @@ import {
   getBankConfig,
   POPULAR_BANKS,
 } from '../domain/calculator/paymentHelper';
+import { getCurrencySymbol } from '../domain/currencyRates';
+import { copyToClipboard } from '../lib/clipboard';
+import { sanitizeExternalUrl, getPaymentLinkLabel } from '../lib/sanitize';
+import { useToast } from '../context/ToastContext';
 
 interface SettlementsTabProps {
   trip: Trip;
@@ -48,6 +52,8 @@ export function SettlementsTab({
   onUpdatePaymentDetails,
 }: SettlementsTabProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { showToast } = useToast();
+  const baseSymbol = getCurrencySymbol(trip.baseCurrency);
 
   // Quick edit modal state for a participant's payment details
   const [editingParticipant, setEditingParticipant] = useState<Participant | null>(null);
@@ -59,11 +65,16 @@ export function SettlementsTab({
     return trip.participants.find((p) => p.id === id);
   };
 
-  const handleCopyCard = (cardNum: string, debtKey: string) => {
+  const handleCopyCard = async (cardNum: string, debtKey: string) => {
     const rawNumber = cleanCardNumber(cardNum);
-    navigator.clipboard.writeText(rawNumber);
-    setCopiedId(debtKey);
-    setTimeout(() => setCopiedId(null), 2500);
+    const ok = await copyToClipboard(rawNumber);
+    if (ok) {
+      setCopiedId(debtKey);
+      showToast('Номер картки скопійовано', 'success');
+      setTimeout(() => setCopiedId(null), 2500);
+    } else {
+      showToast('Не вдалося скопіювати картку', 'error');
+    }
   };
 
   const handleOpenAddCardModal = (participant: Participant) => {
@@ -76,12 +87,19 @@ export function SettlementsTab({
   const handleSavePaymentDetails = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingParticipant || !onUpdatePaymentDetails) return;
+    const trimmedLink = linkInput.trim();
+    const safeLink = trimmedLink ? sanitizeExternalUrl(trimmedLink) : undefined;
+    if (trimmedLink && !safeLink) {
+      showToast('Некоректне посилання оплати — дозволено лише https:// або http://', 'warning');
+      return;
+    }
 
     onUpdatePaymentDetails(editingParticipant.id, {
       cardNumber: cardInput.trim() || undefined,
       bankName: bankInput.trim() || undefined,
-      paymentLink: linkInput.trim() || undefined,
+      paymentLink: safeLink || undefined,
     });
+    showToast('Платіжні реквізити збережено', 'success');
     setEditingParticipant(null);
   };
 
@@ -113,7 +131,7 @@ export function SettlementsTab({
       </div>
 
       {/* Participant Net Balances Grid */}
-      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-5 sm:p-6">
         <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base mb-4 flex items-center justify-between">
           <span>Фінансовий баланс учасників</span>
           <span className="text-xs font-semibold text-neutral-400">Базова валюта: {trip.baseCurrency}</span>
@@ -135,7 +153,7 @@ export function SettlementsTab({
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
+                        className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
                         style={{ backgroundColor: p.avatarColor }}
                       >
                         {p.name[0]}
@@ -160,13 +178,13 @@ export function SettlementsTab({
                     <div className="flex justify-between">
                       <span>Сплатив усього:</span>
                       <strong className="text-neutral-700 dark:text-neutral-300 font-mono-num">
-                        {Math.round(summary.totalPaid)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
+                        {Math.round(summary.totalPaid)} {baseSymbol}
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Частка витрат:</span>
                       <strong className="text-neutral-700 dark:text-neutral-300 font-mono-num">
-                        {Math.round(summary.totalOwed)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
+                        {Math.round(summary.totalOwed)} {baseSymbol}
                       </strong>
                     </div>
                   </div>
@@ -190,7 +208,7 @@ export function SettlementsTab({
                       : isPositive
                       ? `+${summary.netBalance.toFixed(2)}`
                       : `${summary.netBalance.toFixed(2)}`}{' '}
-                    {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
+                    {baseSymbol}
                   </span>
                 </div>
               </div>
@@ -200,7 +218,7 @@ export function SettlementsTab({
       </div>
 
       {/* Optimized Transactions Cards with Quick Pay Hub */}
-      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-5 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-base flex items-center gap-2">
@@ -238,7 +256,7 @@ export function SettlementsTab({
               return (
                 <div
                   key={index}
-                  className="p-4 sm:p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 transition shadow-2xs flex flex-col gap-3.5"
+                  className="p-4 sm:p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700 transition shadow-sm flex flex-col gap-3.5"
                 >
                   {/* Top Row: Parties + Amount + Status Button */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
@@ -246,13 +264,15 @@ export function SettlementsTab({
                       {/* Debtor */}
                       <div className="flex items-center gap-2">
                         <div
-                          className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
-                          style={{ backgroundColor: fromPerson?.avatarColor }}
+                          className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
+                          style={{ backgroundColor: fromPerson?.avatarColor || '#64748b' }}
                         >
-                          {fromPerson?.name[0]}
+                          {(fromPerson?.name || '?')[0]}
                         </div>
                         <div>
-                          <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">{fromPerson?.name}</div>
+                          <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">
+                            {fromPerson?.name || 'Учасник (архів)'}
+                          </div>
                           <span className="text-[11px] text-rose-500 font-semibold">переказує</span>
                         </div>
                       </div>
@@ -262,13 +282,15 @@ export function SettlementsTab({
                       {/* Creditor */}
                       <div className="flex items-center gap-2">
                         <div
-                          className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
-                          style={{ backgroundColor: toPerson?.avatarColor }}
+                          className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
+                          style={{ backgroundColor: toPerson?.avatarColor || '#10b981' }}
                         >
-                          {toPerson?.name[0]}
+                          {(toPerson?.name || '?')[0]}
                         </div>
                         <div>
-                          <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">{toPerson?.name}</div>
+                          <div className="font-bold text-neutral-900 dark:text-neutral-100 text-sm">
+                            {toPerson?.name || 'Учасник (архів)'}
+                          </div>
                           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">отримує</span>
                         </div>
                       </div>
@@ -277,14 +299,14 @@ export function SettlementsTab({
                     <div className="flex items-center justify-between sm:justify-end gap-3.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-100 dark:border-neutral-800">
                       <div className="text-left sm:text-right">
                         <div className="text-lg font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
-                          {debt.amount.toFixed(2)} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
+                          {debt.amount.toFixed(2)} {baseSymbol}
                         </div>
                         <span className="text-[10px] text-neutral-400 font-semibold uppercase">Прямий переказ</span>
                       </div>
 
                       <button
                         onClick={() => onSettleDebt(debt.fromParticipantId, debt.toParticipantId, debt.amount)}
-                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs flex items-center gap-1.5 shrink-0"
+                        className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm flex items-center gap-1.5 shrink-0"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Позначити сплаченим
@@ -334,17 +356,21 @@ export function SettlementsTab({
                         </button>
 
                         {/* Direct Pay Link (Monobank etc.) */}
-                        {toPerson.paymentLink && (
-                          <a
-                            href={toPerson.paymentLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:bg-neutral-800 transition"
-                          >
-                            <span>Оплатити в Monobank</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
+                        {(() => {
+                          const safePayUrl = sanitizeExternalUrl(toPerson.paymentLink);
+                          if (!safePayUrl) return null;
+                          return (
+                            <a
+                              href={safePayUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:bg-neutral-800 transition"
+                            >
+                              <span>{getPaymentLinkLabel(safePayUrl)}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          );
+                        })()}
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
@@ -384,7 +410,7 @@ export function SettlementsTab({
 
       {/* Quick Edit Card Modal */}
       {editingParticipant && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-sm w-full shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-fade-in-up">
             <div className="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-2">

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface KeyboardShortcutsHandlers {
   onOpenAddExpense: () => void;
@@ -29,20 +29,20 @@ export const DIGIT_CODE_MAP: Record<string, string> = {
   Digit2: 'overview',
   Digit3: 'itinerary',
   Digit4: 'packing',
-  Digit5: 'expenses',
-  Digit6: 'kitty',
-  Digit7: 'settlements',
-  Digit8: 'ideas',
-  Digit9: 'vault',
+  Digit5: 'vault',
+  Digit6: 'expenses',
+  Digit7: 'kitty',
+  Digit8: 'settlements',
+  Digit9: 'ideas',
   Numpad1: 'landing',
   Numpad2: 'overview',
   Numpad3: 'itinerary',
   Numpad4: 'packing',
-  Numpad5: 'expenses',
-  Numpad6: 'kitty',
-  Numpad7: 'settlements',
-  Numpad8: 'ideas',
-  Numpad9: 'vault',
+  Numpad5: 'vault',
+  Numpad6: 'expenses',
+  Numpad7: 'kitty',
+  Numpad8: 'settlements',
+  Numpad9: 'ideas',
 };
 
 export const TAB_INDEX_MAP: Record<string, string> = {
@@ -50,11 +50,11 @@ export const TAB_INDEX_MAP: Record<string, string> = {
   '2': 'overview',
   '3': 'itinerary',
   '4': 'packing',
-  '5': 'expenses',
-  '6': 'kitty',
-  '7': 'settlements',
-  '8': 'ideas',
-  '9': 'vault',
+  '5': 'vault',
+  '6': 'expenses',
+  '7': 'kitty',
+  '8': 'settlements',
+  '9': 'ideas',
 };
 
 /**
@@ -100,22 +100,27 @@ export function resolveTabShortcut(e: KeyMatchEvent): string | undefined {
   return undefined;
 }
 
-export function useKeyboardShortcuts({
-  onOpenAddExpense,
-  onOpenCreateTrip,
-  onOpenParticipants,
-  onOpenExportReport,
-  onOpenShortcuts,
-  onOpenTripSwitcher,
-  onOpenCurrencyRates,
-  onOpenSetBudget,
-  onOpenDataPortability,
-  onCloseModals,
-  onTabChange,
-  hasOpenModal,
-}: KeyboardShortcutsHandlers) {
+export function useKeyboardShortcuts(handlers: KeyboardShortcutsHandlers) {
+  const handlersRef = useRef(handlers);
+  handlersRef.current = handlers;
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const {
+        onOpenAddExpense,
+        onOpenCreateTrip,
+        onOpenParticipants,
+        onOpenExportReport,
+        onOpenShortcuts,
+        onOpenTripSwitcher,
+        onOpenCurrencyRates,
+        onOpenSetBudget,
+        onOpenDataPortability,
+        onCloseModals,
+        onTabChange,
+        hasOpenModal,
+      } = handlersRef.current;
+
       const target = e.target as HTMLElement | null;
       const isInputFocused =
         target &&
@@ -150,7 +155,7 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      // Tab switcher: physical numbers 1-8 or numpad
+      // Tab switcher: physical numbers 1-9 or numpad
       const targetTab = resolveTabShortcut(e);
       if (targetTab) {
         e.preventDefault();
@@ -179,7 +184,7 @@ export function useKeyboardShortcuts({
         return;
       }
 
-      // R / К -> Report (previously missing 'к')
+      // R / К -> Report
       if (isShortcutMatch(e, 'KeyR', 'r', 'к')) {
         e.preventDefault();
         onOpenExportReport();
@@ -239,18 +244,5 @@ export function useKeyboardShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    onOpenAddExpense,
-    onOpenCreateTrip,
-    onOpenParticipants,
-    onOpenExportReport,
-    onOpenShortcuts,
-    onOpenTripSwitcher,
-    onOpenCurrencyRates,
-    onOpenSetBudget,
-    onOpenDataPortability,
-    onCloseModals,
-    onTabChange,
-    hasOpenModal,
-  ]);
+  }, []);
 }

@@ -2,11 +2,12 @@
  * friendsService — сервіс системи друзів.
  *
  * Два режими:
- * - CLOUD (Supabase): friendships таблиця з RLS-захистом
- * - LOCAL (mock): localStorage, для офлайн-розробки без Supabase
+ * - CLOUD (Supabase): безпечний пошук через RPC/санітизовані фільтри, захист RLS
+ * - LOCAL (mock): localStorage + демонстраційний довідник мандрівників для офлайн-тестування
  */
 
 import { supabase, isSupabaseConnected } from '../lib/supabase';
+import { isValidUuid, sanitizeExternalUrl } from '../lib/sanitize';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -17,7 +18,10 @@ export interface FriendProfile {
   avatarColor: string;
   avatarUrl?: string;
   bio?: string;
-  email?: string;
+  bankName?: string;
+  cardNumber?: string;
+  paymentLink?: string;
+  iban?: string;
 }
 
 export interface FriendRequest {
@@ -31,6 +35,35 @@ export interface FriendRequest {
 
 const LOCAL_FRIENDS_KEY = 'tripsplit_local_friends';
 const LOCAL_REQUESTS_KEY = 'tripsplit_local_requests';
+
+const LOCAL_DEMO_DIRECTORY: FriendProfile[] = [
+  {
+    id: 'local-demo-taras',
+    username: 'taras_karpaty',
+    fullName: 'Тарас Бойко',
+    avatarColor: '#0ea5e9',
+    bio: 'Гід Карпатами, кава на пальнику о 6 ранку',
+    bankName: 'Monobank',
+    cardNumber: '4441 1144 3301 9912',
+  },
+  {
+    id: 'local-demo-olya',
+    username: 'olya_travel',
+    fullName: 'Оля Коваленко',
+    avatarColor: '#ec4899',
+    bio: 'Люблю вікенди у Кракові та Празі',
+    bankName: 'ПриватБанк',
+    cardNumber: '5168 7573 4421 8805',
+  },
+  {
+    id: 'local-demo-maksym',
+    username: 'maksym_road',
+    fullName: 'Максим Савчук',
+    avatarColor: '#f59e0b',
+    bio: 'Автоподорожі, кемпінги та настільні ігри',
+    bankName: 'Monobank',
+  },
+];
 
 function getLocalFriends(): FriendProfile[] {
   try {
@@ -58,49 +91,83 @@ function saveLocalRequests(requests: FriendRequest[]): void {
 
 // ─── Cloud helpers ────────────────────────────────────────────────────────────
 
-function mapRowToFriendProfile(row: Record<string, unknown>): FriendProfile {
+function mapRowToFriendProfile(row: Record<string, unknown>, includePayments = false): FriendProfile {
   return {
     id: String(row.id ?? ''),
     username: String(row.username ?? ''),
     fullName: String(row.full_name ?? ''),
     avatarColor: String(row.avatar_color ?? '#10b981'),
-    avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
+    avatarUrl: sanitizeExternalUrl(row.avatar_url ? String(row.avatar_url) : undefined) ?? undefined,
     bio: row.bio ? String(row.bio) : undefined,
-    email: row.email ? String(row.email) : undefined,
+    ...(includePayments
+      ? {
+          bankName: row.bank_name ? String(row.bank_name) : undefined,
+          cardNumber: row.card_number ? String(row.card_number) : undefined,
+          paymentLink: sanitizeExternalUrl(row.payment_link ? String(row.payment_link) : undefined) ?? undefined,
+          iban: row.iban ? String(row.iban) : undefined,
+        }
+      : {}),
   };
+}
+
+/**
+ * Санітизація пошукового запиту для захисту від PostgREST filter-ін'єкції (,().%_\).
+ */
+function sanitizeSearchQuery(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^@/, '')
+    .replace(/[^a-zа-яіїєґ0-9_\s-]/gi, '')
+    .slice(0, 40)
+    .trim();
 }
 
 // ─── Service Functions ────────────────────────────────────────────────────────
 
 /**
- * Пошук користувачів за нікнеймом або email.
- * Повертає не більше 10 результатів.
+ * Безпечний пошук користувачів за нікнеймом або ім'ям.
+ * Повертає до 10 результатів без email та банківських реквізитів.
  */
 export async function searchUsers(
   query: string,
   currentUserId: string
 ): Promise<FriendProfile[]> {
-  const q = query.trim().toLowerCase().replace(/^@/, '');
+  const q = sanitizeSearchQuery(query);
   if (q.length < 2) return [];
 
   if (isSupabaseConnected() && supabase) {
+    // 1. Основний безпечний шлях: параметризована RPC-функція search_public_profiles
+    const rpcRes = await supabase.rpc('search_public_profiles', { p_query: q });
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+      return (rpcRes.data as Record<string, unknown>[])
+        .filter((row) => String(row.id) !== currentUserId)
+        .map((row) => mapRowToFriendProfile(row, false));
+    }
+
+    // 2. Fallback на санітизований запит (без email та карткових колонок)
+    if (!isValidUuid(currentUserId)) return [];
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, username, full_name, avatar_color, avatar_url, bio, email')
+      .select('id, username, full_name, avatar_color, avatar_url, bio')
       .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
       .neq('id', currentUserId)
       .limit(10);
 
     if (error || !data) return [];
-    return (data as Record<string, unknown>[]).map(mapRowToFriendProfile);
+    return (data as Record<string, unknown>[]).map((row) => mapRowToFriendProfile(row, false));
   }
 
-  // Local mock: повертаємо вже збережених друзів як результат пошуку
-  const friends = getLocalFriends();
-  return friends.filter(
+  // Local mock: шукаємо у локальному довіднику + доданих друзях
+  const existing = getLocalFriends();
+  const merged = new Map<string, FriendProfile>();
+  for (const d of LOCAL_DEMO_DIRECTORY) merged.set(d.id, d);
+  for (const f of existing) merged.set(f.id, f);
+
+  return Array.from(merged.values()).filter(
     (f) =>
-      f.username.toLowerCase().includes(q) ||
-      f.fullName.toLowerCase().includes(q)
+      f.id !== currentUserId &&
+      (f.username.toLowerCase().includes(q) || f.fullName.toLowerCase().includes(q))
   );
 }
 
@@ -111,64 +178,76 @@ export async function sendFriendRequest(
   currentUserId: string,
   friendId: string
 ): Promise<{ error?: string }> {
+  if (currentUserId === friendId) {
+    return { error: 'Не можна додати себе в друзі' };
+  }
+
   if (isSupabaseConnected() && supabase) {
+    if (!isValidUuid(currentUserId) || !isValidUuid(friendId)) {
+      return { error: 'Некоректний ідентифікатор користувача' };
+    }
     const { error } = await supabase.from('friendships').insert({
       user_id: currentUserId,
       friend_id: friendId,
       status: 'pending',
     });
-    if (error) return { error: error.message };
+    if (error) {
+      if (error.code === '23505') {
+        return { error: 'Запит вже існує або ви вже друзі' };
+      }
+      return { error: error.message };
+    }
     return {};
   }
 
-  // Local mock
-  const requests = getLocalRequests();
-  const already = requests.find(
-    (r) => r.user.id === friendId && r.status === 'pending'
-  );
-  if (already) return { error: 'Запит вже відправлено' };
-  // В локальному режимі просто додаємо як прийнятого друга (спрощення)
+  // Local mock: додаємо друга з локального довідника
   const friends = getLocalFriends();
-  const existing = friends.find((f) => f.id === friendId);
-  if (!existing) return { error: 'Користувача не знайдено' };
+  if (friends.some((f) => f.id === friendId)) {
+    return { error: 'Користувач уже у списку друзів' };
+  }
+  const target = LOCAL_DEMO_DIRECTORY.find((d) => d.id === friendId);
+  if (!target) return { error: 'Користувача не знайдено' };
+
+  friends.push(target);
+  saveLocalFriends(friends);
   return {};
 }
 
 /**
- * Отримати список друзів (статус accepted).
+ * Отримати список друзів (статус accepted) з дедуплікацією та реквізитами.
  */
 export async function getFriendsList(currentUserId: string): Promise<FriendProfile[]> {
   if (isSupabaseConnected() && supabase) {
-    // Друзі, яких ми додали
+    if (!isValidUuid(currentUserId)) return [];
+
     const { data: sent } = await supabase
       .from('friendships')
-      .select('friend_id, profiles!friendships_friend_id_fkey(id, username, full_name, avatar_color, avatar_url, bio, email)')
+      .select('friend_id, profiles!friendships_friend_id_fkey(id, username, full_name, avatar_color, avatar_url, bio, bank_name, card_number, payment_link, iban)')
       .eq('user_id', currentUserId)
       .eq('status', 'accepted');
 
-    // Друзі, які додали нас
     const { data: received } = await supabase
       .from('friendships')
-      .select('user_id, profiles!friendships_user_id_fkey(id, username, full_name, avatar_color, avatar_url, bio, email)')
+      .select('user_id, profiles!friendships_user_id_fkey(id, username, full_name, avatar_color, avatar_url, bio, bank_name, card_number, payment_link, iban)')
       .eq('friend_id', currentUserId)
       .eq('status', 'accepted');
 
-    const result: FriendProfile[] = [];
+    const byId = new Map<string, FriendProfile>();
 
-    if (sent) {
-      for (const row of sent as Record<string, unknown>[]) {
+    for (const rows of [sent, received]) {
+      if (!rows) continue;
+      for (const row of rows as Record<string, unknown>[]) {
         const profile = row.profiles as Record<string, unknown> | null;
-        if (profile) result.push(mapRowToFriendProfile(profile));
+        if (profile) {
+          const mapped = mapRowToFriendProfile(profile, true);
+          if (mapped.id && !byId.has(mapped.id)) {
+            byId.set(mapped.id, mapped);
+          }
+        }
       }
     }
-    if (received) {
-      for (const row of received as Record<string, unknown>[]) {
-        const profile = row.profiles as Record<string, unknown> | null;
-        if (profile) result.push(mapRowToFriendProfile(profile));
-      }
-    }
 
-    return result;
+    return Array.from(byId.values());
   }
 
   return getLocalFriends();
@@ -179,6 +258,26 @@ export async function getFriendsList(currentUserId: string): Promise<FriendProfi
  */
 export async function getPendingRequests(currentUserId: string): Promise<FriendRequest[]> {
   if (isSupabaseConnected() && supabase) {
+    if (!isValidUuid(currentUserId)) return [];
+
+    // Спробуємо RPC для вхідних запитів (працює навіть при строгому RLS на profiles)
+    const rpcRes = await supabase.rpc('get_pending_friend_requests');
+    if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+      return (rpcRes.data as Record<string, unknown>[]).map((row) => ({
+        id: String(row.request_id ?? ''),
+        user: mapRowToFriendProfile({
+          id: row.sender_id,
+          username: row.username,
+          full_name: row.full_name,
+          avatar_color: row.avatar_color,
+          avatar_url: row.avatar_url,
+          bio: row.bio,
+        }),
+        status: 'pending' as const,
+        createdAt: String(row.created_at ?? ''),
+      }));
+    }
+
     const { data, error } = await supabase
       .from('friendships')
       .select('id, created_at, profiles!friendships_user_id_fkey(id, username, full_name, avatar_color, avatar_url, bio)')
@@ -189,7 +288,7 @@ export async function getPendingRequests(currentUserId: string): Promise<FriendR
 
     return (data as Record<string, unknown>[]).map((row) => ({
       id: String(row.id ?? ''),
-      user: mapRowToFriendProfile(row.profiles as Record<string, unknown>),
+      user: mapRowToFriendProfile((row.profiles as Record<string, unknown>) || {}),
       status: 'pending' as const,
       createdAt: String(row.created_at ?? ''),
     }));
@@ -199,13 +298,14 @@ export async function getPendingRequests(currentUserId: string): Promise<FriendR
 }
 
 /**
- * Відповісти на запит дружби: accept / decline.
+ * Відповісти на запит дружби: accepted / declined.
  */
 export async function respondToFriendRequest(
   requestId: string,
   action: 'accepted' | 'declined'
 ): Promise<{ error?: string }> {
   if (isSupabaseConnected() && supabase) {
+    if (!isValidUuid(requestId)) return { error: 'Некоректний ID запиту' };
     const { error } = await supabase
       .from('friendships')
       .update({ status: action })
@@ -214,7 +314,6 @@ export async function respondToFriendRequest(
     return {};
   }
 
-  // Local mock
   const requests = getLocalRequests();
   const idx = requests.findIndex((r) => r.id === requestId);
   if (idx === -1) return { error: 'Запит не знайдено' };
@@ -241,14 +340,17 @@ export async function removeFriend(
   friendId: string
 ): Promise<{ error?: string }> {
   if (isSupabaseConnected() && supabase) {
-    // Видаляємо обидва напрямки
-    await supabase
+    if (!isValidUuid(currentUserId) || !isValidUuid(friendId)) {
+      return { error: 'Некоректний ідентифікатор користувача' };
+    }
+    const { error } = await supabase
       .from('friendships')
       .delete()
       .or(
         `and(user_id.eq.${currentUserId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${currentUserId})`
       )
       .eq('status', 'accepted');
+    if (error) return { error: error.message };
     return {};
   }
 
@@ -256,4 +358,3 @@ export async function removeFriend(
   saveLocalFriends(friends);
   return {};
 }
-

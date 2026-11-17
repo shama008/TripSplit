@@ -47,7 +47,7 @@ export function PackingTab({
   return (
     <div className="space-y-6">
       {/* Header and Progress */}
-      <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+      <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight flex items-center gap-2">
@@ -69,7 +69,7 @@ export function PackingTab({
             </div>
             <button
               onClick={onOpenAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 transition shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span>Додати річ</span>
@@ -94,7 +94,7 @@ export function PackingTab({
       </div>
 
       {/* Items List */}
-      <div className="card-theme rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs divide-y divide-neutral-100 dark:divide-neutral-800 overflow-hidden">
+      <div className="card-theme rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-sm divide-y divide-neutral-100 dark:divide-neutral-800 overflow-hidden">
         {items.length === 0 ? (
           <div className="py-12 text-center text-neutral-400 dark:text-neutral-500">
             <CheckSquare className="w-12 h-12 mx-auto mb-2 opacity-40" />
@@ -112,13 +112,26 @@ export function PackingTab({
             return (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => onToggleItem(item.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onToggleItem(item.id);
+                  }
+                }}
                 className={`p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer transition hover:bg-neutral-50 dark:hover:bg-neutral-800/50 ${
                   item.isPacked ? 'bg-neutral-50/50 dark:bg-neutral-800/20' : ''
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleItem(item.id);
+                    }}
                     className="shrink-0 transition-transform"
                     title={item.isPacked ? 'Позначити як не зібрано' : 'Позначити як зібрано'}
                   >

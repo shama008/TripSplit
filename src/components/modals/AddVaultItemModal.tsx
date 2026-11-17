@@ -123,7 +123,13 @@ export function AddVaultItemModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Додати елемент у Сейф"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden my-8">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50">
@@ -166,7 +172,7 @@ export function AddVaultItemModal({
                     onClick={() => setCategory(cat)}
                     className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition ${
                       active
-                        ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-xs'
+                        ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-sm'
                         : 'bg-neutral-50 dark:bg-neutral-800/60 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
                     }`}
                   >
@@ -201,7 +207,7 @@ export function AddVaultItemModal({
                   ? 'напр. Спільний Spotify-плейлист'
                   : 'напр. Поліс туристичного страхування'
               }
-              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
             />
           </div>
 
@@ -216,7 +222,7 @@ export function AddVaultItemModal({
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
                 placeholder="Booking, УЗ, Airbnb..."
-                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
               />
             </div>
             <div>
@@ -228,7 +234,7 @@ export function AddVaultItemModal({
                 value={confirmationNumber}
                 onChange={(e) => setConfirmationNumber(e.target.value)}
                 placeholder="BK-849201"
-                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
               />
             </div>
           </div>
@@ -395,7 +401,7 @@ export function AddVaultItemModal({
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
               />
             </div>
             <div>
@@ -407,7 +413,7 @@ export function AddVaultItemModal({
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 placeholder="+380 67 000 00 00"
-                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
               />
             </div>
           </div>
@@ -422,7 +428,7 @@ export function AddVaultItemModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Як дістатися, де припаркувати авто, правила будинку..."
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition resize-none"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition resize-none"
             />
           </div>
 
@@ -459,7 +465,7 @@ export function AddVaultItemModal({
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-xs"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 transition shadow-sm"
             >
               {editItem ? 'Зберегти зміни' : 'Додати в сейф'}
             </button>

@@ -42,8 +42,6 @@ export function DataPortabilityModal({
   const [importedFileName, setImportedFileName] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (!isOpen) return null;
-
   const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'csv', label: 'CSV', icon: <FileSpreadsheet className="w-4 h-4" /> },
     { id: 'json-export', label: 'Бекап', icon: <Download className="w-4 h-4" /> },
@@ -100,6 +98,8 @@ export function DataPortabilityModal({
     setIsDragging(false);
   }, []);
 
+  if (!isOpen) return null;
+
   const handleConfirmImport = () => {
     if (importResult?.success && importResult.trip) {
       onImportTrip(importResult.trip);
@@ -115,7 +115,13 @@ export function DataPortabilityModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Експорт та імпорт даних"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="card-theme rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -187,7 +193,7 @@ export function DataPortabilityModal({
               <button
                 onClick={handleCsvExport}
                 disabled={trip.expenses.length === 0}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
                 Завантажити CSV
@@ -231,7 +237,7 @@ export function DataPortabilityModal({
 
               <button
                 onClick={handleJsonExport}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-xs"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-sm"
               >
                 <Download className="w-4 h-4" />
                 Завантажити JSON-бекап
@@ -339,7 +345,7 @@ export function DataPortabilityModal({
                     </button>
                     <button
                       onClick={handleConfirmImport}
-                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold btn-accent transition shadow-xs"
+                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold btn-accent transition shadow-sm"
                     >
                       <Upload className="w-4 h-4" />
                       Імпортувати

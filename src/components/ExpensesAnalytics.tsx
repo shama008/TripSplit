@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Trip, ExpenseCategory } from '../domain/types';
+import { getCurrencySymbol } from '../domain/currencyRates';
 import { Trophy, TrendingUp, PieChart, ShoppingBag } from 'lucide-react';
 
 interface ExpensesAnalyticsProps {
@@ -26,6 +27,7 @@ export function ExpensesAnalytics({
   selectedCategory,
 }: ExpensesAnalyticsProps) {
   const [hoveredCategory, setHoveredCategory] = useState<ExpenseCategory | null>(null);
+  const baseSymbol = getCurrencySymbol(trip.baseCurrency);
 
   // 1. Group expenses by category
   const categoryTotals: Record<ExpenseCategory, number> = {
@@ -111,7 +113,7 @@ export function ExpensesAnalytics({
       {/* Analytics KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {/* Top Expense */}
-        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Найбільший чек
@@ -126,7 +128,7 @@ export function ExpensesAnalytics({
                 {topExpense.title}
               </div>
               <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 mt-0.5">
-                <span className="font-mono-num">{(topExpense.amount * topExpense.exchangeRateToBase).toLocaleString('uk-UA')} ₴</span> • оплатив {topExpensePayer}
+                <span className="font-mono-num">{(topExpense.amount * topExpense.exchangeRateToBase).toLocaleString('uk-UA')} {baseSymbol}</span> • оплатив {topExpensePayer}
               </p>
             </div>
           ) : (
@@ -135,7 +137,7 @@ export function ExpensesAnalytics({
         </div>
 
         {/* Average per day */}
-        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Витрати на день (~{tripDays} дні)
@@ -145,15 +147,15 @@ export function ExpensesAnalytics({
             </div>
           </div>
           <div className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
-            <span className="font-mono-num">{avgPerDay.toLocaleString('uk-UA')} ₴</span> / день
+            <span className="font-mono-num">{avgPerDay.toLocaleString('uk-UA')} {baseSymbol}</span> / день
           </div>
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-0.5">
-            Середній чек: <span className="font-mono-num">{avgPerExpense.toLocaleString('uk-UA')} ₴</span>
+            Середній чек: <span className="font-mono-num">{avgPerExpense.toLocaleString('uk-UA')} {baseSymbol}</span>
           </p>
         </div>
 
         {/* Top Sponsor */}
-        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="card-theme p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
               Головний інвестор
@@ -169,7 +171,7 @@ export function ExpensesAnalytics({
                 <span className="text-xs font-bold text-amber-600 font-mono-num">({sponsors[0].percentage}%)</span>
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Оплатив <span className="font-mono-num">{Math.round(sponsors[0].paidTotal).toLocaleString('uk-UA')} ₴</span> із загальних чеків
+                Оплатив <span className="font-mono-num">{Math.round(sponsors[0].paidTotal).toLocaleString('uk-UA')} {baseSymbol}</span> із загальних чеків
               </p>
             </div>
           ) : (
@@ -181,7 +183,7 @@ export function ExpensesAnalytics({
       {/* Main Charts Grid: Donut Chart + Leaderboard */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Category Donut Chart Card */}
-        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
@@ -256,7 +258,7 @@ export function ExpensesAnalytics({
                       {activeMeta ? activeMeta.label : 'Усього'}
                     </span>
                     <span className="text-xs font-semibold text-accent font-mono-num">
-                      {Math.round(activeAmount).toLocaleString('uk-UA')} ₴
+                      {Math.round(activeAmount).toLocaleString('uk-UA')} {baseSymbol}
                     </span>
                     <span className="text-[10px] font-bold text-neutral-400 font-mono-num">
                       ({activePct}%)
@@ -287,7 +289,7 @@ export function ExpensesAnalytics({
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
-                            className="w-3 h-3 rounded-full shrink-0 shadow-xs"
+                            className="w-3 h-3 rounded-full shrink-0 shadow-sm"
                             style={{ backgroundColor: meta.color }}
                           />
                           <span className="truncate font-semibold text-neutral-700 dark:text-neutral-300">
@@ -296,7 +298,7 @@ export function ExpensesAnalytics({
                         </div>
                         <div className="flex items-center gap-2 shrink-0 font-bold ml-2">
                           <span className="text-neutral-900 dark:text-neutral-100 font-mono-num">
-                            {Math.round(amount).toLocaleString('uk-UA')} ₴
+                            {Math.round(amount).toLocaleString('uk-UA')} {baseSymbol}
                           </span>
                           <span className="text-[10px] text-neutral-400 w-8 text-right font-mono-num">
                             {pct}%
@@ -315,7 +317,7 @@ export function ExpensesAnalytics({
         </div>
 
         {/* Sponsors Leaderboard Card */}
-        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
@@ -339,7 +341,7 @@ export function ExpensesAnalytics({
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-xs font-bold text-neutral-500 select-none w-5 text-center">{rank}</span>
                         <div
-                          className="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-xs"
+                          className="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center shrink-0 shadow-sm"
                           style={{ backgroundColor: p.avatarColor }}
                         >
                           {p.name[0]}
@@ -351,7 +353,7 @@ export function ExpensesAnalytics({
 
                       <div className="text-right shrink-0">
                         <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100 font-mono-num">
-                          {Math.round(p.paidTotal).toLocaleString('uk-UA')} ₴
+                          {Math.round(p.paidTotal).toLocaleString('uk-UA')} {baseSymbol}
                         </span>
                         <span className="text-[10px] font-semibold text-neutral-400 ml-1.5 font-mono-num">
                           ({p.percentage}%)

@@ -5,12 +5,12 @@
  *
  * Два режими роботи:
  * 1) CLOUD — коли є живий Supabase: реєстрація / вхід / профіль зберігаються у PostgreSQL.
- * 2) LOCAL — коли ключі не налаштовані: легкий mock-профіль у localStorage для безшовної
- *    офлайн-розробки та демо без потреби у зовнішніх сервісах.
+ * 2) LOCAL — коли ключі не налаштовані: локальні акаунти у localStorage (з підтримкою виходу і повторного входу).
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConnected } from '../lib/supabase';
+import { sanitizeExternalUrl } from '../lib/sanitize';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -29,15 +29,16 @@ export interface UserProfile {
   createdAt: string;
 }
 
+interface LocalAccountRecord {
+  profile: UserProfile;
+  passwordLengthCheck: string; // не зберігаємо відкритий пароль у localStorage (лише простий клієнтський хеш-відбиток)
+}
+
 interface AuthState {
-  /** Поточний профіль (null = не авторизований) */
   user: UserProfile | null;
-  /** Завантаження стану сесії */
   loading: boolean;
-  /** Чи підключено до живої бази Supabase */
   isCloud: boolean;
 
-  // ─── Методи ───
   signUp: (email: string, password: string, fullName: string, username: string) => Promise<{ error?: string }>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
@@ -49,6 +50,16 @@ const AuthContext = createContext<AuthState | undefined>(undefined);
 // ─── Local Storage helpers ───────────────────────────────────────────────────
 
 const LOCAL_PROFILE_KEY = 'tripsplit_local_profile';
+const LOCAL_ACCOUNTS_KEY = 'tripsplit_local_accounts_v1';
+
+function simpleHash(str: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
 
 function loadLocalProfile(): UserProfile | null {
   try {
@@ -61,10 +72,32 @@ function loadLocalProfile(): UserProfile | null {
 }
 
 function saveLocalProfile(profile: UserProfile | null): void {
-  if (profile) {
-    localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
-  } else {
-    localStorage.removeItem(LOCAL_PROFILE_KEY);
+  try {
+    if (profile) {
+      localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(profile));
+    } else {
+      localStorage.removeItem(LOCAL_PROFILE_KEY);
+    }
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function loadLocalAccounts(): Record<string, LocalAccountRecord> {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, LocalAccountRecord>;
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalAccounts(accounts: Record<string, LocalAccountRecord>): void {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore quota errors
   }
 }
 
@@ -76,11 +109,11 @@ function mapRowToProfile(row: Record<string, unknown>): UserProfile {
     email: String(row.email ?? ''),
     username: String(row.username ?? ''),
     fullName: String(row.full_name ?? ''),
-    avatarUrl: row.avatar_url ? String(row.avatar_url) : undefined,
+    avatarUrl: sanitizeExternalUrl(row.avatar_url ? String(row.avatar_url) : undefined) ?? undefined,
     avatarColor: String(row.avatar_color ?? '#10b981'),
     bankName: row.bank_name ? String(row.bank_name) : undefined,
     cardNumber: row.card_number ? String(row.card_number) : undefined,
-    paymentLink: row.payment_link ? String(row.payment_link) : undefined,
+    paymentLink: sanitizeExternalUrl(row.payment_link ? String(row.payment_link) : undefined) ?? undefined,
     iban: row.iban ? String(row.iban) : undefined,
     bio: row.bio ? String(row.bio) : undefined,
     createdAt: String(row.created_at ?? new Date().toISOString()),
@@ -94,42 +127,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // ── Initialise session ────────────────────────────────────────────────────
   useEffect(() => {
-    if (isCloud && supabase) {
-      // Cloud mode: відновлюємо сесію з Supabase Auth
-      const client = supabase;
-      client.auth.getSession().then(async ({ data: { session } }) => {
-        if (session?.user) {
-          const { data } = await client
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-          if (data) setUser(mapRowToProfile(data));
-        }
-        setLoading(false);
-      });
+    let mounted = true;
 
-      // Підписка на зміну стану Auth (login / logout / token refresh)
-      const { data: { subscription } } = client.auth.onAuthStateChange(
-        async (_event, session) => {
+    if (isCloud && supabase) {
+      const client = supabase;
+
+      client.auth
+        .getSession()
+        .then(async ({ data: { session } }) => {
+          if (!mounted) return;
           if (session?.user) {
             const { data } = await client
               .from('profiles')
               .select('*')
               .eq('id', session.user.id)
               .single();
-            if (data) setUser(mapRowToProfile(data));
-          } else {
-            setUser(null);
+            if (mounted && data) setUser(mapRowToProfile(data));
           }
-        }
-      );
+        })
+        .catch((err) => {
+          console.error('Supabase session restore failed:', err);
+        })
+        .finally(() => {
+          if (mounted) setLoading(false);
+        });
 
-      return () => subscription.unsubscribe();
+      const {
+        data: { subscription },
+      } = client.auth.onAuthStateChange(async (_event, session) => {
+        if (!mounted) return;
+        if (session?.user) {
+          const { data } = await client
+            .from('profiles')
+            .select('*')
+            .eq('id', session.user.id)
+            .single();
+          if (mounted && data) setUser(mapRowToProfile(data));
+        } else {
+          setUser(null);
+        }
+      });
+
+      return () => {
+        mounted = false;
+        subscription.unsubscribe();
+      };
     } else {
-      // Local mode: профіль з localStorage
       const localProfile = loadLocalProfile();
       setUser(localProfile);
       setLoading(false);
@@ -138,7 +182,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Sign Up ───────────────────────────────────────────────────────────────
   const signUp = useCallback(
-    async (email: string, password: string, fullName: string, username: string): Promise<{ error?: string }> => {
+    async (
+      email: string,
+      password: string,
+      fullName: string,
+      username: string
+    ): Promise<{ error?: string }> => {
+      const normalizedEmail = email.trim().toLowerCase();
       const cleanUsername = username.toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (cleanUsername.length < 3) {
         return { error: 'Нікнейм має бути щонайменше 3 символи (лише латиниця, цифри, _)' };
@@ -146,39 +196,62 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (isCloud && supabase) {
         const client = supabase;
-        // Перевіряємо унікальність нікнейму
-        const { data: existing } = await client
-          .from('profiles')
-          .select('id')
-          .eq('username', cleanUsername)
-          .maybeSingle();
-        if (existing) {
+
+        // Опціональна перевірка через RPC (працює навіть для anon)
+        const availRes = await client.rpc('is_username_available', {
+          p_username: cleanUsername,
+        });
+        if (!availRes.error && availRes.data === false) {
           return { error: `Нікнейм @${cleanUsername} вже зайнятий. Спробуйте інший.` };
         }
 
         const { error } = await client.auth.signUp({
-          email,
+          email: normalizedEmail,
           password,
           options: {
             data: {
-              full_name: fullName,
+              full_name: fullName.trim(),
               username: cleanUsername,
               avatar_color: '#10b981',
             },
           },
         });
-        if (error) return { error: error.message };
+        if (error) {
+          if (error.message.toLowerCase().includes('already registered')) {
+            return { error: 'Користувач із таким email вже зареєстрований.' };
+          }
+          if (error.message.includes('duplicate') || error.message.includes('Database error')) {
+            return { error: `Нікнейм @${cleanUsername} або email вже зайнятий.` };
+          }
+          return { error: error.message };
+        }
         return {};
       } else {
-        // Local mode: створюємо мок-профіль
+        const accounts = loadLocalAccounts();
+        if (accounts[normalizedEmail]) {
+          return { error: 'Локальний акаунт із таким email уже існує. Увійдіть.' };
+        }
+        const usernameTaken = Object.values(accounts).some(
+          (acc) => acc.profile.username === cleanUsername
+        );
+        if (usernameTaken) {
+          return { error: `Нікнейм @${cleanUsername} вже зайнятий.` };
+        }
+
         const profile: UserProfile = {
           id: `local-${Date.now()}`,
-          email,
+          email: normalizedEmail,
           username: cleanUsername,
-          fullName,
+          fullName: fullName.trim(),
           avatarColor: '#10b981',
           createdAt: new Date().toISOString(),
         };
+
+        accounts[normalizedEmail] = {
+          profile,
+          passwordLengthCheck: simpleHash(`${normalizedEmail}:${password}`),
+        };
+        saveLocalAccounts(accounts);
         setUser(profile);
         saveLocalProfile(profile);
         return {};
@@ -190,14 +263,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // ── Sign In ───────────────────────────────────────────────────────────────
   const signIn = useCallback(
     async (email: string, password: string): Promise<{ error?: string }> => {
+      const normalizedEmail = email.trim().toLowerCase();
+
       if (isCloud && supabase) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
         if (error) return { error: error.message };
         return {};
       } else {
-        // Local mode: шукаємо збережений профіль або створюємо
+        const accounts = loadLocalAccounts();
+        const record = accounts[normalizedEmail];
+        if (record) {
+          if (record.passwordLengthCheck !== simpleHash(`${normalizedEmail}:${password}`)) {
+            return { error: 'Невірний пароль для локального акаунту.' };
+          }
+          setUser(record.profile);
+          saveLocalProfile(record.profile);
+          return {};
+        }
+
+        // Fallback для акаунтів, створених до оновлення LOCAL_ACCOUNTS_KEY
         const existing = loadLocalProfile();
-        if (existing && existing.email === email) {
+        if (existing && existing.email.toLowerCase() === normalizedEmail) {
           setUser(existing);
           return {};
         }
@@ -214,25 +303,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await client.auth.signOut();
     }
     setUser(null);
+    // Очищаємо тільки поточну сесію, але зберігаємо запис в LOCAL_ACCOUNTS_KEY для повторного входу
     saveLocalProfile(null);
   }, [isCloud]);
 
   // ── Update Profile ────────────────────────────────────────────────────────
   const updateProfile = useCallback(
-    async (data: Partial<Pick<UserProfile, 'fullName' | 'avatarUrl' | 'avatarColor' | 'bankName' | 'cardNumber' | 'paymentLink' | 'iban' | 'bio'>>): Promise<{ error?: string }> => {
+    async (
+      data: Partial<
+        Pick<
+          UserProfile,
+          'fullName' | 'avatarUrl' | 'avatarColor' | 'bankName' | 'cardNumber' | 'paymentLink' | 'iban' | 'bio'
+        >
+      >
+    ): Promise<{ error?: string }> => {
       if (!user) return { error: 'Не авторизовано' };
+
+      const cleanPaymentLink =
+        data.paymentLink !== undefined
+          ? data.paymentLink
+            ? sanitizeExternalUrl(data.paymentLink)
+            : undefined
+          : undefined;
+
+      if (data.paymentLink && !cleanPaymentLink) {
+        return { error: 'Некоректне платіжне посилання. Використовуйте https://...' };
+      }
+
+      const sanitizedData = {
+        ...data,
+        ...(data.paymentLink !== undefined ? { paymentLink: cleanPaymentLink ?? undefined } : {}),
+      };
 
       if (isCloud && supabase) {
         const client = supabase;
         const mapped: Record<string, unknown> = {};
-        if (data.fullName !== undefined) mapped.full_name = data.fullName;
-        if (data.avatarUrl !== undefined) mapped.avatar_url = data.avatarUrl;
-        if (data.avatarColor !== undefined) mapped.avatar_color = data.avatarColor;
-        if (data.bankName !== undefined) mapped.bank_name = data.bankName;
-        if (data.cardNumber !== undefined) mapped.card_number = data.cardNumber;
-        if (data.paymentLink !== undefined) mapped.payment_link = data.paymentLink;
-        if (data.iban !== undefined) mapped.iban = data.iban;
-        if (data.bio !== undefined) mapped.bio = data.bio;
+        if (sanitizedData.fullName !== undefined) mapped.full_name = sanitizedData.fullName;
+        if (sanitizedData.avatarUrl !== undefined) mapped.avatar_url = sanitizedData.avatarUrl;
+        if (sanitizedData.avatarColor !== undefined) mapped.avatar_color = sanitizedData.avatarColor;
+        if (sanitizedData.bankName !== undefined) mapped.bank_name = sanitizedData.bankName;
+        if (sanitizedData.cardNumber !== undefined) mapped.card_number = sanitizedData.cardNumber;
+        if (sanitizedData.paymentLink !== undefined) mapped.payment_link = sanitizedData.paymentLink ?? null;
+        if (sanitizedData.iban !== undefined) mapped.iban = sanitizedData.iban;
+        if (sanitizedData.bio !== undefined) mapped.bio = sanitizedData.bio;
 
         const { error } = await client
           .from('profiles')
@@ -241,12 +354,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (error) return { error: error.message };
 
-        setUser((prev) => prev ? { ...prev, ...data } : prev);
+        setUser((prev) => (prev ? { ...prev, ...sanitizedData } : prev));
         return {};
       } else {
-        const updated = { ...user, ...data };
+        const updated = { ...user, ...sanitizedData };
         setUser(updated);
         saveLocalProfile(updated);
+
+        const accounts = loadLocalAccounts();
+        const key = updated.email.toLowerCase();
+        if (accounts[key]) {
+          accounts[key].profile = updated;
+          saveLocalAccounts(accounts);
+        }
         return {};
       }
     },
@@ -258,11 +378,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [user, loading, isCloud, signUp, signIn, signOut, updateProfile]
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
@@ -272,4 +388,3 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error('useAuth must be used within <AuthProvider>');
   return ctx;
 }
-

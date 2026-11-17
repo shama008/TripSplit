@@ -6,6 +6,8 @@ import {
   buildTelegramShareUrl,
   buildInvitationMessage,
 } from '../../domain/tripSharing';
+import { copyToClipboard } from '../../lib/clipboard';
+import { useToast } from '../../context/ToastContext';
 import {
   X,
   Share2,
@@ -31,10 +33,14 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrError, setQrError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'qr' | 'link' | 'message'>('qr');
+  const [includeVault, setIncludeVault] = useState(false);
+  const [includePaymentDetails, setIncludePaymentDetails] = useState(false);
+  const { showToast } = useToast();
 
+  const privacyOpts = { includeVault, includePaymentDetails };
   const shareUrl = typeof window !== 'undefined'
-    ? buildShareableTripUrl(trip, window.location.origin + window.location.pathname)
-    : buildShareableTripUrl(trip);
+    ? buildShareableTripUrl(trip, window.location.origin + window.location.pathname, privacyOpts)
+    : buildShareableTripUrl(trip, undefined, privacyOpts);
 
   const telegramUrl = buildTelegramShareUrl(trip, shareUrl);
   const invitationMessage = buildInvitationMessage(trip, shareUrl);
@@ -74,23 +80,24 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
   if (!isOpen) return null;
 
   const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    const ok = await copyToClipboard(shareUrl);
+    if (ok) {
       setCopiedLink(true);
+      showToast('Посилання скопійовано у буфер обміну', 'success');
       setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      // Fallback
-      alert('Не вдалося скопіювати посилання автоматично. Виділіть та скопіюйте вручну.');
+    } else {
+      showToast('Не вдалося скопіювати посилання автоматично. Виділіть вручну.', 'error');
     }
   };
 
   const handleCopyMessage = async () => {
-    try {
-      await navigator.clipboard.writeText(invitationMessage);
+    const ok = await copyToClipboard(invitationMessage);
+    if (ok) {
       setCopiedMessage(true);
+      showToast('Текст запрошення скопійовано', 'success');
       setTimeout(() => setCopiedMessage(false), 2000);
-    } catch {
-      alert('Не вдалося скопіювати текст.');
+    } else {
+      showToast('Не вдалося скопіювати текст.', 'error');
     }
   };
 
@@ -105,7 +112,13 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Поділитися подорожжю"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="card-theme rounded-2xl max-w-md w-full shadow-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 text-neutral-900 dark:text-neutral-100 animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -138,7 +151,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
             onClick={() => setActiveTab('qr')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === 'qr'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -150,7 +163,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
             onClick={() => setActiveTab('link')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === 'link'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -162,7 +175,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
             onClick={() => setActiveTab('message')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition ${
               activeTab === 'message'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -223,7 +236,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold btn-accent transition flex items-center gap-1.5 shrink-0 shadow-2xs"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold btn-accent transition flex items-center gap-1.5 shrink-0 shadow-sm"
                 >
                   {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedLink ? 'Скопійовано!' : 'Копіювати'}</span>
@@ -237,7 +250,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
                 href={telegramUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-2xs"
+                className="flex-1 py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Надіслати в Telegram</span>
@@ -258,7 +271,7 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
             <button
               type="button"
               onClick={handleCopyMessage}
-              className="w-full py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shadow-2xs"
+              className="w-full py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shadow-sm"
             >
               {copiedMessage ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedMessage ? 'Текст скопійовано!' : 'Скопіювати текст для Viber / Signal / WhatsApp'}</span>
@@ -266,11 +279,36 @@ export function ShareTripModal({ isOpen, onClose, trip }: ShareTripModalProps) {
           </div>
         )}
 
+        {/* Privacy switches */}
+        <div className="px-6 py-3 bg-neutral-50 dark:bg-neutral-800/40 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            Налаштування приватності посилання
+          </div>
+          <label className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includePaymentDetails}
+              onChange={(e) => setIncludePaymentDetails(e.target.checked)}
+              className="rounded border-neutral-300 dark:border-neutral-600 text-neutral-900 focus:ring-0"
+            />
+            <span>Включати номери карток, IBAN і посилання на оплату</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeVault}
+              onChange={(e) => setIncludeVault(e.target.checked)}
+              className="rounded border-neutral-300 dark:border-neutral-600 text-neutral-900 focus:ring-0"
+            />
+            <span>Включати документи та Wi-Fi паролі із Сейфу</span>
+          </label>
+        </div>
+
         {/* Security & Offline note footer */}
         <div className="px-6 py-3.5 bg-neutral-50 dark:bg-neutral-800/40 border-t border-neutral-200 dark:border-neutral-800 flex items-start gap-2 text-[11px] text-neutral-500 dark:text-neutral-400 leading-normal">
           <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
           <span>
-            Повна конфіденційність: дані закодовані прямо в посиланні без зовнішнього сервера. Друзі зможуть відкрити поїздку в один дотик.
+            За замовчуванням картки, IBAN і сейф приховані. Дані передаються напряму в URL без збереження на сторонньому сервері.
           </span>
         </div>
       </div>

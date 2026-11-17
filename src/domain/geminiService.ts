@@ -15,12 +15,28 @@ import type { Trip, CurrencyCode, ItineraryItem, PackingItem } from './types';
 const API_KEY_STORAGE_KEY = 'tripsplit_gemini_api_key';
 
 export function getGeminiApiKey(): string | null {
-  if (typeof localStorage !== 'undefined') {
-    const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY);
-    if (fromStorage && fromStorage.trim()) {
-      return fromStorage.trim();
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const fromSession = sessionStorage.getItem(API_KEY_STORAGE_KEY);
+      if (fromSession && fromSession.trim()) {
+        return fromSession.trim();
+      }
     }
+  } catch {
+    // Ignore storage access errors
   }
+
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const fromStorage = localStorage.getItem(API_KEY_STORAGE_KEY);
+      if (fromStorage && fromStorage.trim()) {
+        return fromStorage.trim();
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+
   // Optional Vite env variable fallback
   try {
     const fromEnv = (import.meta as unknown as { env?: { VITE_GEMINI_API_KEY?: string } }).env?.VITE_GEMINI_API_KEY;
@@ -33,15 +49,35 @@ export function getGeminiApiKey(): string | null {
   return null;
 }
 
-export function setGeminiApiKey(key: string): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(API_KEY_STORAGE_KEY, key.trim());
+export function setGeminiApiKey(key: string, sessionOnly = false): void {
+  const clean = key.trim();
+  if (!clean) return;
+  try {
+    if (sessionOnly && typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(API_KEY_STORAGE_KEY, clean);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(API_KEY_STORAGE_KEY);
+      }
+      return;
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(API_KEY_STORAGE_KEY, clean);
+    }
+  } catch {
+    // Ignore storage access errors
   }
 }
 
 export function removeGeminiApiKey(): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.removeItem(API_KEY_STORAGE_KEY);
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(API_KEY_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
   }
 }
 
@@ -152,9 +188,17 @@ export interface GeminiTripOptions {
  * Prioritizes fast 'flash' models.
  */
 async function getAvailableModels(apiKey: string): Promise<string[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+      'https://generativelanguage.googleapis.com/v1beta/models',
+      {
+        headers: {
+          'x-goog-api-key': apiKey,
+        },
+        signal: controller.signal,
+      }
     );
     if (!res.ok) return [];
     const data = await res.json();
@@ -167,16 +211,18 @@ async function getAvailableModels(apiKey: string): Promise<string[]> {
       .map((m: any) => (typeof m.name === 'string' ? m.name.replace(/^models\//, '') : ''))
       .filter(Boolean);
 
-    // Prioritize 3.8-flash and flash models
+    // Prioritize flash models
     available.sort((a: string, b: string) => {
-      const aScore = a.includes('3.8-flash') ? 4 : a.includes('flash') ? 3 : a.includes('pro') ? 2 : 1;
-      const bScore = b.includes('3.8-flash') ? 4 : b.includes('flash') ? 3 : b.includes('pro') ? 2 : 1;
+      const aScore = a.includes('flash') ? 3 : a.includes('pro') ? 2 : 1;
+      const bScore = b.includes('flash') ? 3 : b.includes('pro') ? 2 : 1;
       return bScore - aScore;
     });
 
     return available;
   } catch {
     return [];
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -278,69 +324,100 @@ export async function generateTripWithGemini(options: GeminiTripOptions): Promis
     throw new Error('Gemini повернув некоректну відповідь. Спробуйте ще раз.');
   }
 
-  // Transform to Trip object
+  // Transform & strictly validate Gemini JSON output
+  const validCurrencies: CurrencyCode[] = ['UAH', 'EUR', 'USD', 'PLN', 'GBP'];
+  const validPackingCats = new Set(['documents', 'clothing', 'gear', 'first_aid', 'food', 'electronics', 'other']);
+
   const tripId = `trip-gemini-${Date.now()}`;
   const now = new Date().toISOString();
 
-  const participants = (parsed.participants || []).map(
+  const rawParticipants = Array.isArray(parsed.participants) && parsed.participants.length >= 2
+    ? parsed.participants.slice(0, 20)
+    : [{ name: 'Організатор' }, { name: 'Друг' }];
+
+  const participants = rawParticipants.map(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (p: any, i: number) => ({
       id: `p-${Date.now()}-${i + 1}`,
-      name: p.name || `Друг ${i + 1}`,
+      name: (typeof p?.name === 'string' && p.name.trim() ? p.name.trim() : `Друг ${i + 1}`).slice(0, 60),
       avatarColor: AVATAR_COLORS[i % AVATAR_COLORS.length],
     }),
   );
 
-  const itinerary: ItineraryItem[] = (parsed.itinerary || []).map(
+  const itinerary: ItineraryItem[] = (Array.isArray(parsed.itinerary) ? parsed.itinerary : []).slice(0, 100).map(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (item: any, i: number) => ({
-      id: `it-${Date.now()}-${i + 1}`,
-      tripId,
-      dayNumber: item.dayNumber || 1,
-      time: item.time || '10:00',
-      title: item.title || 'Активність',
-      location: item.location,
-      lat: item.lat,
-      lng: item.lng,
-      notes: item.notes,
-      costEstimate: item.costEstimate,
-      status: 'planned' as const,
-    }),
+    (item: any, i: number) => {
+      const validLat = typeof item?.lat === 'number' && Number.isFinite(item.lat) && item.lat >= -90 && item.lat <= 90
+        ? item.lat
+        : undefined;
+      const validLng = typeof item?.lng === 'number' && Number.isFinite(item.lng) && item.lng >= -180 && item.lng <= 180
+        ? item.lng
+        : undefined;
+      const validCost = typeof item?.costEstimate === 'number' && Number.isFinite(item.costEstimate) && item.costEstimate >= 0
+        ? item.costEstimate
+        : undefined;
+      return {
+        id: `it-${Date.now()}-${i + 1}`,
+        tripId,
+        dayNumber: typeof item?.dayNumber === 'number' && Number.isFinite(item.dayNumber) && item.dayNumber >= 1
+          ? Math.min(60, Math.floor(item.dayNumber))
+          : 1,
+        time: typeof item?.time === 'string' ? item.time.slice(0, 10) : '10:00',
+        title: (typeof item?.title === 'string' && item.title.trim() ? item.title.trim() : 'Активність').slice(0, 150),
+        location: typeof item?.location === 'string' ? item.location.trim().slice(0, 150) : undefined,
+        lat: validLat,
+        lng: validLng,
+        notes: typeof item?.notes === 'string' ? item.notes.trim().slice(0, 400) : undefined,
+        costEstimate: validCost,
+        status: 'planned' as const,
+      };
+    },
   );
 
-  const packingList: PackingItem[] = (parsed.packingList || []).map(
+  const packingList: PackingItem[] = (Array.isArray(parsed.packingList) ? parsed.packingList : []).slice(0, 100).map(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (item: any, i: number) => ({
       id: `pk-${Date.now()}-${i + 1}`,
       tripId,
-      title: item.title || 'Річ',
-      category: item.category || 'other',
-      isGroupItem: item.isGroupItem || false,
-      assignedToParticipantId: item.isGroupItem
+      title: (typeof item?.title === 'string' && item.title.trim() ? item.title.trim() : 'Річ').slice(0, 120),
+      category: (validPackingCats.has(item?.category) ? item.category : 'other') as PackingItem['category'],
+      isGroupItem: Boolean(item?.isGroupItem),
+      assignedToParticipantId: item?.isGroupItem
         ? participants[i % participants.length]?.id
         : undefined,
       isPacked: false,
     }),
   );
 
-  const currency = (parsed.baseCurrency || 'UAH') as CurrencyCode;
+  const currency: CurrencyCode = validCurrencies.includes(parsed.baseCurrency)
+    ? parsed.baseCurrency
+    : 'UAH';
+
+  const safeTotalBudget =
+    typeof parsed.totalBudget === 'number' && Number.isFinite(parsed.totalBudget) && parsed.totalBudget >= 0
+      ? Math.round(parsed.totalBudget)
+      : 0;
+  const safeDailyLimit =
+    typeof parsed.dailyBudgetLimit === 'number' && Number.isFinite(parsed.dailyBudgetLimit) && parsed.dailyBudgetLimit >= 0
+      ? Math.round(parsed.dailyBudgetLimit)
+      : undefined;
 
   const trip: Trip = {
     id: tripId,
-    name: parsed.name || 'AI Подорож',
-    destination: parsed.destination || '',
-    description: parsed.description,
+    name: (typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : 'AI Подорож').slice(0, 120),
+    destination: (typeof parsed.destination === 'string' ? parsed.destination.trim() : '').slice(0, 120),
+    description: typeof parsed.description === 'string' ? parsed.description.trim().slice(0, 500) : undefined,
     baseCurrency: currency,
-    startDate: parsed.startDate,
-    endDate: parsed.endDate,
+    startDate: typeof parsed.startDate === 'string' ? parsed.startDate.slice(0, 20) : undefined,
+    endDate: typeof parsed.endDate === 'string' ? parsed.endDate.slice(0, 20) : undefined,
     budget: {
-      totalBudget: parsed.totalBudget || 0,
-      dailyBudgetLimit: parsed.dailyBudgetLimit,
+      totalBudget: safeTotalBudget,
+      dailyBudgetLimit: safeDailyLimit,
       categoryBudgets: {
-        accommodation: Math.round((parsed.totalBudget || 0) * 0.40),
-        transport: Math.round((parsed.totalBudget || 0) * 0.20),
-        food_drinks: Math.round((parsed.totalBudget || 0) * 0.25),
-        entertainment: Math.round((parsed.totalBudget || 0) * 0.15),
+        accommodation: Math.round(safeTotalBudget * 0.40),
+        transport: Math.round(safeTotalBudget * 0.20),
+        food_drinks: Math.round(safeTotalBudget * 0.25),
+        entertainment: Math.round(safeTotalBudget * 0.15),
       },
     },
     participants,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Trip } from '../../domain/types';
+import { Participant, Trip } from '../../domain/types';
 import {
   X,
   Users,
@@ -14,12 +14,15 @@ import {
   UserCheck,
   Loader2,
   Search,
+  Star,
 } from 'lucide-react';
 import {
   formatCardNumber,
   POPULAR_BANKS,
   getBankConfig,
 } from '../../domain/calculator/paymentHelper';
+import { sanitizeExternalUrl } from '../../lib/sanitize';
+import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { getFriendsList, FriendProfile } from '../../domain/friendsService';
 
@@ -27,9 +30,13 @@ interface ManageParticipantsModalProps {
   isOpen: boolean;
   onClose: () => void;
   trip: Trip;
+  activeParticipantId?: string;
+  onSelectActiveParticipant?: (id: string) => void;
   onUpdateName: (id: string, newName: string) => void;
-  onAddParticipant: (name: string) => void;
-  onRemoveParticipant: (id: string) => void;
+  onAddParticipant: (
+    input: string | (Omit<Participant, 'id' | 'avatarColor'> & { avatarColor?: string })
+  ) => void;
+  onRemoveParticipant: (id: string) => { removed: boolean; reason?: string } | void;
   onUpdatePaymentDetails?: (
     id: string,
     details: { cardNumber?: string; bankName?: string; paymentLink?: string; iban?: string }
@@ -40,14 +47,15 @@ export function ManageParticipantsModal({
   isOpen,
   onClose,
   trip,
+  activeParticipantId,
+  onSelectActiveParticipant,
   onUpdateName,
   onAddParticipant,
   onRemoveParticipant,
   onUpdatePaymentDetails,
 }: ManageParticipantsModalProps) {
-  if (!isOpen) return null;
-
   const { user } = useAuth();
+  const { confirmAction, showToast } = useToast();
 
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -66,14 +74,16 @@ export function ManageParticipantsModal({
   const [friendSearch, setFriendSearch] = useState('');
 
   useEffect(() => {
-    if (showFriendsPicker && user) {
+    if (isOpen && showFriendsPicker && user) {
       setLoadingFriends(true);
       getFriendsList(user.id).then((list) => {
         setFriends(list);
         setLoadingFriends(false);
       });
     }
-  }, [showFriendsPicker, user]);
+  }, [isOpen, showFriendsPicker, user]);
+
+  if (!isOpen) return null;
 
   const handleStartEdit = (id: string, currentName: string) => {
     setEditingId(id);
@@ -100,12 +110,19 @@ export function ManageParticipantsModal({
   };
 
   const handleSavePaymentDetails = (id: string) => {
+    const trimmedLink = editPaymentLink.trim();
+    const safeLink = trimmedLink ? sanitizeExternalUrl(trimmedLink) : undefined;
+    if (trimmedLink && !safeLink) {
+      showToast('Некоректне посилання оплати — дозволено лише https:// або http://', 'warning');
+      return;
+    }
     if (onUpdatePaymentDetails) {
       onUpdatePaymentDetails(id, {
         cardNumber: editCardNumber.trim() || undefined,
         bankName: editBankName.trim() || undefined,
-        paymentLink: editPaymentLink.trim() || undefined,
+        paymentLink: safeLink || undefined,
       });
+      showToast('Реквізити оновлено', 'success');
     }
     setPaymentExpandedId(null);
   };
@@ -122,7 +139,15 @@ export function ManageParticipantsModal({
 
   const handleInviteFriend = (friend: FriendProfile) => {
     if (existingNames.has(friend.fullName.toLowerCase())) return;
-    onAddParticipant(friend.fullName);
+    onAddParticipant({
+      name: friend.fullName,
+      avatarColor: friend.avatarColor,
+      bankName: friend.bankName,
+      cardNumber: friend.cardNumber,
+      paymentLink: friend.paymentLink,
+      iban: friend.iban,
+    });
+    showToast(`${friend.fullName} додано до поїздки`, 'success');
     setShowFriendsPicker(false);
     setFriendSearch('');
   };
@@ -136,7 +161,13 @@ export function ManageParticipantsModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Компанія та реквізити"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -174,7 +205,7 @@ export function ManageParticipantsModal({
               <button
                 type="submit"
                 disabled={!newName.trim()}
-                className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-900 transition flex items-center gap-1.5 shadow-xs shrink-0"
+                className="px-4 py-2.5 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-neutral-900 transition flex items-center gap-1.5 shadow-sm shrink-0"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Додати</span>
@@ -298,7 +329,7 @@ export function ManageParticipantsModal({
                   <div className="p-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
-                        className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs"
+                        className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-sm"
                         style={{ backgroundColor: p.avatarColor }}
                       >
                         {p.name[0]}
@@ -348,6 +379,25 @@ export function ManageParticipantsModal({
 
                     {!isEditing && (
                       <div className="flex items-center gap-1 shrink-0">
+                        {onSelectActiveParticipant && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectActiveParticipant(p.id);
+                              showToast(`Активний профіль у поїздці: ${p.name}`, 'info');
+                            }}
+                            className={`p-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1 border ${
+                              activeParticipantId === p.id
+                                ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                : 'bg-white dark:bg-neutral-800 text-neutral-400 hover:text-amber-600 border-neutral-200 dark:border-neutral-700'
+                            }`}
+                            title={activeParticipantId === p.id ? 'Обрано як «Це я»' : 'Позначити як «Це я»'}
+                          >
+                            <Star className={`w-3.5 h-3.5 ${activeParticipantId === p.id ? 'fill-amber-400 text-amber-500' : ''}`} />
+                            {activeParticipantId === p.id && <span className="text-[10px] font-bold">Я</span>}
+                          </button>
+                        )}
+
                         {/* Toggle Payment Details Button */}
                         <button
                           type="button"
@@ -381,9 +431,17 @@ export function ManageParticipantsModal({
 
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm(`Видалити "${p.name}" зі списку учасників?`)) {
-                              onRemoveParticipant(p.id);
+                          onClick={async () => {
+                            const ok = await confirmAction({
+                              title: 'Видалити учасника?',
+                              message: `Видалити "${p.name}" зі списку учасників подорожі?`,
+                              confirmLabel: 'Видалити',
+                              destructive: true,
+                            });
+                            if (!ok) return;
+                            const res = onRemoveParticipant(p.id);
+                            if (res && !res.removed) {
+                              showToast(res.reason || 'Неможливо видалити учасника', 'error');
                             }
                           }}
                           className="p-1.5 text-neutral-400 dark:text-neutral-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-white dark:hover:bg-neutral-700 transition"
@@ -410,7 +468,7 @@ export function ManageParticipantsModal({
                               onClick={() => setEditBankName(bank.name)}
                               className={`px-2 py-1 rounded text-xs font-semibold transition border ${
                                 editBankName.toLowerCase() === bank.name.toLowerCase()
-                                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white shadow-2xs'
+                                  ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 border-neutral-900 dark:border-white shadow-sm'
                                   : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200'
                               }`}
                             >
@@ -443,11 +501,11 @@ export function ManageParticipantsModal({
                       <div>
                         <label className="block text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 mb-1 flex items-center justify-between">
                           <span>Посилання на банку або Monobank Pay (необов'язково)</span>
-                          {editPaymentLink && (
+                          {sanitizeExternalUrl(editPaymentLink) && (
                             <a
-                              href={editPaymentLink}
+                              href={sanitizeExternalUrl(editPaymentLink) || undefined}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="text-[10px] text-accent hover:underline flex items-center gap-0.5"
                             >
                               Перевірити лінк <ExternalLink className="w-2.5 h-2.5" />

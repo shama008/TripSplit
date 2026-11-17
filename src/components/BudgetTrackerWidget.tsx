@@ -24,7 +24,7 @@ export function BudgetTrackerWidget({
 
   if (!budgetSummary.hasBudget) {
     return (
-      <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center shrink-0">
             <TrendingDown className="w-5 h-5 text-accent" />
@@ -42,7 +42,7 @@ export function BudgetTrackerWidget({
         <button
           type="button"
           onClick={onOpenSetBudget}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-accent transition shadow-xs whitespace-nowrap self-stretch sm:self-auto justify-center"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold btn-accent transition shadow-sm whitespace-nowrap self-stretch sm:self-auto justify-center"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Встановити бюджет</span>
@@ -119,7 +119,7 @@ export function BudgetTrackerWidget({
     .join(' ');
 
   return (
-    <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs space-y-5 animate-fade-in-up">
+    <div className="card-theme p-5 sm:p-6 rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-sm space-y-5 animate-fade-in-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export function BudgetTrackerWidget({
         <button
           type="button"
           onClick={onOpenSetBudget}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-neutral-750 transition shadow-2xs self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-neutral-750 transition shadow-sm self-start sm:self-auto"
         >
           <Settings2 className="w-3.5 h-3.5 text-neutral-500" />
           <span>Налаштувати</span>

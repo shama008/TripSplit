@@ -22,6 +22,9 @@ import {
   Lock,
 } from 'lucide-react';
 import { VaultCategory, VaultItem } from '../domain/types';
+import { copyToClipboard } from '../lib/clipboard';
+import { sanitizeExternalUrl, sanitizePhoneHref } from '../lib/sanitize';
+import { useToast } from '../context/ToastContext';
 import {
   VAULT_CATEGORIES,
   filterVaultItems,
@@ -51,11 +54,17 @@ export function VaultTab({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { showToast, confirmAction } = useToast();
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
+  const handleCopy = async (text: string, key: string) => {
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setCopiedKey(key);
+      showToast('Скопійовано у буфер обміну', 'success');
+      setTimeout(() => setCopiedKey(null), 2000);
+    } else {
+      showToast('Не вдалося скопіювати автоматично', 'error');
+    }
   };
 
   const filteredItems = useMemo(() => {
@@ -101,9 +110,9 @@ export function VaultTab({
     return (
       <div
         key={item.id}
-        className={`bg-white dark:bg-neutral-900 rounded-xl border p-5 transition-all shadow-xs hover:shadow-md ${
+        className={`bg-white dark:bg-neutral-900 rounded-xl border p-5 transition-all shadow-sm hover:shadow-md ${
           item.isPinned
-            ? 'border-amber-400/50 dark:border-amber-500/40 bg-amber-500/2 dark:bg-amber-500/5 ring-1 ring-amber-400/20'
+            ? 'border-amber-400/50 dark:border-amber-500/40 bg-amber-500/5 dark:bg-amber-500/5 ring-1 ring-amber-400/20'
             : 'border-neutral-200 dark:border-neutral-800'
         }`}
       >
@@ -153,9 +162,16 @@ export function VaultTab({
               <Pencil className="w-3.5 h-3.5" />
             </button>
             <button
-              onClick={() => {
-                if (window.confirm(`Видалити "${item.title}" із сейфу?`)) {
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: 'Видалити запис із сейфу?',
+                  message: `Видалити "${item.title}" без можливості відновлення?`,
+                  confirmLabel: 'Видалити',
+                  destructive: true,
+                });
+                if (ok) {
                   onDeleteItem(item.id);
+                  showToast(`"${item.title}" видалено з сейфу`, 'info');
                 }
               }}
               className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
@@ -275,14 +291,14 @@ export function VaultTab({
             </div>
           )}
 
-          {item.contactPhone && (
+          {item.contactPhone && sanitizePhoneHref(item.contactPhone) && (
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                 <span className="font-mono-num">{item.contactPhone}</span>
               </span>
               <a
-                href={`tel:${item.contactPhone.replace(/\s+/g, '')}`}
+                href={sanitizePhoneHref(item.contactPhone) || undefined}
                 className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
               >
                 Зателефонувати
@@ -300,11 +316,11 @@ export function VaultTab({
 
         {/* Footer actions: Open link & Share formatted snippet */}
         <div className="flex items-center justify-between pt-3 border-t border-neutral-100 dark:border-neutral-800 text-xs">
-          {item.url ? (
+          {sanitizeExternalUrl(item.url) ? (
             <a
-              href={item.url}
+              href={sanitizeExternalUrl(item.url) || undefined}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-semibold text-neutral-900 dark:text-neutral-100 hover:text-sky-600 dark:hover:text-sky-400 transition"
             >
               <span>Відкрити бронь</span>
@@ -376,7 +392,7 @@ export function VaultTab({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Швидкий пошук: Wi-Fi, пароль, назва апартаментів, номер потяга, адреса..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs sm:text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
           />
         </div>
 
@@ -386,7 +402,7 @@ export function VaultTab({
             onClick={() => setSelectedCategory('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border ${
               selectedCategory === 'all'
-                ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-xs'
+                ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-sm'
                 : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
             }`}
           >
@@ -402,7 +418,7 @@ export function VaultTab({
                 onClick={() => setSelectedCategory(cat)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border ${
                   active
-                    ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-xs'
+                    ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 border-neutral-900 dark:border-white shadow-sm'
                     : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700'
                 }`}
               >

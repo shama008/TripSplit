@@ -1,6 +1,8 @@
-import { Trip, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
+import { Trip, Expense, ExpenseCategory, KITTY_PAYER_ID } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
-import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight, DollarSign } from 'lucide-react';
+import { getCurrencySymbol } from '../domain/currencyRates';
+import { useToast } from '../context/ToastContext';
+import { Receipt, Calendar, CreditCard, ChevronDown, ChevronUp, Plus, Trash2, Pencil, Search, X, PieChart, ListFilter, PiggyBank, ArrowRight, DollarSign } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { ExpensesAnalytics } from './ExpensesAnalytics';
 
@@ -8,7 +10,9 @@ interface ExpensesTabProps {
   trip: Trip;
   totalSpending: number;
   onOpenAddModal: () => void;
+  onEditExpense?: (expense: Expense) => void;
   onDeleteExpense: (expenseId: string) => void;
+  onRestoreExpense?: (expense: Expense) => void;
   kittySummary?: KittySummary;
   onNavigateTab?: (tabId: string) => void;
   onOpenCurrencyRates?: () => void;
@@ -18,7 +22,9 @@ export function ExpensesTab({
   trip,
   totalSpending,
   onOpenAddModal,
+  onEditExpense,
   onDeleteExpense,
+  onRestoreExpense,
   kittySummary,
   onNavigateTab,
   onOpenCurrencyRates,
@@ -28,6 +34,8 @@ export function ExpensesTab({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ExpenseCategory | null>(null);
   const [selectedPayerId, setSelectedPayerId] = useState<string | null>(null);
+  const { confirmAction, showToast } = useToast();
+  const baseSymbol = getCurrencySymbol(trip.baseCurrency);
 
   const getParticipant = (id: string) => {
     return trip.participants.find((p) => p.id === id);
@@ -90,7 +98,7 @@ export function ExpensesTab({
               onClick={() => setActiveView('both')}
               className={`px-2.5 py-1 rounded-lg transition ${
                 activeView === 'both'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -100,7 +108,7 @@ export function ExpensesTab({
               onClick={() => setActiveView('analytics')}
               className={`px-2.5 py-1 rounded-lg transition flex items-center gap-1 ${
                 activeView === 'analytics'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -111,7 +119,7 @@ export function ExpensesTab({
               onClick={() => setActiveView('list')}
               className={`px-2.5 py-1 rounded-lg transition flex items-center gap-1 ${
                 activeView === 'list'
-                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                  ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
@@ -123,7 +131,7 @@ export function ExpensesTab({
           {onOpenCurrencyRates && (
             <button
               onClick={onOpenCurrencyRates}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-750 transition shadow-2xs shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-750 transition shadow-sm shrink-0"
               title="Налаштувати курси валют подорожі"
             >
               <DollarSign className="w-3.5 h-3.5 text-accent" />
@@ -133,7 +141,7 @@ export function ExpensesTab({
 
           <button
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold btn-accent transition shadow-xs shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold btn-accent transition shadow-sm shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Додати чек</span>
@@ -158,7 +166,7 @@ export function ExpensesTab({
 
       {/* Group Kitty Alert / Summary Banner */}
       {kittySummary?.isEnabled && (
-        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold border border-amber-500/30 shrink-0">
               <PiggyBank className="w-5 h-5" />
@@ -169,17 +177,17 @@ export function ExpensesTab({
                   Спільна каса подорожі: <span className="font-mono-num">{kittySummary.balance.toLocaleString('uk-UA')} {trip.baseCurrency}</span>
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono-num">
-                  {kittySummary.refundPerPerson > 0 ? `+${kittySummary.refundPerPerson.toLocaleString('uk-UA')} ₴ кожному` : 'Збалансовано'}
+                  {kittySummary.refundPerPerson > 0 ? `+${kittySummary.refundPerPerson.toLocaleString('uk-UA')} ${baseSymbol} кожному` : 'Збалансовано'}
                 </span>
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Зібрано <span className="font-mono-num">{kittySummary.totalCollected.toLocaleString('uk-UA')} ₴</span> • Витрачено з каси <span className="font-mono-num">{kittySummary.totalSpent.toLocaleString('uk-UA')} ₴</span> • {kittySummary.transactionsCount} чек(ів)
+                Зібрано <span className="font-mono-num">{kittySummary.totalCollected.toLocaleString('uk-UA')} {baseSymbol}</span> • Витрачено з каси <span className="font-mono-num">{kittySummary.totalSpent.toLocaleString('uk-UA')} {baseSymbol}</span> • {kittySummary.transactionsCount} чек(ів)
               </p>
             </div>
           </div>
           <button
             onClick={() => onNavigateTab ? onNavigateTab('kitty') : undefined}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-xs whitespace-nowrap self-stretch sm:self-auto justify-center hover:scale-[1.02] active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm whitespace-nowrap self-stretch sm:self-auto justify-center hover:scale-[1.02] active:scale-[0.98]"
           >
             <span>Деталі каси</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -190,7 +198,7 @@ export function ExpensesTab({
       {/* Filter and Search Bar */}
       {(activeView === 'both' || activeView === 'list') && (
         <div className="space-y-4">
-          <div className="card-theme p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="card-theme p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             {/* Search Input */}
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400" />
@@ -250,7 +258,7 @@ export function ExpensesTab({
           )}
 
           {/* Expenses List */}
-          <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs overflow-hidden">
+          <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
               <h3 className="font-bold text-neutral-900 dark:text-neutral-100 text-sm sm:text-base flex items-center gap-2">
                 <Receipt className="w-4 h-4 text-accent" />
@@ -295,7 +303,15 @@ export function ExpensesTab({
                   return (
                     <div key={exp.id} className="transition hover:bg-neutral-50/60 dark:hover:bg-neutral-800/40">
                       <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setExpandedId(isExpanded ? null : exp.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setExpandedId(isExpanded ? null : exp.id);
+                          }
+                        }}
                         className="p-4 sm:p-5 flex items-center justify-between gap-4 cursor-pointer"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
@@ -342,12 +358,12 @@ export function ExpensesTab({
                           <div className="text-right">
                             <div className="font-semibold font-mono-num text-neutral-900 dark:text-neutral-100 text-base sm:text-lg">
                               {exp.currency === trip.baseCurrency ? (
-                                `${exp.amount.toLocaleString('uk-UA')} ${trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}`
+                                `${exp.amount.toLocaleString('uk-UA')} ${baseSymbol}`
                               ) : (
                                 <span>
                                   {exp.amount} {exp.currency}{' '}
                                   <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 block sm:inline font-mono-num">
-                                    (~{Math.round(amountInBase).toLocaleString('uk-UA')} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency})
+                                    (~{Math.round(amountInBase).toLocaleString('uk-UA')} {baseSymbol})
                                   </span>
                                 </span>
                               )}
@@ -357,11 +373,39 @@ export function ExpensesTab({
                             </span>
                           </div>
 
+                          {onEditExpense && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditExpense(exp);
+                              }}
+                              className="text-neutral-300 hover:text-neutral-700 dark:text-neutral-600 dark:hover:text-neutral-200 p-1 transition"
+                              title="Редагувати чек"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+
                           <button
-                            onClick={(e) => {
+                            type="button"
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              if (confirm(`Видалити витрату "${exp.title}"?`)) {
+                              const ok = await confirmAction({
+                                title: 'Видалити витрату?',
+                                message: `Видалити чек "${exp.title}" (${exp.amount} ${exp.currency})?`,
+                                confirmLabel: 'Видалити',
+                                destructive: true,
+                              });
+                              if (ok) {
                                 onDeleteExpense(exp.id);
+                                showToast(
+                                  `Витрату "${exp.title}" видалено`,
+                                  'info',
+                                  onRestoreExpense
+                                    ? { label: 'Відмінити', onClick: () => onRestoreExpense(exp) }
+                                    : undefined
+                                );
                               }
                             }}
                             className="text-neutral-300 hover:text-rose-500 dark:text-neutral-600 dark:hover:text-rose-400 p-1 transition"

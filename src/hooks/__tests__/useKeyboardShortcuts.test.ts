@@ -54,13 +54,15 @@ describe('useKeyboardShortcuts matcher', () => {
   });
 
   describe('resolveTabShortcut', () => {
-    it('resolves by physical digit code (Digit1 - Digit8)', () => {
+    it('resolves by physical digit code (Digit1 - Digit9)', () => {
       expect(resolveTabShortcut({ code: 'Digit1' })).toBe('landing');
       expect(resolveTabShortcut({ code: 'Digit2' })).toBe('overview');
       expect(resolveTabShortcut({ code: 'Digit3' })).toBe('itinerary');
-      expect(resolveTabShortcut({ code: 'Digit5' })).toBe('expenses');
-      expect(resolveTabShortcut({ code: 'Digit6' })).toBe('kitty');
-      expect(resolveTabShortcut({ code: 'Digit7' })).toBe('settlements');
+      expect(resolveTabShortcut({ code: 'Digit5' })).toBe('vault');
+      expect(resolveTabShortcut({ code: 'Digit6' })).toBe('expenses');
+      expect(resolveTabShortcut({ code: 'Digit7' })).toBe('kitty');
+      expect(resolveTabShortcut({ code: 'Digit8' })).toBe('settlements');
+      expect(resolveTabShortcut({ code: 'Digit9' })).toBe('ideas');
     });
 
     it('resolves by numpad code', () => {
@@ -69,7 +71,7 @@ describe('useKeyboardShortcuts matcher', () => {
 
     it('resolves by logical string key', () => {
       expect(resolveTabShortcut({ key: '2' })).toBe('overview');
-      expect(resolveTabShortcut({ key: '9' })).toBe('vault');
+      expect(resolveTabShortcut({ key: '9' })).toBe('ideas');
       expect(resolveTabShortcut({ key: '0' })).toBeUndefined();
     });
   });

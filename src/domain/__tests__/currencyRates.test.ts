@@ -4,6 +4,7 @@ import {
   getTripExchangeRate,
   convertAmount,
   formatCurrencyAmount,
+  getCurrencySymbol,
 } from '../currencyRates';
 
 describe('currencyRates engine', () => {
@@ -57,5 +58,19 @@ describe('currencyRates engine', () => {
   it('converts amounts using custom rates', () => {
     const converted = convertAmount(100, 'EUR', 'UAH', { EUR: 45 }, 'UAH');
     expect(converted).toBe(4500);
+  });
+
+  it('converts cross-currency pairs accurately using a unified baseCurrency', () => {
+    // 100 EUR -> USD when baseCurrency is UAH and rates are 1 EUR = 45 UAH, 1 USD = 40 UAH -> 4500 / 40 = 112.5 USD
+    const converted = convertAmount(100, 'EUR', 'USD', { EUR: 45, USD: 40 }, 'UAH');
+    expect(converted).toBe(112.5);
+  });
+
+  it('returns correct short symbols for supported currencies', () => {
+    expect(getCurrencySymbol('UAH')).toBe('₴');
+    expect(getCurrencySymbol('EUR')).toBe('€');
+    expect(getCurrencySymbol('USD')).toBe('$');
+    expect(getCurrencySymbol('PLN')).toBe('zł');
+    expect(getCurrencySymbol('GBP')).toBe('£');
   });
 });

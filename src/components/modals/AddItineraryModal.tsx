@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trip, ItineraryItem } from '../../domain/types';
+import { getCurrencySymbol } from '../../domain/currencyRates';
 import { X, Calendar } from 'lucide-react';
 
 interface AddItineraryModalProps {
@@ -12,10 +13,9 @@ interface AddItineraryModalProps {
 const inputCls = 'w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 dark:focus:border-neutral-500 transition';
 
 export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItineraryModalProps) {
-  if (!isOpen) return null;
-
   const existingDays = Array.from(new Set(trip.itinerary.map((i) => i.dayNumber))).sort();
   const maxDay = existingDays.length > 0 ? Math.max(...existingDays) : 1;
+  const currencySymbol = getCurrencySymbol(trip.baseCurrency);
 
   const [dayNumber, setDayNumber] = useState<number>(1);
   const [time, setTime] = useState('12:00');
@@ -23,6 +23,19 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
   const [location, setLocation] = useState('');
   const [costEstimate, setCostEstimate] = useState<number>(0);
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setDayNumber(1);
+      setTime('12:00');
+      setTitle('');
+      setLocation('');
+      setCostEstimate(0);
+      setNotes('');
+    }
+  }, [isOpen, trip.id]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +55,13 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Додати пункт маршруту"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-md w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -127,7 +146,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
 
           <div>
             <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-              Орієнтовний бюджет на групу (₴, якщо є)
+              Орієнтовний бюджет на групу ({currencySymbol}, якщо є)
             </label>
             <input
               type="number"
@@ -159,7 +178,7 @@ export function AddItineraryModal({ isOpen, onClose, trip, onAddItem }: AddItine
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg text-xs font-semibold bg-neutral-950 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900 shadow-xs transition"
+              className="px-5 py-2 rounded-lg text-xs font-semibold bg-neutral-950 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900 shadow-sm transition"
             >
               Додати в маршрут
             </button>

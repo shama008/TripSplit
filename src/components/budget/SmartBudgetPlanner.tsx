@@ -101,7 +101,7 @@ export function SmartBudgetPlanner({
             onClick={() => onChangeComfortLevel('economy')}
             className={`px-2 py-1 rounded-md font-medium transition ${
               comfortLevel === 'economy'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
             }`}
           >
@@ -112,7 +112,7 @@ export function SmartBudgetPlanner({
             onClick={() => onChangeComfortLevel('standard')}
             className={`px-2 py-1 rounded-md font-medium transition ${
               comfortLevel === 'standard'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
             }`}
           >
@@ -123,7 +123,7 @@ export function SmartBudgetPlanner({
             onClick={() => onChangeComfortLevel('comfort')}
             className={`px-2 py-1 rounded-md font-medium transition ${
               comfortLevel === 'comfort'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-2xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-semibold shadow-sm'
                 : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
             }`}
           >
@@ -135,7 +135,7 @@ export function SmartBudgetPlanner({
       {/* 4 Pillars Grid: Accommodation, Transport, Food, Entertainment */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {/* 1. Accommodation */}
-        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-2xs">
+        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
               <span className="w-5 h-5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -166,7 +166,7 @@ export function SmartBudgetPlanner({
         </div>
 
         {/* 2. Transport */}
-        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-2xs">
+        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
               <span className="w-5 h-5 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
@@ -195,7 +195,7 @@ export function SmartBudgetPlanner({
         </div>
 
         {/* 3. Food & Drinks */}
-        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-2xs">
+        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
               <span className="w-5 h-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -226,7 +226,7 @@ export function SmartBudgetPlanner({
         </div>
 
         {/* 4. Entertainment */}
-        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-2xs">
+        <div className="p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-700 space-y-1.5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
               <span className="w-5 h-5 rounded-md bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
@@ -371,7 +371,7 @@ export function SmartBudgetPlanner({
       )}
 
       {/* Summary KPI Banner */}
-      <div className="p-3 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-between shadow-xs">
+      <div className="p-3 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-between shadow-sm">
         <div>
           <span className="text-[10px] uppercase font-semibold text-neutral-400 dark:text-neutral-500 tracking-wider block">
             Загальний прорахований бюджет

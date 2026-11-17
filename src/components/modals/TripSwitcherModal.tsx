@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Trip } from '../../domain/types';
+import { getCurrencySymbol } from '../../domain/currencyRates';
+import { useToast } from '../../context/ToastContext';
 import {
   X,
   Compass,
@@ -40,9 +42,10 @@ export function TripSwitcherModal({
   onOpenTemplates,
   onResetDemo,
 }: TripSwitcherModalProps) {
-  if (!isOpen) return null;
-
   const [searchQuery, setSearchQuery] = useState('');
+  const { confirmAction, showToast } = useToast();
+
+  if (!isOpen) return null;
 
   const filteredTrips = trips.filter((t) => {
     if (!searchQuery.trim()) return true;
@@ -54,7 +57,13 @@ export function TripSwitcherModal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Мої подорожі"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-2xl w-full shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 animate-fade-in-up">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -99,7 +108,7 @@ export function TripSwitcherModal({
                 onClose();
                 onCreateTrip();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 hover:bg-neutral-800 transition shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 hover:bg-neutral-800 transition shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Нова подорож</span>
@@ -198,7 +207,7 @@ export function TripSwitcherModal({
                   <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-neutral-100 dark:border-neutral-800 shrink-0">
                     <div className="text-left sm:text-right">
                       <div className="text-base font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
-                        {Math.round(totalSpending).toLocaleString('uk-UA')} {item.baseCurrency === 'UAH' ? '₴' : item.baseCurrency}
+                        {Math.round(totalSpending).toLocaleString('uk-UA')} {getCurrencySymbol(item.baseCurrency)}
                       </div>
                       <span className="text-[10px] text-neutral-400 uppercase font-semibold">Бюджет витрат</span>
                     </div>
@@ -230,9 +239,16 @@ export function TripSwitcherModal({
                       <button
                         type="button"
                         disabled={trips.length <= 1}
-                        onClick={() => {
-                          if (confirm(`Видалити подорож "${item.name}"?`)) {
+                        onClick={async () => {
+                          const ok = await confirmAction({
+                            title: 'Видалити подорож?',
+                            message: `Подорож "${item.name}" та всі її витрати будуть видалені назавжди.`,
+                            confirmLabel: 'Видалити',
+                            destructive: true,
+                          });
+                          if (ok) {
                             onDeleteTrip(item.id);
+                            showToast(`Подорож "${item.name}" видалено`, 'info');
                           }
                         }}
                         className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-30 disabled:hover:text-neutral-400 transition border border-neutral-200/80 dark:border-neutral-800"
@@ -252,9 +268,16 @@ export function TripSwitcherModal({
         <div className="px-6 py-3.5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 flex items-center justify-between text-xs">
           <button
             type="button"
-            onClick={() => {
-              if (confirm('Скинути всі збережені поїздки до початкових демо-шаблонів?')) {
+            onClick={async () => {
+              const ok = await confirmAction({
+                title: 'Скинути демо-дані?',
+                message: 'Усі ваші збережені локальні подорожі буде замінено на стандартні демо-шаблони.',
+                confirmLabel: 'Скинути',
+                destructive: true,
+              });
+              if (ok) {
                 onResetDemo();
+                showToast('Демо-дані відновлено', 'info');
                 onClose();
               }
             }}

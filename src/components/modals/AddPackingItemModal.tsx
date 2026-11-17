@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trip, PackingCategory, PackingItem } from '../../domain/types';
 import { X, CheckSquare } from 'lucide-react';
 
@@ -22,12 +22,21 @@ const CATEGORIES: { id: PackingCategory; label: string }[] = [
 const inputCls = 'w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 dark:focus:border-neutral-500 transition';
 
 export function AddPackingItemModal({ isOpen, onClose, trip, onAddItem }: AddPackingItemModalProps) {
-  if (!isOpen) return null;
-
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<PackingCategory>('gear');
   const [isGroupItem, setIsGroupItem] = useState(true);
   const [assignedToId, setAssignedToId] = useState<string>(trip.participants[0]?.id || '');
+
+  useEffect(() => {
+    if (isOpen) {
+      setTitle('');
+      setCategory('gear');
+      setIsGroupItem(true);
+      setAssignedToId(trip.participants[0]?.id || '');
+    }
+  }, [isOpen, trip.id]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +53,13 @@ export function AddPackingItemModal({ isOpen, onClose, trip, onAddItem }: AddPac
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Додати річ у чек-лист"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-md w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -129,7 +144,7 @@ export function AddPackingItemModal({ isOpen, onClose, trip, onAddItem }: AddPac
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-lg text-xs font-semibold bg-neutral-950 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900 shadow-xs transition"
+              className="px-5 py-2 rounded-lg text-xs font-semibold bg-neutral-950 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900 shadow-sm transition"
             >
               Додати в список
             </button>

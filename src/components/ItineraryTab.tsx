@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Trip } from '../domain/types';
+import { getCurrencySymbol } from '../domain/currencyRates';
 import {
   Clock,
   MapPin,
@@ -62,7 +63,7 @@ export function ItineraryTab({
                 onClick={() => setViewMode('both')}
                 className={`px-2.5 py-1 rounded-lg transition flex items-center gap-1 ${
                   viewMode === 'both'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
                 }`}
               >
@@ -74,7 +75,7 @@ export function ItineraryTab({
                 onClick={() => setViewMode('map')}
                 className={`px-2.5 py-1 rounded-lg transition flex items-center gap-1 ${
                   viewMode === 'map'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
                 }`}
               >
@@ -86,7 +87,7 @@ export function ItineraryTab({
                 onClick={() => setViewMode('list')}
                 className={`px-2.5 py-1 rounded-lg transition flex items-center gap-1 ${
                   viewMode === 'list'
-                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs'
+                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm'
                     : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
                 }`}
               >
@@ -98,7 +99,7 @@ export function ItineraryTab({
 
           <button
             onClick={onOpenAddModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 transition shadow-xs shrink-0"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 transition shadow-sm shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Додати активність</span>
@@ -137,7 +138,7 @@ export function ItineraryTab({
               {days.map((dayNum) => {
                 const items = trip.itinerary.filter((i) => i.dayNumber === dayNum);
                 return (
-                  <div key={dayNum} className="card-theme rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs overflow-hidden">
+                  <div key={dayNum} className="card-theme rounded-xl border border-neutral-200/80 dark:border-neutral-800 shadow-sm overflow-hidden">
                     <div className="bg-neutral-50 dark:bg-neutral-800/60 px-5 py-3 border-b border-neutral-200 dark:border-neutral-700/80 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="w-6 h-6 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-center font-bold text-xs">
@@ -159,8 +160,16 @@ export function ItineraryTab({
                         return (
                           <div
                             key={item.id}
+                            role="button"
+                            tabIndex={0}
                             onClick={() => {
                               setSelectedItemId(isSelected ? null : item.id);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedItemId(isSelected ? null : item.id);
+                              }
                             }}
                             className={`p-4 sm:p-5 flex items-start justify-between gap-4 cursor-pointer transition hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 ${
                               isSelected
@@ -225,7 +234,7 @@ export function ItineraryTab({
                               {item.costEstimate && item.costEstimate > 0 ? (
                                 <div className="text-right">
                                   <span className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 font-mono-num">
-                                    ~{item.costEstimate.toLocaleString('uk-UA')} ₴
+                                    ~{item.costEstimate.toLocaleString('uk-UA')} {getCurrencySymbol(trip.baseCurrency)}
                                   </span>
                                   <p className="text-[10px] text-neutral-400 dark:text-neutral-500">бюджет</p>
                                 </div>

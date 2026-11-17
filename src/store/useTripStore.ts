@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Trip,
   SettlementPayment,
@@ -11,6 +11,7 @@ import {
   TripBudget,
   VaultItem,
 } from '../domain/types';
+import { sanitizeExternalUrl } from '../lib/sanitize';
 import { DEMO_TRIP } from '../domain/demoData';
 import {
   getInitialTrips,
@@ -25,6 +26,7 @@ import { getDefaultRateToBase } from '../domain/currencyRates';
 
 const TRIPS_COLLECTION_KEY = 'tripsplit_trips_collection_v2';
 const ACTIVE_TRIP_ID_KEY = 'tripsplit_active_trip_id_v2';
+const ACTIVE_PARTICIPANT_MAP_KEY = 'tripsplit_active_participant_v1';
 const LEGACY_TRIP_KEY = 'tripsplit_active_trip_v1';
 
 const AVATAR_COLORS = [
@@ -144,13 +146,29 @@ export function useTripStore() {
     return trips[0]?.id || DEMO_TRIP.id;
   });
 
-  // Save trips collection to localStorage
-  useEffect(() => {
+  // Save trips collection to localStorage (debounced slightly & catch QuotaExceeded)
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+
+  const [activeParticipantByTrip, setActiveParticipantByTrip] = useState<Record<string, string>>(() => {
     try {
-      localStorage.setItem(TRIPS_COLLECTION_KEY, JSON.stringify(trips));
-    } catch (e) {
-      console.error('Failed to save trips collection to localStorage', e);
+      const raw = localStorage.getItem(ACTIVE_PARTICIPANT_MAP_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
     }
+  });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem(TRIPS_COLLECTION_KEY, JSON.stringify(trips));
+        setStorageWarning(null);
+      } catch (e) {
+        console.error('Failed to save trips collection to localStorage', e);
+        setStorageWarning('Сховище браузера переповнене — нові зміни можуть не зберегтися. Експортуйте бекап JSON.');
+      }
+    }, 150);
+    return () => clearTimeout(timer);
   }, [trips]);
 
   // Save active trip id to localStorage
@@ -162,11 +180,54 @@ export function useTripStore() {
     }
   }, [activeTripId]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_PARTICIPANT_MAP_KEY, JSON.stringify(activeParticipantByTrip));
+    } catch {
+      // ignore
+    }
+  }, [activeParticipantByTrip]);
+
+  // Cross-tab synchronization
+  useEffect(() => {
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === TRIPS_COLLECTION_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as Trip[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setTrips(parsed.map(sanitizeTripData));
+          }
+        } catch {
+          // ignore malformed event
+        }
+      } else if (e.key === ACTIVE_TRIP_ID_KEY && e.newValue) {
+        setActiveTripId(e.newValue);
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
+    return () => window.removeEventListener('storage', handleStorageSync);
+  }, []);
+
   // Current active trip
   const trip = useMemo(() => {
     const found = trips.find((t) => t.id === activeTripId);
     return found || trips[0] || DEMO_TRIP;
   }, [trips, activeTripId]);
+
+  const activeParticipantId = useMemo(() => {
+    const stored = activeParticipantByTrip[trip.id];
+    if (stored && trip.participants.some((p) => p.id === stored)) {
+      return stored;
+    }
+    return trip.participants[0]?.id || '';
+  }, [activeParticipantByTrip, trip]);
+
+  const setActiveParticipantForTrip = useCallback(
+    (participantId: string) => {
+      setActiveParticipantByTrip((prev) => ({ ...prev, [trip.id]: participantId }));
+    },
+    [trip.id]
+  );
 
   // Helper to mutate active trip
   const updateActiveTrip = (updater: (prev: Trip) => Trip) => {
@@ -271,16 +332,23 @@ export function useTripStore() {
     id: string,
     details: { cardNumber?: string; bankName?: string; paymentLink?: string; iban?: string }
   ) => {
+    const safeLink =
+      details.paymentLink !== undefined
+        ? details.paymentLink.trim()
+          ? sanitizeExternalUrl(details.paymentLink.trim()) ?? undefined
+          : undefined
+        : undefined;
+
     updateActiveTrip((prev) => ({
       ...prev,
       participants: prev.participants.map((p) =>
         p.id === id
           ? {
               ...p,
-              cardNumber: details.cardNumber !== undefined ? details.cardNumber.trim() : p.cardNumber,
-              bankName: details.bankName !== undefined ? details.bankName.trim() : p.bankName,
-              paymentLink: details.paymentLink !== undefined ? details.paymentLink.trim() : p.paymentLink,
-              iban: details.iban !== undefined ? details.iban.trim() : p.iban,
+              cardNumber: details.cardNumber !== undefined ? details.cardNumber.trim() || undefined : p.cardNumber,
+              bankName: details.bankName !== undefined ? details.bankName.trim() || undefined : p.bankName,
+              paymentLink: details.paymentLink !== undefined ? safeLink : p.paymentLink,
+              iban: details.iban !== undefined ? details.iban.trim() || undefined : p.iban,
             }
           : p
       ),
@@ -288,13 +356,24 @@ export function useTripStore() {
     }));
   };
 
-  // Add new participant
-  const addParticipant = (name: string) => {
-    if (!name.trim()) return;
+  // Add new participant (supports name string or rich friend profile)
+  const addParticipant = (
+    input: string | (Omit<Participant, 'id' | 'avatarColor'> & { avatarColor?: string })
+  ) => {
+    const rawName = typeof input === 'string' ? input : input.name;
+    if (!rawName.trim()) return;
+
+    const details: Partial<Omit<Participant, 'id'>> = typeof input === 'string' ? {} : input;
     const newParticipant: Participant = {
-      id: `p-${Date.now()}`,
-      name: name.trim(),
-      avatarColor: AVATAR_COLORS[trip.participants.length % AVATAR_COLORS.length],
+      id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      name: rawName.trim(),
+      email: details.email,
+      avatarColor:
+        details.avatarColor || AVATAR_COLORS[trip.participants.length % AVATAR_COLORS.length],
+      bankName: details.bankName,
+      cardNumber: details.cardNumber,
+      paymentLink: details.paymentLink ? sanitizeExternalUrl(details.paymentLink) ?? undefined : undefined,
+      iban: details.iban,
     };
     updateActiveTrip((prev) => ({
       ...prev,
@@ -303,17 +382,40 @@ export function useTripStore() {
     }));
   };
 
-  // Remove participant
-  const removeParticipant = (id: string) => {
+  // Remove participant (guards financial ledger invariant!)
+  const removeParticipant = (id: string): { removed: boolean; reason?: string } => {
     if (trip.participants.length <= 2) {
-      alert('У подорожі має бути щонайменше 2 учасники!');
-      return;
+      return { removed: false, reason: 'У подорожі має бути щонайменше 2 учасники!' };
     }
+
+    const hasFinancialActivity =
+      trip.expenses.some(
+        (e) =>
+          e.paidById === id ||
+          e.splits.some((s) => s.participantId === id && s.amount > 0)
+      ) ||
+      trip.settlements.some(
+        (s) => s.fromParticipantId === id || s.toParticipantId === id
+      );
+
+    if (hasFinancialActivity) {
+      return {
+        removed: false,
+        reason: 'Неможливо видалити учасника, який бере участь у чеках або переказах — це зламає баланс групи.',
+      };
+    }
+
     updateActiveTrip((prev) => ({
       ...prev,
       participants: prev.participants.filter((p) => p.id !== id),
+      packingList: prev.packingList.map((item) =>
+        item.assignedToParticipantId === id
+          ? { ...item, assignedToParticipantId: undefined }
+          : item
+      ),
       updatedAt: new Date().toISOString(),
     }));
+    return { removed: true };
   };
 
   // Add new expense
@@ -321,6 +423,15 @@ export function useTripStore() {
     updateActiveTrip((prev) => ({
       ...prev,
       expenses: [newExpense, ...prev.expenses],
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  // Update existing expense
+  const updateExpense = (updatedExpense: Expense) => {
+    updateActiveTrip((prev) => ({
+      ...prev,
+      expenses: prev.expenses.map((e) => (e.id === updatedExpense.id ? updatedExpense : e)),
       updatedAt: new Date().toISOString(),
     }));
   };
@@ -546,6 +657,7 @@ export function useTripStore() {
     const now = new Date().toISOString();
     const newItem: VaultItem = {
       ...item,
+      url: item.url ? sanitizeExternalUrl(item.url) ?? undefined : undefined,
       id: `vault-${Date.now()}`,
       tripId: trip.id,
       createdAt: now,
@@ -563,10 +675,14 @@ export function useTripStore() {
     updates: Partial<Omit<VaultItem, 'id' | 'tripId' | 'createdAt'>>
   ) => {
     const now = new Date().toISOString();
+    const safeUpdates =
+      updates.url !== undefined
+        ? { ...updates, url: updates.url ? sanitizeExternalUrl(updates.url) ?? undefined : undefined }
+        : updates;
     updateActiveTrip((prev) => ({
       ...prev,
       vaultItems: (prev.vaultItems || []).map((item) =>
-        item.id === id ? { ...item, ...updates, updatedAt: now } : item
+        item.id === id ? { ...item, ...safeUpdates, updatedAt: now } : item
       ),
       updatedAt: now,
     }));
@@ -623,6 +739,9 @@ export function useTripStore() {
     trips,
     activeTripId,
     trip,
+    activeParticipantId,
+    setActiveParticipantForTrip,
+    storageWarning,
     setTrip,
     switchTrip,
     createTrip,
@@ -636,6 +755,7 @@ export function useTripStore() {
     addParticipant,
     removeParticipant,
     addExpense,
+    updateExpense,
     deleteExpense,
     addPackingItem,
     togglePackingItem,

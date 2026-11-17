@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Trip, CurrencyCode } from '../../domain/types';
+import { useToast } from '../../context/ToastContext';
 import { X, Calendar, MapPin, Compass, Check } from 'lucide-react';
 
 interface EditTripModalProps {
@@ -22,6 +23,7 @@ export function EditTripModal({
   trip,
   onUpdateTrip,
 }: EditTripModalProps) {
+  const { showToast } = useToast();
   const [name, setName] = useState(trip.name);
   const [destination, setDestination] = useState(trip.destination);
   const [description, setDescription] = useState(trip.description || '');
@@ -51,6 +53,10 @@ export function EditTripModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (startDate && endDate && endDate < startDate) {
+      showToast('Дата закінчення не може бути раніше дати початку', 'warning');
+      return;
+    }
 
     onUpdateTrip({
       name: name.trim(),
@@ -71,7 +77,13 @@ export function EditTripModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Редагувати подорож"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="card-theme rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -233,7 +245,7 @@ export function EditTripModal({
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold btn-accent transition shadow-xs"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold btn-accent transition shadow-sm"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Зберегти зміни</span>

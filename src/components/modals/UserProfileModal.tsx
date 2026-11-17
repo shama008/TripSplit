@@ -23,6 +23,8 @@ import {
   Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { formatCardNumber } from '../../domain/calculator/paymentHelper';
+import { sanitizeExternalUrl } from '../../lib/sanitize';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -57,9 +59,11 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
       setAvatarColor(user.avatarColor);
       setBio(user.bio ?? '');
       setBankName(user.bankName ?? '');
-      setCardNumber(user.cardNumber ?? '');
+      setCardNumber(user.cardNumber ? formatCardNumber(user.cardNumber) : '');
       setPaymentLink(user.paymentLink ?? '');
       setIban(user.iban ?? '');
+      setError(null);
+      setSuccess(false);
     }
   }, [user, isOpen]);
 
@@ -69,6 +73,12 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
     e.preventDefault();
     if (!fullName.trim()) {
       setError("Ім'я не може бути порожнім");
+      return;
+    }
+    const trimmedLink = paymentLink.trim();
+    const safeLink = trimmedLink ? sanitizeExternalUrl(trimmedLink) : undefined;
+    if (trimmedLink && !safeLink) {
+      setError('Посилання на оплату має починатися з https:// або http://');
       return;
     }
     setLoading(true);
@@ -81,7 +91,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
       bio: bio.trim() || undefined,
       bankName: bankName.trim() || undefined,
       cardNumber: cardNumber.trim() || undefined,
-      paymentLink: paymentLink.trim() || undefined,
+      paymentLink: safeLink || undefined,
       iban: iban.trim() || undefined,
     });
 
@@ -100,7 +110,13 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Мій кабінет"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50 shrink-0">
@@ -161,7 +177,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Ваше ім'я та прізвище"
-                className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
               />
             </div>
 
@@ -176,7 +192,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                 placeholder="Пристрасний мандрівник, люблю гори..."
                 rows={2}
                 maxLength={200}
-                className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition resize-none"
+                className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition resize-none"
               />
             </div>
 
@@ -214,8 +230,8 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                     type="text"
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
-                    placeholder="Monobank / Приват / ПУМБand"
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                    placeholder="Monobank / Приват / ПУМБ"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
                   />
                 </div>
                 <div>
@@ -225,9 +241,9 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                   <input
                     type="text"
                     value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').slice(0, 16))}
+                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                     placeholder="4441 1111 1111 1111"
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
                   />
                 </div>
                 <div>
@@ -239,7 +255,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                     value={paymentLink}
                     onChange={(e) => setPaymentLink(e.target.value)}
                     placeholder="https://send.monobank.ua/..."
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
                   />
                 </div>
                 <div>
@@ -251,7 +267,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
                     value={iban}
                     onChange={(e) => setIban(e.target.value.toUpperCase().replace(/\s/g, ''))}
                     placeholder="UA213204490001234..."
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
                   />
                 </div>
               </div>
@@ -273,7 +289,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
           </div>
 
           {/* Footer */}
-          <div className="sticky bottom-0 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xs border-t border-neutral-100 dark:border-neutral-800 p-4 flex items-center gap-3">
+          <div className="sticky bottom-0 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-sm border-t border-neutral-100 dark:border-neutral-800 p-4 flex items-center gap-3">
             <button
               type="submit"
               disabled={loading}

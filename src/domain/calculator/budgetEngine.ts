@@ -46,33 +46,42 @@ export function calculateTripDurationDays(trip: Trip): number {
   if (trip.startDate && trip.endDate) {
     const start = new Date(trip.startDate);
     const end = new Date(trip.endDate);
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-    if (!isNaN(diffDays) && diffDays > 0) return diffDays;
+    const diffMs = end.getTime() - start.getTime();
+    if (!isNaN(diffMs) && diffMs >= 0) {
+      const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24)) + 1;
+      if (diffDays > 0) return Math.min(365, diffDays);
+    }
   }
 
   // Fallback to max day in itinerary
   if (trip.itinerary && trip.itinerary.length > 0) {
     const maxDay = Math.max(...trip.itinerary.map((i) => i.dayNumber));
-    if (maxDay > 0) return maxDay;
+    if (maxDay > 0) return Math.min(365, maxDay);
   }
 
   return 3; // Default reasonable trip duration
 }
 
 /**
- * Calculates days elapsed based on trip expense dates or duration
+ * Calculates days elapsed based on trip date span (from startDate to last expense date)
+ * or number of distinct active spending days when startDate is unavailable.
  */
 export function calculateDaysElapsed(trip: Trip, totalDuration: number): number {
   if (trip.expenses.length === 0) return 1;
 
-  // Extract unique sorted expense dates
   const dates = Array.from(new Set(trip.expenses.map((e) => e.date).filter(Boolean))).sort();
-  if (dates.length > 0) {
-    return Math.min(totalDuration, Math.max(1, dates.length));
+  if (dates.length === 0) return 1;
+
+  if (trip.startDate) {
+    const startMs = new Date(trip.startDate).getTime();
+    const lastExpMs = new Date(dates[dates.length - 1]).getTime();
+    if (!isNaN(startMs) && !isNaN(lastExpMs) && lastExpMs >= startMs) {
+      const spanDays = Math.floor((lastExpMs - startMs) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.min(totalDuration, Math.max(1, spanDays));
+    }
   }
 
-  return 1;
+  return Math.min(totalDuration, Math.max(1, dates.length));
 }
 
 /**
@@ -170,9 +179,30 @@ export function calculateBudgetSummary(trip: Trip): BudgetSummary {
     };
   }).filter((c) => c.spent > 0 || (c.budgetCap && c.budgetCap > 0));
 
-  // Generate Burn-down Chart Points (Day 0 to Day N)
+  // Generate Burn-down Chart Points (Day 0 to Day N) using actual expense dates
   const burnDownChartPoints: BurnDownPoint[] = [];
   const idealStep = hasBudget ? totalBudget / tripDurationDays : 0;
+
+  // Map actual expenses onto trip day index 1..daysElapsed
+  const spendByDay: Record<number, number> = {};
+  const startMs = trip.startDate ? new Date(trip.startDate).getTime() : NaN;
+  const uniqueDates = Array.from(new Set(trip.expenses.map((e) => e.date).filter(Boolean))).sort();
+
+  for (const exp of trip.expenses) {
+    const amountInBase = exp.amount * (exp.exchangeRateToBase > 0 ? exp.exchangeRateToBase : 1);
+    let dayIdx = 1;
+    if (!isNaN(startMs) && exp.date) {
+      const expMs = new Date(exp.date).getTime();
+      if (!isNaN(expMs)) {
+        const diff = Math.floor((expMs - startMs) / (1000 * 60 * 60 * 24)) + 1;
+        dayIdx = Math.min(daysElapsed, Math.max(1, diff));
+      }
+    } else if (exp.date) {
+      const idx = uniqueDates.indexOf(exp.date);
+      dayIdx = idx !== -1 ? Math.min(daysElapsed, idx + 1) : 1;
+    }
+    spendByDay[dayIdx] = (spendByDay[dayIdx] || 0) + amountInBase;
+  }
 
   // Day 0: Start of trip
   burnDownChartPoints.push({
@@ -182,15 +212,13 @@ export function calculateBudgetSummary(trip: Trip): BudgetSummary {
     actualRemaining: totalBudget,
   });
 
-  // Calculate cumulative spend by day
+  // Calculate real cumulative spend by day
   let runningSpend = 0;
   for (let day = 1; day <= tripDurationDays; day++) {
-    const idealRemaining = Math.max(0, Math.round(totalBudget - (idealStep * day)));
+    const idealRemaining = Math.max(0, Math.round(totalBudget - idealStep * day));
 
     if (day <= daysElapsed) {
-      // Interpolate or assign spend proportionally up to daysElapsed
-      const dayPortion = totalSpent / daysElapsed;
-      runningSpend += dayPortion;
+      runningSpend += spendByDay[day] || 0;
       const actualRemaining = Math.round(totalBudget - runningSpend);
 
       burnDownChartPoints.push({
@@ -200,7 +228,6 @@ export function calculateBudgetSummary(trip: Trip): BudgetSummary {
         actualRemaining,
       });
     } else {
-      // Future days only have ideal curve
       burnDownChartPoints.push({
         dayNumber: day,
         dayLabel: `День ${day}`,

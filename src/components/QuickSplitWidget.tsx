@@ -65,7 +65,7 @@ export function QuickSplitWidget({ trip }: QuickSplitWidgetProps) {
   const calculatedTotal = results.reduce((sum, r) => sum + r.amount, 0);
 
   return (
-    <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5 sm:p-6 transition-colors">
+    <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-5 sm:p-6 transition-colors">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <Calculator className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
@@ -153,7 +153,7 @@ export function QuickSplitWidget({ trip }: QuickSplitWidgetProps) {
           {results.map((res, i) => (
             <div
               key={i}
-              className="bg-white dark:bg-neutral-900 p-3 rounded-lg border border-neutral-200/80 dark:border-neutral-800 shadow-2xs"
+              className="bg-white dark:bg-neutral-900 p-3 rounded-lg border border-neutral-200/80 dark:border-neutral-800 shadow-sm"
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="font-semibold text-neutral-900 dark:text-neutral-100 text-xs">{res.name}</span>

@@ -33,7 +33,7 @@ export function IdeasTab({ onSelectTemplate, currentTripId }: IdeasTabProps) {
           return (
             <div
               key={tmpl.id}
-              className={`bg-white dark:bg-neutral-900 rounded-xl border transition p-6 flex flex-col justify-between shadow-xs ${
+              className={`bg-white dark:bg-neutral-900 rounded-xl border transition p-6 flex flex-col justify-between shadow-sm ${
                 isActive
                   ? 'border-indigo-500 dark:border-indigo-500 ring-2 ring-indigo-500/20'
                   : 'border-neutral-200 dark:border-neutral-800'
@@ -108,7 +108,7 @@ export function IdeasTab({ onSelectTemplate, currentTripId }: IdeasTabProps) {
 
               <button
                 onClick={() => onSelectTemplate(tmpl.id)}
-                className={`w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs ${
+                className={`w-full py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm ${
                   isActive
                     ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                     : 'bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-700 dark:hover:bg-neutral-300 text-white dark:text-neutral-900'

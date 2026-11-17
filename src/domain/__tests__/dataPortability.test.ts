@@ -112,6 +112,31 @@ describe('dataPortability', () => {
       // Title with comma and quotes should be properly escaped
       expect(csv).toContain('"Обід, кафе ""Сонце"""');
     });
+
+    it('neutralizes CSV formula injection payloads (CWE-1236)', () => {
+      const trip = makeMiniTrip({
+        expenses: [
+          {
+            id: 'e-formula',
+            tripId: 'test-trip-1',
+            title: '=CMD("calc")',
+            category: 'other',
+            amount: 50,
+            currency: 'UAH',
+            exchangeRateToBase: 1,
+            paidById: 'p1',
+            splitType: 'equal',
+            splits: [],
+            date: '2026-07-01',
+            notes: '+123-evil',
+            createdAt: '2026-07-01T10:00:00Z',
+          },
+        ],
+      });
+      const csv = exportExpensesToCsv(trip);
+      expect(csv).toContain(`"'=CMD(""calc"")"`);
+      expect(csv).toContain(`'+123-evil`);
+    });
   });
 
   describe('exportTripToJson / serializeTripBackup', () => {
@@ -167,6 +192,51 @@ describe('dataPortability', () => {
       expect(result.success).toBe(true);
       expect(result.warnings.length).toBeGreaterThan(0);
       expect(result.warnings[0]).toContain('обгортки');
+    });
+
+    it('sanitizes dangerous URLs, clamps invalid coordinates and unifies tripId on import', () => {
+      const maliciousTrip = makeMiniTrip({
+        participants: [
+          {
+            id: 'p1',
+            name: 'Тарас',
+            avatarColor: '#10b981',
+            paymentLink: 'javascript:alert(1)',
+          },
+          { id: 'p2', name: 'Оля', avatarColor: '#8b5cf6' },
+        ],
+        itinerary: [
+          {
+            id: 'it-1',
+            tripId: 'wrong-id',
+            dayNumber: 1,
+            title: 'Точка',
+            lat: 999,
+            lng: 24.5,
+            status: 'planned',
+          },
+        ],
+        vaultItems: [
+          {
+            id: 'v1',
+            tripId: 'wrong-id',
+            title: 'Фішинг',
+            category: 'links',
+            url: 'javascript:alert(document.cookie)',
+            createdAt: '2026-07-01T10:00:00Z',
+            updatedAt: '2026-07-01T10:00:00Z',
+          },
+        ],
+      });
+
+      const result = importTripFromJson(JSON.stringify(maliciousTrip));
+      expect(result.success).toBe(true);
+      const imported = result.trip!;
+      expect(imported.participants[0].paymentLink).toBeUndefined();
+      expect(imported.vaultItems?.[0].url).toBeUndefined();
+      expect(imported.itinerary[0].tripId).toBe(imported.id);
+      expect(imported.itinerary[0].lat).toBeUndefined();
+      expect(imported.itinerary[0].lng).toBeUndefined();
     });
   });
 });

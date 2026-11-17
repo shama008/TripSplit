@@ -2,7 +2,7 @@
  * Trip Sharing Engine
  *
  * Provides utilities to:
- * - Serialize and compress a Trip into a URL-safe shareable string
+ * - Serialize a Trip into a URL-safe shareable string with privacy filtering
  * - Decode and validate incoming shared trip data
  * - Build shareable URLs and Telegram / messaging share links
  */
@@ -10,18 +10,41 @@
 import { Trip } from './types';
 import { importTripFromJson } from './dataPortability';
 
+export interface SharePrivacyOptions {
+  /** Чи включати документи Сейфу (Wi-Fi паролі, коди кейбоксів, телефони) */
+  includeVault?: boolean;
+  /** Чи включати номери карток, IBAN, платіжні посилання та email учасників */
+  includePaymentDetails?: boolean;
+}
+
 /**
  * Encodes a Trip object into a URL-safe Base64 string supporting Unicode / Ukrainian text.
+ * By default (when options are omitted) keeps existing data intact for internal roundtrip compatibility;
+ * UI callers should pass `{ includeVault: false, includePaymentDetails: false }` for privacy-safe links.
  */
-export function encodeTripToShareString(trip: Trip): string {
-  // Minimize payload slightly by stripping empty optional fields
+export function encodeTripToShareString(
+  trip: Trip,
+  options: SharePrivacyOptions = { includeVault: true, includePaymentDetails: true }
+): string {
+  const includeVault = options.includeVault ?? true;
+  const includePaymentDetails = options.includePaymentDetails ?? true;
+
+  const sanitizedParticipants = includePaymentDetails
+    ? trip.participants
+    : trip.participants.map(({ id, name, avatarColor }) => ({
+        id,
+        name,
+        avatarColor,
+      }));
+
   const cleanTrip: Trip = {
     ...trip,
+    participants: sanitizedParticipants,
     expenses: trip.expenses || [],
     itinerary: trip.itinerary || [],
     packingList: trip.packingList || [],
     settlements: trip.settlements || [],
-    vaultItems: trip.vaultItems || [],
+    vaultItems: includeVault ? trip.vaultItems || [] : [],
   };
 
   const json = JSON.stringify(cleanTrip);
@@ -62,12 +85,17 @@ export function decodeTripFromShareString(encoded: string): Trip | null {
 }
 
 /**
- * Builds a full shareable URL containing the encoded trip in the hash fragment.
+ * Builds a full shareable URL containing the encoded trip in the hash fragment (#share=...).
+ * Hash fragments are never transmitted in HTTP requests to servers.
  */
-export function buildShareableTripUrl(trip: Trip, origin?: string): string {
+export function buildShareableTripUrl(
+  trip: Trip,
+  origin?: string,
+  options?: SharePrivacyOptions
+): string {
   const baseOrigin =
     origin || (typeof window !== 'undefined' ? window.location.origin + window.location.pathname : 'https://tripsplit.app');
-  const encoded = encodeTripToShareString(trip);
+  const encoded = encodeTripToShareString(trip, options);
   return `${baseOrigin}#share=${encoded}`;
 }
 
@@ -77,7 +105,7 @@ export function buildShareableTripUrl(trip: Trip, origin?: string): string {
 export function extractSharedTripFromUrl(urlOrHash: string): Trip | null {
   const hashIndex = urlOrHash.indexOf('#share=');
   if (hashIndex === -1) {
-    // Also support ?share= query param
+    // Support legacy ?share= query param decoding if someone opens an older link
     const queryIndex = urlOrHash.indexOf('share=');
     if (queryIndex === -1) return null;
     const part = urlOrHash.slice(queryIndex + 6).split('&')[0];
@@ -101,4 +129,3 @@ export function buildTelegramShareUrl(trip: Trip, shareUrl: string): string {
 export function buildInvitationMessage(trip: Trip, shareUrl: string): string {
   return `✈️ Привіт! Долучайся до нашої подорожі "${trip.name}" (${trip.destination}) у TripSplit:\n\n🔗 ${shareUrl}\n\nТут наш маршрут, розклад по днях, спільний бюджет і розподіл чеків без втрати копійок.`;
 }
-

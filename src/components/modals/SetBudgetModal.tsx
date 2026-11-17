@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, TrendingDown, Check, Trash2 } from 'lucide-react';
 import { Trip, TripBudget, ExpenseCategory } from '../../domain/types';
 import { CURRENCY_METAS } from '../../domain/currencyRates';
@@ -27,8 +27,6 @@ export function SetBudgetModal({
   trip,
   onSaveBudget,
 }: SetBudgetModalProps) {
-  if (!isOpen) return null;
-
   const symbol = CURRENCY_METAS[trip.baseCurrency]?.symbol || trip.baseCurrency;
   const duration = calculateTripDurationDays(trip);
   const participantCount = Math.max(1, trip.participants.length);
@@ -37,7 +35,7 @@ export function SetBudgetModal({
     trip.budget?.totalBudget || 30000
   );
   const [dailyBudgetLimit, setDailyBudgetLimit] = useState<number>(
-    trip.budget?.dailyBudgetLimit || Math.round(totalBudget / duration)
+    trip.budget?.dailyBudgetLimit || Math.round((trip.budget?.totalBudget || 30000) / Math.max(1, duration))
   );
   const [showCategoryCaps, setShowCategoryCaps] = useState<boolean>(
     Boolean(trip.budget?.categoryBudgets && Object.keys(trip.budget.categoryBudgets).length > 0)
@@ -46,6 +44,18 @@ export function SetBudgetModal({
     trip.budget?.categoryBudgets || {}
   );
   const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const total = trip.budget?.totalBudget || 30000;
+    setTotalBudget(total);
+    setDailyBudgetLimit(trip.budget?.dailyBudgetLimit || Math.round(total / Math.max(1, duration)));
+    setShowCategoryCaps(Boolean(trip.budget?.categoryBudgets && Object.keys(trip.budget.categoryBudgets).length > 0));
+    setCategoryBudgets(trip.budget?.categoryBudgets || {});
+    setSaveSuccess(false);
+  }, [isOpen, trip.id, trip.budget, duration]);
+
+  if (!isOpen) return null;
 
   const handleTotalChange = (val: number) => {
     const clean = Math.max(0, val);
@@ -95,7 +105,13 @@ export function SetBudgetModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Плановий бюджет та Burn-Rate"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 animate-fade-in-up">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -271,7 +287,7 @@ export function SetBudgetModal({
               <button
                 type="submit"
                 disabled={saveSuccess}
-                className="px-5 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-bold hover:opacity-90 transition flex items-center gap-1.5 shadow-xs"
+                className="px-5 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-bold hover:opacity-90 transition flex items-center gap-1.5 shadow-sm"
               >
                 {saveSuccess ? (
                   <>

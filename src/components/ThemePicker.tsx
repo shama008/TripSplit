@@ -32,7 +32,7 @@ export function ThemePicker({ theme, onSetTheme }: ThemePickerProps) {
       <button
         onClick={() => setOpen((v) => !v)}
         title="Змінити тему або колір"
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200/80 dark:border-neutral-700 transition shadow-xs"
+        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200/80 dark:border-neutral-700 transition shadow-sm"
       >
         {theme.mode === 'dark' ? (
           <Moon className="w-3.5 h-3.5 text-amber-400" />
@@ -40,7 +40,7 @@ export function ThemePicker({ theme, onSetTheme }: ThemePickerProps) {
           <Sun className="w-3.5 h-3.5 text-amber-500" />
         )}
         <span
-          className="w-2.5 h-2.5 rounded-full ring-2 ring-white/50 dark:ring-neutral-900 shadow-xs shrink-0"
+          className="w-2.5 h-2.5 rounded-full ring-2 ring-white/50 dark:ring-neutral-900 shadow-sm shrink-0"
           style={{ backgroundColor: activeAccent.color }}
         />
         <span className="hidden sm:inline text-xs font-medium">
@@ -72,7 +72,7 @@ export function ThemePicker({ theme, onSetTheme }: ThemePickerProps) {
                 onClick={() => onSetTheme({ mode: 'light' })}
                 className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition border ${
                   theme.mode === 'light'
-                    ? 'bg-neutral-900 text-white border-neutral-900 shadow-xs'
+                    ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
                     : 'bg-neutral-50 dark:bg-neutral-800/60 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-700'
                 }`}
               >
@@ -85,7 +85,7 @@ export function ThemePicker({ theme, onSetTheme }: ThemePickerProps) {
                 onClick={() => onSetTheme({ mode: 'dark' })}
                 className={`flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition border ${
                   theme.mode === 'dark'
-                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 border-neutral-300 dark:border-neutral-600 shadow-xs'
+                    ? 'bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 border-neutral-300 dark:border-neutral-600 shadow-sm'
                     : 'bg-neutral-50 dark:bg-neutral-800/60 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-700'
                 }`}
               >
@@ -112,12 +112,12 @@ export function ThemePicker({ theme, onSetTheme }: ThemePickerProps) {
                     onClick={() => onSetTheme({ accent })}
                     className={`flex items-center gap-2 p-2 rounded-lg transition border text-left ${
                       isActive
-                        ? 'border-[var(--accent)] bg-neutral-50 dark:bg-neutral-800/80 shadow-xs'
+                        ? 'border-[var(--accent)] bg-neutral-50 dark:bg-neutral-800/80 shadow-sm'
                         : 'border-neutral-200/80 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800/50'
                     }`}
                   >
                     <span
-                      className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-white shrink-0 shadow-xs"
+                      className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-white shrink-0 shadow-sm"
                       style={{ backgroundColor: cfg.color }}
                     >
                       {isActive && <Check className="w-2.5 h-2.5 stroke-[3]" />}

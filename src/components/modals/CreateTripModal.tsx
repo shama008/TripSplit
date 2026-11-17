@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Trip, CurrencyCode, Participant } from '../../domain/types';
+import { useToast } from '../../context/ToastContext';
 import {
   TripLocationCategory,
   BudgetTier,
@@ -74,13 +75,13 @@ const AI_LOADING_STEPS = [
 ];
 
 export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripModalProps) {
-  if (!isOpen) return null;
-
+  const { showToast } = useToast();
   const [mode, setMode] = useState<CreationMode>('gemini');
 
   // Gemini AI state
   const [geminiPrompt, setGeminiPrompt] = useState('');
   const [geminiApiKey, setGeminiApiKeyState] = useState(getGeminiApiKey() || '');
+  const [sessionOnlyKey, setSessionOnlyKey] = useState(true);
   const [showApiKey, setShowApiKey] = useState(false);
   const [isGeminiGenerating, setIsGeminiGenerating] = useState(false);
   const [geminiError, setGeminiError] = useState<string | null>(null);
@@ -164,6 +165,8 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
     });
   }, [durationDays, partySize, aiCurrency, budgetTier, customLocation, aiCustomExpenses, aiOverrides]);
 
+  if (!isOpen) return null;
+
   const handleAddParticipant = () => {
     if (!newParticipantInput.trim()) return;
     setParticipants([...participants, newParticipantInput.trim()]);
@@ -172,7 +175,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
 
   const handleRemoveParticipant = (index: number) => {
     if (participants.length <= 2) {
-      alert('Потрібно щонайменше 2 учасники!');
+      showToast('Потрібно щонайменше 2 учасники!', 'warning');
       return;
     }
     setParticipants(participants.filter((_, i) => i !== index));
@@ -181,15 +184,22 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (startDate && endDate && endDate < startDate) {
+      showToast('Дата закінчення не може бути раніше дати початку', 'warning');
+      return;
+    }
+
+    const baseTs = Date.now();
+    const tripId = `trip-${baseTs}`;
 
     const formattedParticipants: Participant[] = participants.map((pName, index) => ({
-      id: `p-${Date.now()}-${index}`,
+      id: `p-${baseTs}-${index}`,
       name: pName,
       avatarColor: AVATAR_COLORS[index % AVATAR_COLORS.length],
     }));
 
     const newTrip: Trip = {
-      id: `trip-${Date.now()}`,
+      id: tripId,
       name: name.trim(),
       destination: destination.trim() || 'Україна',
       description: `Подорож компанії (${participants.length} друзів): ${participants.join(', ')}. Прорахований бюджет: ${manualBudgetBreakdown.total.toLocaleString('uk-UA')} ${baseCurrency}.`,
@@ -217,8 +227,8 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
       settlements: [],
       itinerary: [
         {
-          id: `it-${Date.now()}-1`,
-          tripId: `trip-${Date.now()}`,
+          id: `it-${baseTs}-1`,
+          tripId,
           dayNumber: 1,
           time: '10:00',
           title: 'Зустріч та початок подорожі',
@@ -228,16 +238,16 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
       ],
       packingList: [
         {
-          id: `pk-${Date.now()}-1`,
-          tripId: `trip-${Date.now()}`,
+          id: `pk-${baseTs}-1`,
+          tripId,
           title: 'Документи та гроші / картки',
           category: 'documents',
           isGroupItem: false,
           isPacked: false,
         },
         {
-          id: `pk-${Date.now()}-2`,
-          tripId: `trip-${Date.now()}`,
+          id: `pk-${baseTs}-2`,
+          tripId,
           title: 'Похідна аптечка',
           category: 'first_aid',
           isGroupItem: true,
@@ -289,9 +299,13 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   const handleSaveApiKey = () => {
     const key = geminiApiKey.trim();
     if (key) {
-      setGeminiApiKey(key);
+      setGeminiApiKey(key, sessionOnlyKey);
       setGeminiApiKeyState(key);
       setGeminiError(null);
+      showToast(
+        sessionOnlyKey ? 'Ключ збережено лише на поточну сесію вкладки' : 'Ключ збережено у браузері',
+        'success'
+      );
     }
   };
 
@@ -377,7 +391,13 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Нова подорож"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="card-theme rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 text-neutral-900 dark:text-neutral-100 animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -410,7 +430,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             onClick={() => setMode('gemini')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
               mode === 'gemini'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -422,7 +442,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             onClick={() => setMode('ai')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
               mode === 'ai'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -434,7 +454,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
             onClick={() => setMode('manual')}
             className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition ${
               mode === 'manual'
-                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-xs'
+                ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 shadow-sm'
                 : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800'
             }`}
           >
@@ -513,17 +533,26 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                           Зберегти
                         </button>
                       </div>
+                      <label className="flex items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-400 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={sessionOnlyKey}
+                          onChange={(e) => setSessionOnlyKey(e.target.checked)}
+                          className="rounded border-neutral-300 dark:border-neutral-600 text-neutral-900 focus:ring-0"
+                        />
+                        <span>Зберегти лише на поточну сесію вкладки (безпечніше)</span>
+                      </label>
                       <p className="text-[10px] text-neutral-400 leading-relaxed">
                         Безкоштовний ключ можна створити в 1 клік на{' '}
                         <a
                           href="https://aistudio.google.com/apikey"
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="text-accent underline hover:opacity-80"
                         >
                           Google AI Studio
                         </a>
-                        . Він зберігається суто у вашому браузері.
+                        . Він передається у заголовку запиту суто до Google Gemini.
                       </p>
                     </div>
                   )}
@@ -625,7 +654,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                     type="button"
                     onClick={handleGeminiGenerate}
                     disabled={!geminiPrompt.trim() || isGeminiGenerating}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Send className="w-4 h-4" />
                     <span>Згенерувати подорож з Gemini</span>
@@ -673,7 +702,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                           onClick={() => setLocationType(loc.type)}
                           className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition ${
                             isSelected
-                              ? 'border-neutral-900 dark:border-neutral-100 bg-neutral-50 dark:bg-neutral-800/80 shadow-2xs'
+                              ? 'border-neutral-900 dark:border-neutral-100 bg-neutral-50 dark:bg-neutral-800/80 shadow-sm'
                               : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-white dark:bg-neutral-900'
                           }`}
                         >
@@ -897,7 +926,7 @@ export function CreateTripModal({ isOpen, onClose, onCreateTrip }: CreateTripMod
                   <button
                     type="button"
                     onClick={handleAiGenerate}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-xs"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold btn-accent transition shadow-sm"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Згенерувати повну подорож з AI</span>

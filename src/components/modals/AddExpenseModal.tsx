@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trip, Expense, ExpenseCategory, SplitType, CurrencyCode, KITTY_PAYER_ID } from '../../domain/types';
 import { calculateSplits } from '../../domain/calculator/splitEngine';
 import { calculateKittySummary } from '../../domain/calculator/kittyEngine';
@@ -11,7 +11,36 @@ interface AddExpenseModalProps {
   onClose: () => void;
   trip: Trip;
   onAddExpense: (expense: Expense) => void;
+  onUpdateExpense?: (expense: Expense) => void;
+  editExpense?: Expense | null;
   onOpenCurrencyRates?: () => void;
+}
+
+function buildBalancedPercentages(participantIds: string[]): Record<string, number> {
+  const map: Record<string, number> = {};
+  const count = participantIds.length;
+  if (count === 0) return map;
+  const base = Math.floor(100 / count);
+  let remainder = 100 - base * count;
+  participantIds.forEach((id) => {
+    const extra = remainder > 0 ? 1 : 0;
+    if (remainder > 0) remainder--;
+    map[id] = base + extra;
+  });
+  return map;
+}
+
+function buildBalancedExact(participantIds: string[], total: number): Record<string, number> {
+  const map: Record<string, number> = {};
+  const count = participantIds.length;
+  if (count === 0) return map;
+  const per = Math.floor((total / count) * 100) / 100;
+  const used = per * count;
+  const diff = Math.round((total - used) * 100) / 100;
+  participantIds.forEach((id, idx) => {
+    map[id] = idx === 0 ? Math.round((per + diff) * 100) / 100 : per;
+  });
+  return map;
 }
 
 const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
@@ -26,10 +55,17 @@ const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
 
 const inputCls = 'w-full px-3.5 py-2.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/10 dark:focus:ring-neutral-100/10 focus:border-neutral-400 dark:focus:border-neutral-500 transition';
 
-export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCurrencyRates }: AddExpenseModalProps) {
-  if (!isOpen) return null;
-
+export function AddExpenseModal({
+  isOpen,
+  onClose,
+  trip,
+  onAddExpense,
+  onUpdateExpense,
+  editExpense,
+  onOpenCurrencyRates,
+}: AddExpenseModalProps) {
   const kittySummary = calculateKittySummary(trip);
+  const participantIds = trip.participants.map((p) => p.id);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('food_drinks');
@@ -52,12 +88,76 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
     return map;
   });
 
-  const [customValues, setCustomValues] = useState<Record<string, number>>(() => {
-    const map: Record<string, number> = {};
-    const count = trip.participants.length;
-    trip.participants.forEach((p) => { map[p.id] = Math.round(100 / count); });
-    return map;
-  });
+  const [customValues, setCustomValues] = useState<Record<string, number>>(() =>
+    buildBalancedPercentages(trip.participants.map((p) => p.id))
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (editExpense) {
+      setTitle(editExpense.title);
+      setCategory(editExpense.category);
+      setAmount(editExpense.amount);
+      setCurrency(editExpense.currency);
+      setRateToBase(editExpense.exchangeRateToBase > 0 ? editExpense.exchangeRateToBase : getTripExchangeRate(trip, editExpense.currency));
+      setPaidById(editExpense.paidById);
+      setSplitType(editExpense.splitType);
+      setDate(editExpense.date);
+      setNotes(editExpense.notes || '');
+      setIsSmartPasteOpen(false);
+      setPasteText('');
+
+      const eqMap: Record<string, boolean> = {};
+      const splitSet = new Set(editExpense.splits.map((s) => s.participantId));
+      trip.participants.forEach((p) => {
+        eqMap[p.id] = editExpense.splitType === 'equal' ? splitSet.has(p.id) : true;
+      });
+      setEqualIncluded(eqMap);
+
+      if (editExpense.splitType === 'percentage') {
+        const pctMap: Record<string, number> = {};
+        trip.participants.forEach((p) => {
+          const found = editExpense.splits.find((s) => s.participantId === p.id);
+          pctMap[p.id] = found?.specifiedValue ?? 0;
+        });
+        setCustomValues(pctMap);
+      } else if (editExpense.splitType === 'exact') {
+        const exMap: Record<string, number> = {};
+        trip.participants.forEach((p) => {
+          const found = editExpense.splits.find((s) => s.participantId === p.id);
+          exMap[p.id] = found?.amount ?? 0;
+        });
+        setCustomValues(exMap);
+      } else if (editExpense.splitType === 'shares') {
+        const shMap: Record<string, number> = {};
+        trip.participants.forEach((p) => {
+          const found = editExpense.splits.find((s) => s.participantId === p.id);
+          shMap[p.id] = found?.specifiedValue ?? 1;
+        });
+        setCustomValues(shMap);
+      } else {
+        setCustomValues(buildBalancedPercentages(participantIds));
+      }
+    } else {
+      setTitle('');
+      setCategory('food_drinks');
+      setAmount(1200);
+      setCurrency(trip.baseCurrency);
+      setRateToBase(getTripExchangeRate(trip, trip.baseCurrency));
+      setPaidById(trip.participants[0]?.id || '');
+      setSplitType('equal');
+      setDate(new Date().toISOString().split('T')[0]);
+      setNotes('');
+      setIsSmartPasteOpen(false);
+      setPasteText('');
+      const eqMap: Record<string, boolean> = {};
+      trip.participants.forEach((p) => { eqMap[p.id] = true; });
+      setEqualIncluded(eqMap);
+      setCustomValues(buildBalancedPercentages(participantIds));
+    }
+  }, [isOpen, editExpense, trip.id, trip.participants.length, trip.baseCurrency]);
+
+  if (!isOpen) return null;
 
   const handleCurrencyChange = (newCurr: CurrencyCode) => {
     setCurrency(newCurr);
@@ -119,17 +219,32 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
     }
   };
 
+  const handleSplitTypeChange = (nextMode: SplitType) => {
+    setSplitType(nextMode);
+    if (nextMode === 'percentage') {
+      setCustomValues(buildBalancedPercentages(participantIds));
+    } else if (nextMode === 'exact') {
+      setCustomValues(buildBalancedExact(participantIds, amount));
+    } else if (nextMode === 'shares') {
+      const shMap: Record<string, number> = {};
+      participantIds.forEach((id) => { shMap[id] = 1; });
+      setCustomValues(shMap);
+    }
+  };
+
   let isValid = true;
   let validationMessage = '';
   if (!title.trim()) {
     isValid = false; validationMessage = 'Введіть назву чека';
   } else if (amount <= 0) {
     isValid = false; validationMessage = 'Сума витрати має бути більшою за 0';
+  } else if (currency !== trip.baseCurrency && rateToBase <= 0) {
+    isValid = false; validationMessage = 'Вкажіть коректний курс валюти більший за 0';
   } else if (splitType === 'exact') {
     const sum = Object.values(customValues).reduce((acc, v) => acc + v, 0);
     if (Math.abs(sum - amount) > 0.05) {
       isValid = false;
-      validationMessage = `Сума часток (${sum} ${currency}) не дорівнює чеку (${amount} ${currency}). Залишок: ${(amount - sum).toFixed(2)} ${currency}`;
+      validationMessage = `Сума часток (${sum.toFixed(2)} ${currency}) не дорівнює чеку (${amount} ${currency}). Залишок: ${(amount - sum).toFixed(2)} ${currency}`;
     }
   } else if (splitType === 'percentage') {
     const sumPct = Object.values(customValues).reduce((acc, v) => acc + v, 0);
@@ -143,34 +258,59 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
     e.preventDefault();
     if (!isValid) return;
     const splits = getSplits();
-    const newExpense: Expense = {
-      id: `exp-${Date.now()}`,
-      tripId: trip.id,
-      title: title.trim(),
-      category,
-      amount,
-      currency,
-      exchangeRateToBase: rateToBase,
-      paidById,
-      splitType,
-      splits,
-      date,
-      notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString(),
-    };
-    onAddExpense(newExpense);
+    const safeRate = currency === trip.baseCurrency ? 1 : rateToBase;
+    if (editExpense && onUpdateExpense) {
+      onUpdateExpense({
+        ...editExpense,
+        title: title.trim(),
+        category,
+        amount,
+        currency,
+        exchangeRateToBase: safeRate,
+        paidById,
+        splitType,
+        splits,
+        date,
+        notes: notes.trim() || undefined,
+      });
+    } else {
+      const newExpense: Expense = {
+        id: `exp-${Date.now()}`,
+        tripId: trip.id,
+        title: title.trim(),
+        category,
+        amount,
+        currency,
+        exchangeRateToBase: safeRate,
+        paidById,
+        splitType,
+        splits,
+        date,
+        notes: notes.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      onAddExpense(newExpense);
+    }
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label={editExpense ? 'Редагувати чек' : 'Додати новий чек'}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8">
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Receipt className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
             <div>
-              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-base">Додати новий чек / витрату</h3>
+              <h3 className="font-semibold text-neutral-900 dark:text-neutral-100 text-base">
+                {editExpense ? 'Редагувати чек / витрату' : 'Додати новий чек / витрату'}
+              </h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">Гнучкий спліт з банківською точністю</p>
             </div>
           </div>
@@ -275,7 +415,7 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
                         <button
                           type="button"
                           onClick={() => applyParsedReceipt()}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-xs transition flex items-center gap-1.5"
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
                         >
                           <Check className="w-3.5 h-3.5" />
                           Застосувати
@@ -358,7 +498,7 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
 
           {/* Currency exchange rate card if currency differs from base currency */}
           {currency !== trip.baseCurrency && (
-            <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-850 border border-neutral-200 dark:border-neutral-700/80 space-y-2">
+            <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700/80 space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
                   <Settings2 className="w-3.5 h-3.5 text-accent" />
@@ -459,10 +599,10 @@ export function AddExpenseModal({ isOpen, onClose, trip, onAddExpense, onOpenCur
                 <button
                   key={mode.id}
                   type="button"
-                  onClick={() => setSplitType(mode.id as SplitType)}
+                  onClick={() => handleSplitTypeChange(mode.id as SplitType)}
                   className={`py-2 rounded-lg text-xs font-semibold border transition ${
                     splitType === mode.id
-                      ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-900 border-neutral-950 dark:border-neutral-100 shadow-xs'
+                      ? 'bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-900 border-neutral-950 dark:border-neutral-100 shadow-sm'
                       : 'bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-700'
                   }`}
                 >

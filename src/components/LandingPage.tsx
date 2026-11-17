@@ -1,4 +1,5 @@
 import { Trip } from '../domain/types';
+import { DEMO_TRIP } from '../domain/demoData';
 import {
   Compass,
   ArrowRight,
@@ -29,7 +30,7 @@ export function LandingPage({
   onLoadDemoTrip,
   onOpenTripSwitcher,
 }: LandingPageProps) {
-  const isDemo = trip.id === 'demo-karpaty';
+  const isDemo = trip.id === DEMO_TRIP.id;
 
   return (
     <div className="space-y-16 pt-8 pb-16 sm:pt-14 sm:pb-20">
@@ -90,7 +91,7 @@ export function LandingPage({
         <div className="p-5 sm:p-6 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 flex-1 min-w-0 w-full">
             <div
-              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-xs mt-0.5 sm:mt-0"
+              className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0 text-white shadow-sm mt-0.5 sm:mt-0"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               <Compass className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -127,7 +128,7 @@ export function LandingPage({
             )}
             <button
               onClick={onOpenTripWorkspace}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-xs whitespace-nowrap"
+              className="px-5 py-2.5 rounded-xl text-xs font-semibold btn-accent transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm whitespace-nowrap"
             >
               <span>Перейти до поїздки</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -162,7 +163,7 @@ export function LandingPage({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Pillar 1 */}
-          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Compass className="w-5 h-5" />
             </div>
@@ -175,7 +176,7 @@ export function LandingPage({
           </div>
 
           {/* Pillar 2 */}
-          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Calendar className="w-5 h-5" />
             </div>
@@ -188,7 +189,7 @@ export function LandingPage({
           </div>
 
           {/* Pillar 3 */}
-          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <ShieldCheck className="w-5 h-5" />
             </div>
@@ -201,7 +202,7 @@ export function LandingPage({
           </div>
 
           {/* Pillar 4 */}
-          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-xs">
+          <div className="p-5 rounded-xl card-theme border border-neutral-200 dark:border-neutral-800 shadow-sm">
             <div className="w-10 h-10 rounded-lg bg-accent-light text-accent flex items-center justify-center mb-3.5">
               <Zap className="w-5 h-5" />
             </div>
@@ -217,7 +218,7 @@ export function LandingPage({
 
       {/* Min-Cash-Flow Graph Visualization */}
       <section className="max-w-4xl mx-auto px-4">
-        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 shadow-xs">
+        <div className="card-theme rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 shadow-sm">
           <div className="text-center max-w-xl mx-auto mb-8">
             <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
               Як теорія графів заощаджує гроші та час

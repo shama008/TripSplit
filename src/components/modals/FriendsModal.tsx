@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { useToast } from '../../context/ToastContext';
 import {
   X,
   Search,
@@ -95,16 +96,18 @@ function SearchResultCard({
 }: {
   user: FriendProfile;
   isFriend: boolean;
-  onAdd: (id: string) => void;
+  onAdd: (id: string) => Promise<{ error: string | null }>;
 }) {
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
   const handleAdd = async () => {
     setAdding(true);
-    await onAdd(user.id);
+    const res = await onAdd(user.id);
     setAdding(false);
-    setAdded(true);
+    if (!res.error) {
+      setAdded(true);
+    }
   };
 
   return (
@@ -138,7 +141,7 @@ function SearchResultCard({
         <button
           onClick={handleAdd}
           disabled={adding}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-2xs disabled:opacity-60"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm disabled:opacity-60"
         >
           {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
           Додати
@@ -265,9 +268,17 @@ export function FriendsModal({ isOpen, onClose }: FriendsModalProps) {
     return () => clearTimeout(timer);
   }, [searchQuery, user]);
 
-  const handleAddFriend = async (friendId: string) => {
-    if (!user) return;
-    await sendFriendRequest(user.id, friendId);
+  const { showToast } = useToast();
+
+  const handleAddFriend = async (friendId: string): Promise<{ error: string | null }> => {
+    if (!user) return { error: 'Потрібна авторизація' };
+    const res = await sendFriendRequest(user.id, friendId);
+    if (res.error) {
+      showToast(res.error, 'error');
+    } else {
+      showToast('Запит на дружбу надіслано', 'success');
+    }
+    return { error: res.error ?? null };
   };
 
   const handleRemoveFriend = async (friendId: string) => {
@@ -298,7 +309,13 @@ export function FriendsModal({ isOpen, onClose }: FriendsModalProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Друзі"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50 shrink-0">
@@ -402,7 +419,7 @@ export function FriendsModal({ isOpen, onClose }: FriendsModalProps) {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="@нікнейм або ім'я..."
                   autoFocus
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 dark:focus:ring-white transition"
                 />
               </div>
 

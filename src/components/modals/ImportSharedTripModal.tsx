@@ -31,12 +31,18 @@ export function ImportSharedTripModal({
   const symbol = CURRENCY_METAS[trip.baseCurrency]?.symbol || trip.baseCurrency;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Імпорт спільної подорожі"
+      onClick={(e) => e.target === e.currentTarget && onCancel()}
+    >
       <div className="card-theme rounded-2xl max-w-lg w-full shadow-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8 text-neutral-900 dark:text-neutral-100 animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-accent-light text-accent flex items-center justify-center shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-accent-light text-accent flex items-center justify-center shadow-sm">
               <Compass className="w-5 h-5" />
             </div>
             <div>

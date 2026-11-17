@@ -1,44 +1,108 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useTripStore } from './store/useTripStore';
 import { useTheme } from './hooks/useTheme';
+import { useToast } from './context/ToastContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { OverviewTab } from './components/OverviewTab';
-import { ItineraryTab } from './components/ItineraryTab';
-import { PackingTab } from './components/PackingTab';
-import { VaultTab } from './components/VaultTab';
-import { ExpensesTab } from './components/ExpensesTab';
-import { SettlementsTab } from './components/SettlementsTab';
-import { GroupKittyWidget } from './components/GroupKittyWidget';
-import { IdeasTab } from './components/IdeasTab';
-import { AddExpenseModal } from './components/modals/AddExpenseModal';
-import { AddPackingItemModal } from './components/modals/AddPackingItemModal';
-import { AddItineraryModal } from './components/modals/AddItineraryModal';
-import { ExportReportModal } from './components/modals/ExportReportModal';
-import { ManageParticipantsModal } from './components/modals/ManageParticipantsModal';
-import { CreateTripModal } from './components/modals/CreateTripModal';
-import { ShortcutsModal } from './components/modals/ShortcutsModal';
-import { TripSwitcherModal } from './components/modals/TripSwitcherModal';
-import { CurrencyRatesModal } from './components/modals/CurrencyRatesModal';
-import { SetBudgetModal } from './components/modals/SetBudgetModal';
-import { DataPortabilityModal } from './components/modals/DataPortabilityModal';
-import { EditTripModal } from './components/modals/EditTripModal';
-import { ShareTripModal } from './components/modals/ShareTripModal';
-import { ImportSharedTripModal } from './components/modals/ImportSharedTripModal';
-import { AuthModal } from './components/modals/AuthModal';
-import { UserProfileModal } from './components/modals/UserProfileModal';
-import { FriendsModal } from './components/modals/FriendsModal';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { createTripFromTemplate } from './domain/templates';
 import { extractSharedTripFromUrl } from './domain/tripSharing';
-import { Trip } from './domain/types';
+import { Expense, Trip } from './domain/types';
+
+// Lazy-loaded heavy workspace tabs (code-splitting)
+const ItineraryTab = lazy(() =>
+  import('./components/ItineraryTab').then((m) => ({ default: m.ItineraryTab }))
+);
+const PackingTab = lazy(() =>
+  import('./components/PackingTab').then((m) => ({ default: m.PackingTab }))
+);
+const VaultTab = lazy(() =>
+  import('./components/VaultTab').then((m) => ({ default: m.VaultTab }))
+);
+const ExpensesTab = lazy(() =>
+  import('./components/ExpensesTab').then((m) => ({ default: m.ExpensesTab }))
+);
+const SettlementsTab = lazy(() =>
+  import('./components/SettlementsTab').then((m) => ({ default: m.SettlementsTab }))
+);
+const GroupKittyWidget = lazy(() =>
+  import('./components/GroupKittyWidget').then((m) => ({ default: m.GroupKittyWidget }))
+);
+const IdeasTab = lazy(() =>
+  import('./components/IdeasTab').then((m) => ({ default: m.IdeasTab }))
+);
+
+// Lazy-loaded modals (loaded on demand)
+const AddExpenseModal = lazy(() =>
+  import('./components/modals/AddExpenseModal').then((m) => ({ default: m.AddExpenseModal }))
+);
+const AddPackingItemModal = lazy(() =>
+  import('./components/modals/AddPackingItemModal').then((m) => ({ default: m.AddPackingItemModal }))
+);
+const AddItineraryModal = lazy(() =>
+  import('./components/modals/AddItineraryModal').then((m) => ({ default: m.AddItineraryModal }))
+);
+const ExportReportModal = lazy(() =>
+  import('./components/modals/ExportReportModal').then((m) => ({ default: m.ExportReportModal }))
+);
+const ManageParticipantsModal = lazy(() =>
+  import('./components/modals/ManageParticipantsModal').then((m) => ({ default: m.ManageParticipantsModal }))
+);
+const CreateTripModal = lazy(() =>
+  import('./components/modals/CreateTripModal').then((m) => ({ default: m.CreateTripModal }))
+);
+const ShortcutsModal = lazy(() =>
+  import('./components/modals/ShortcutsModal').then((m) => ({ default: m.ShortcutsModal }))
+);
+const TripSwitcherModal = lazy(() =>
+  import('./components/modals/TripSwitcherModal').then((m) => ({ default: m.TripSwitcherModal }))
+);
+const CurrencyRatesModal = lazy(() =>
+  import('./components/modals/CurrencyRatesModal').then((m) => ({ default: m.CurrencyRatesModal }))
+);
+const SetBudgetModal = lazy(() =>
+  import('./components/modals/SetBudgetModal').then((m) => ({ default: m.SetBudgetModal }))
+);
+const DataPortabilityModal = lazy(() =>
+  import('./components/modals/DataPortabilityModal').then((m) => ({ default: m.DataPortabilityModal }))
+);
+const EditTripModal = lazy(() =>
+  import('./components/modals/EditTripModal').then((m) => ({ default: m.EditTripModal }))
+);
+const ShareTripModal = lazy(() =>
+  import('./components/modals/ShareTripModal').then((m) => ({ default: m.ShareTripModal }))
+);
+const ImportSharedTripModal = lazy(() =>
+  import('./components/modals/ImportSharedTripModal').then((m) => ({ default: m.ImportSharedTripModal }))
+);
+const AuthModal = lazy(() =>
+  import('./components/modals/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const UserProfileModal = lazy(() =>
+  import('./components/modals/UserProfileModal').then((m) => ({ default: m.UserProfileModal }))
+);
+const FriendsModal = lazy(() =>
+  import('./components/modals/FriendsModal').then((m) => ({ default: m.FriendsModal }))
+);
+
+function TabLoadingFallback() {
+  return (
+    <div className="py-16 flex flex-col items-center justify-center gap-3 text-neutral-400">
+      <div className="w-6 h-6 rounded-full border-2 border-neutral-300 dark:border-neutral-700 border-t-neutral-900 dark:border-t-neutral-100 animate-spin" />
+      <span className="text-xs font-medium">Завантаження розділу...</span>
+    </div>
+  );
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('landing');
   const { theme, setTheme } = useTheme();
+  const { showToast } = useToast();
 
   // Modals state
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isAddPackingOpen, setIsAddPackingOpen] = useState(false);
   const [isAddItineraryOpen, setIsAddItineraryOpen] = useState(false);
   const [isExportReportOpen, setIsExportReportOpen] = useState(false);
@@ -62,6 +126,9 @@ export default function App() {
   const {
     trips,
     activeTripId,
+    activeParticipantId,
+    setActiveParticipantForTrip,
+    storageWarning,
     trip,
     switchTrip,
     createTrip,
@@ -75,6 +142,7 @@ export default function App() {
     addParticipant,
     removeParticipant,
     addExpense,
+    updateExpense,
     deleteExpense,
     addPackingItem,
     togglePackingItem,
@@ -101,6 +169,12 @@ export default function App() {
     budgetSummary,
   } = useTripStore();
 
+  useEffect(() => {
+    if (storageWarning) {
+      showToast(storageWarning, 'error');
+    }
+  }, [storageWarning, showToast]);
+
   const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -126,6 +200,23 @@ export default function App() {
     handleTabChange('overview');
   };
 
+  const clearShareUrlParam = () => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    let changed = false;
+    if (url.hash.includes('share=')) {
+      url.hash = '';
+      changed = true;
+    }
+    if (url.searchParams.has('share')) {
+      url.searchParams.delete('share');
+      changed = true;
+    }
+    if (changed) {
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+  };
+
   // Listen for incoming shared trip links in URL hash (#share=...)
   useEffect(() => {
     const handleCheckHash = () => {
@@ -143,8 +234,13 @@ export default function App() {
   }, []);
 
   const handleConfirmSharedImport = (incoming: Trip) => {
-    // If a trip with the same ID already exists, create a unique clone ID
-    const exists = trips.some((t) => t.id === incoming.id);
+    const exists = trips.some(
+      (t) =>
+        t.id === incoming.id ||
+        (t.name === incoming.name &&
+          t.destination === incoming.destination &&
+          t.startDate === incoming.startDate)
+    );
     const tripToLoad: Trip = exists
       ? {
           ...incoming,
@@ -157,18 +253,14 @@ export default function App() {
     setIsImportSharedOpen(false);
     setIncomingSharedTrip(null);
     handleTabChange('overview');
-
-    if (typeof window !== 'undefined' && window.location.hash.includes('share=')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
+    clearShareUrlParam();
+    showToast(`Подорож "${tripToLoad.name}" імпортовано`, 'success');
   };
 
   const handleCancelSharedImport = () => {
     setIsImportSharedOpen(false);
     setIncomingSharedTrip(null);
-    if (typeof window !== 'undefined' && window.location.hash.includes('share=')) {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
+    clearShareUrlParam();
   };
 
   const hasOpenModal =
@@ -190,8 +282,17 @@ export default function App() {
     isUserProfileOpen ||
     isFriendsOpen;
 
+  // Lock body scroll when any modal is active
+  useEffect(() => {
+    document.body.style.overflow = hasOpenModal ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [hasOpenModal]);
+
   const handleCloseModals = () => {
     setIsAddExpenseOpen(false);
+    setEditingExpense(null);
     setIsAddPackingOpen(false);
     setIsAddItineraryOpen(false);
     setIsExportReportOpen(false);
@@ -205,6 +306,9 @@ export default function App() {
     setIsEditTripOpen(false);
     setIsShareTripOpen(false);
     setIsImportSharedOpen(false);
+    setIsAuthOpen(false);
+    setIsUserProfileOpen(false);
+    setIsFriendsOpen(false);
   };
 
   useKeyboardShortcuts({
@@ -272,6 +376,8 @@ export default function App() {
                 packingProgress={packingProgress}
                 kittySummary={kittySummary}
                 budgetSummary={budgetSummary}
+                activeParticipantId={activeParticipantId}
+                onSelectActiveParticipant={setActiveParticipantForTrip}
                 onNavigateTab={handleTabChange}
                 onOpenSetBudget={() => setIsSetBudgetOpen(true)}
                 onOpenDataPortability={() => setIsDataPortabilityOpen(true)}
@@ -280,80 +386,96 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'itinerary' && (
-              <ItineraryTab
-                trip={trip}
-                onToggleStatus={toggleItineraryStatus}
-                onOpenAddModal={() => setIsAddItineraryOpen(true)}
-                onDeleteItem={deleteItineraryItem}
-              />
-            )}
-
-            {activeTab === 'packing' && (
-              <PackingTab
-                trip={trip}
-                onToggleItem={togglePackingItem}
-                onOpenAddModal={() => setIsAddPackingOpen(true)}
-                onDeleteItem={deletePackingItem}
-              />
-            )}
-
-            {activeTab === 'vault' && (
-              <VaultTab
-                items={trip.vaultItems || []}
-                onAddItem={addVaultItem}
-                onUpdateItem={updateVaultItem}
-                onDeleteItem={deleteVaultItem}
-                onTogglePin={togglePinVaultItem}
-              />
-            )}
-
-            {activeTab === 'expenses' && (
-              <ExpensesTab
-                trip={trip}
-                totalSpending={totalSpending}
-                onOpenAddModal={() => setIsAddExpenseOpen(true)}
-                onDeleteExpense={deleteExpense}
-                kittySummary={kittySummary}
-                onNavigateTab={setActiveTab}
-                onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
-              />
-            )}
-
-            {activeTab === 'kitty' && (
-              <div className="space-y-6">
-                <GroupKittyWidget
+            <Suspense fallback={<TabLoadingFallback />}>
+              {activeTab === 'itinerary' && (
+                <ItineraryTab
                   trip={trip}
+                  onToggleStatus={toggleItineraryStatus}
+                  onOpenAddModal={() => setIsAddItineraryOpen(true)}
+                  onDeleteItem={deleteItineraryItem}
+                />
+              )}
+
+              {activeTab === 'packing' && (
+                <PackingTab
+                  trip={trip}
+                  onToggleItem={togglePackingItem}
+                  onOpenAddModal={() => setIsAddPackingOpen(true)}
+                  onDeleteItem={deletePackingItem}
+                />
+              )}
+
+              {activeTab === 'vault' && (
+                <VaultTab
+                  items={trip.vaultItems || []}
+                  onAddItem={addVaultItem}
+                  onUpdateItem={updateVaultItem}
+                  onDeleteItem={deleteVaultItem}
+                  onTogglePin={togglePinVaultItem}
+                />
+              )}
+
+              {activeTab === 'expenses' && (
+                <ExpensesTab
+                  trip={trip}
+                  totalSpending={totalSpending}
+                  onOpenAddModal={() => {
+                    setEditingExpense(null);
+                    setIsAddExpenseOpen(true);
+                  }}
+                  onEditExpense={(exp) => {
+                    setEditingExpense(exp);
+                    setIsAddExpenseOpen(true);
+                  }}
+                  onDeleteExpense={deleteExpense}
+                  onRestoreExpense={addExpense}
+                  kittySummary={kittySummary}
+                  onNavigateTab={setActiveTab}
+                  onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
+                />
+              )}
+
+              {activeTab === 'kitty' && (
+                <div className="space-y-6">
+                  <GroupKittyWidget
+                    trip={trip}
+                    kittySummary={kittySummary}
+                    onEnableKitty={enableGroupKitty}
+                    onAddContribution={addKittyContribution}
+                    onToggleKitty={toggleGroupKitty}
+                    onOpenAddExpense={() => {
+                      setEditingExpense(null);
+                      setIsAddExpenseOpen(true);
+                    }}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'settlements' && (
+                <SettlementsTab
+                  trip={trip}
+                  balances={balances}
+                  simplifiedDebts={simplifiedDebts}
+                  onSettleDebt={settleDebt}
                   kittySummary={kittySummary}
                   onEnableKitty={enableGroupKitty}
-                  onAddContribution={addKittyContribution}
+                  onAddKittyContribution={addKittyContribution}
                   onToggleKitty={toggleGroupKitty}
-                  onOpenAddExpense={() => setIsAddExpenseOpen(true)}
+                  onOpenAddExpense={() => {
+                    setEditingExpense(null);
+                    setIsAddExpenseOpen(true);
+                  }}
+                  onUpdatePaymentDetails={updateParticipantPaymentDetails}
                 />
-              </div>
-            )}
+              )}
 
-            {activeTab === 'settlements' && (
-              <SettlementsTab
-                trip={trip}
-                balances={balances}
-                simplifiedDebts={simplifiedDebts}
-                onSettleDebt={settleDebt}
-                kittySummary={kittySummary}
-                onEnableKitty={enableGroupKitty}
-                onAddKittyContribution={addKittyContribution}
-                onToggleKitty={toggleGroupKitty}
-                onOpenAddExpense={() => setIsAddExpenseOpen(true)}
-                onUpdatePaymentDetails={updateParticipantPaymentDetails}
-              />
-            )}
-
-            {activeTab === 'ideas' && (
-              <IdeasTab
-                onSelectTemplate={handleSelectTemplate}
-                currentTripId={trip.id}
-              />
-            )}
+              {activeTab === 'ideas' && (
+                <IdeasTab
+                  onSelectTemplate={handleSelectTemplate}
+                  currentTripId={trip.id}
+                />
+              )}
+            </Suspense>
           </div>
         )}
       </main>
@@ -379,144 +501,187 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Interactive Modals */}
-      <AddExpenseModal
-        isOpen={isAddExpenseOpen}
-        onClose={() => setIsAddExpenseOpen(false)}
-        trip={trip}
-        onAddExpense={addExpense}
-        onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
-      />
+      {/* Interactive Modals (loaded on demand) */}
+      <Suspense fallback={null}>
+        {isAddExpenseOpen && (
+          <AddExpenseModal
+            isOpen={isAddExpenseOpen}
+            onClose={() => {
+              setIsAddExpenseOpen(false);
+              setEditingExpense(null);
+            }}
+            trip={trip}
+            editExpense={editingExpense}
+            onAddExpense={addExpense}
+            onUpdateExpense={updateExpense}
+            onOpenCurrencyRates={() => setIsCurrencyRatesOpen(true)}
+          />
+        )}
 
-      <AddPackingItemModal
-        isOpen={isAddPackingOpen}
-        onClose={() => setIsAddPackingOpen(false)}
-        trip={trip}
-        onAddItem={addPackingItem}
-      />
+        {isAddPackingOpen && (
+          <AddPackingItemModal
+            isOpen={isAddPackingOpen}
+            onClose={() => setIsAddPackingOpen(false)}
+            trip={trip}
+            onAddItem={addPackingItem}
+          />
+        )}
 
-      <AddItineraryModal
-        isOpen={isAddItineraryOpen}
-        onClose={() => setIsAddItineraryOpen(false)}
-        trip={trip}
-        onAddItem={addItineraryItem}
-      />
+        {isAddItineraryOpen && (
+          <AddItineraryModal
+            isOpen={isAddItineraryOpen}
+            onClose={() => setIsAddItineraryOpen(false)}
+            trip={trip}
+            onAddItem={addItineraryItem}
+          />
+        )}
 
-      <ExportReportModal
-        isOpen={isExportReportOpen}
-        onClose={() => setIsExportReportOpen(false)}
-        trip={trip}
-        balances={balances}
-        simplifiedDebts={simplifiedDebts}
-        totalSpending={totalSpending}
-      />
+        {isExportReportOpen && (
+          <ExportReportModal
+            isOpen={isExportReportOpen}
+            onClose={() => setIsExportReportOpen(false)}
+            trip={trip}
+            balances={balances}
+            simplifiedDebts={simplifiedDebts}
+            totalSpending={totalSpending}
+          />
+        )}
 
-      <ManageParticipantsModal
-        isOpen={isParticipantsOpen}
-        onClose={() => setIsParticipantsOpen(false)}
-        trip={trip}
-        onUpdateName={updateParticipantName}
-        onAddParticipant={addParticipant}
-        onRemoveParticipant={removeParticipant}
-        onUpdatePaymentDetails={updateParticipantPaymentDetails}
-      />
+        {isParticipantsOpen && (
+          <ManageParticipantsModal
+            isOpen={isParticipantsOpen}
+            onClose={() => setIsParticipantsOpen(false)}
+            trip={trip}
+            activeParticipantId={activeParticipantId}
+            onSelectActiveParticipant={setActiveParticipantForTrip}
+            onUpdateName={updateParticipantName}
+            onAddParticipant={addParticipant}
+            onRemoveParticipant={removeParticipant}
+            onUpdatePaymentDetails={updateParticipantPaymentDetails}
+          />
+        )}
 
-      <CreateTripModal
-        isOpen={isCreateTripOpen}
-        onClose={() => setIsCreateTripOpen(false)}
-        onCreateTrip={handleCreateTrip}
-      />
+        {isCreateTripOpen && (
+          <CreateTripModal
+            isOpen={isCreateTripOpen}
+            onClose={() => setIsCreateTripOpen(false)}
+            onCreateTrip={handleCreateTrip}
+          />
+        )}
 
-      <ShortcutsModal
-        isOpen={isShortcutsOpen}
-        onClose={() => setIsShortcutsOpen(false)}
-      />
+        {isShortcutsOpen && (
+          <ShortcutsModal
+            isOpen={isShortcutsOpen}
+            onClose={() => setIsShortcutsOpen(false)}
+          />
+        )}
 
-      <TripSwitcherModal
-        isOpen={isTripSwitcherOpen}
-        onClose={() => setIsTripSwitcherOpen(false)}
-        trips={trips}
-        activeTripId={activeTripId}
-        onSwitchTrip={(tripId) => {
-          switchTrip(tripId);
-          setActiveTab('overview');
-        }}
-        onCreateTrip={() => {
-          setIsTripSwitcherOpen(false);
-          setIsCreateTripOpen(true);
-        }}
-        onDuplicateTrip={(tripId) => {
-          duplicateTrip(tripId);
-        }}
-        onDeleteTrip={(tripId) => {
-          deleteTrip(tripId);
-        }}
-        onOpenTemplates={() => {
-          setIsTripSwitcherOpen(false);
-          setActiveTab('ideas');
-        }}
-        onResetDemo={() => {
-          resetToDemo();
-        }}
-      />
+        {isTripSwitcherOpen && (
+          <TripSwitcherModal
+            isOpen={isTripSwitcherOpen}
+            onClose={() => setIsTripSwitcherOpen(false)}
+            trips={trips}
+            activeTripId={activeTripId}
+            onSwitchTrip={(tripId) => {
+              switchTrip(tripId);
+              setActiveTab('overview');
+            }}
+            onCreateTrip={() => {
+              setIsTripSwitcherOpen(false);
+              setIsCreateTripOpen(true);
+            }}
+            onDuplicateTrip={(tripId) => {
+              duplicateTrip(tripId);
+            }}
+            onDeleteTrip={(tripId) => {
+              deleteTrip(tripId);
+            }}
+            onOpenTemplates={() => {
+              setIsTripSwitcherOpen(false);
+              setActiveTab('ideas');
+            }}
+            onResetDemo={() => {
+              resetToDemo();
+            }}
+          />
+        )}
 
-      <CurrencyRatesModal
-        isOpen={isCurrencyRatesOpen}
-        onClose={() => setIsCurrencyRatesOpen(false)}
-        trip={trip}
-        onUpdateRates={updateExchangeRates}
-        onResetRates={resetExchangeRates}
-      />
+        {isCurrencyRatesOpen && (
+          <CurrencyRatesModal
+            isOpen={isCurrencyRatesOpen}
+            onClose={() => setIsCurrencyRatesOpen(false)}
+            trip={trip}
+            onUpdateRates={updateExchangeRates}
+            onResetRates={resetExchangeRates}
+          />
+        )}
 
-      <SetBudgetModal
-        isOpen={isSetBudgetOpen}
-        onClose={() => setIsSetBudgetOpen(false)}
-        trip={trip}
-        onSaveBudget={setTripBudget}
-      />
+        {isSetBudgetOpen && (
+          <SetBudgetModal
+            isOpen={isSetBudgetOpen}
+            onClose={() => setIsSetBudgetOpen(false)}
+            trip={trip}
+            onSaveBudget={setTripBudget}
+          />
+        )}
 
-      <DataPortabilityModal
-        isOpen={isDataPortabilityOpen}
-        onClose={() => setIsDataPortabilityOpen(false)}
-        trip={trip}
-        onImportTrip={handleImportTrip}
-      />
+        {isDataPortabilityOpen && (
+          <DataPortabilityModal
+            isOpen={isDataPortabilityOpen}
+            onClose={() => setIsDataPortabilityOpen(false)}
+            trip={trip}
+            onImportTrip={handleImportTrip}
+          />
+        )}
 
-      <EditTripModal
-        isOpen={isEditTripOpen}
-        onClose={() => setIsEditTripOpen(false)}
-        trip={trip}
-        onUpdateTrip={updateTripDetails}
-      />
+        {isEditTripOpen && (
+          <EditTripModal
+            isOpen={isEditTripOpen}
+            onClose={() => setIsEditTripOpen(false)}
+            trip={trip}
+            onUpdateTrip={updateTripDetails}
+          />
+        )}
 
-      <ShareTripModal
-        isOpen={isShareTripOpen}
-        onClose={() => setIsShareTripOpen(false)}
-        trip={trip}
-      />
+        {isShareTripOpen && (
+          <ShareTripModal
+            isOpen={isShareTripOpen}
+            onClose={() => setIsShareTripOpen(false)}
+            trip={trip}
+          />
+        )}
 
-      <ImportSharedTripModal
-        isOpen={isImportSharedOpen}
-        trip={incomingSharedTrip}
-        onConfirm={handleConfirmSharedImport}
-        onCancel={handleCancelSharedImport}
-      />
+        {isImportSharedOpen && (
+          <ImportSharedTripModal
+            isOpen={isImportSharedOpen}
+            trip={incomingSharedTrip}
+            onConfirm={handleConfirmSharedImport}
+            onCancel={handleCancelSharedImport}
+          />
+        )}
 
-      {/* Auth Modals */}
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-      />
+        {/* Auth Modals */}
+        {isAuthOpen && (
+          <AuthModal
+            isOpen={isAuthOpen}
+            onClose={() => setIsAuthOpen(false)}
+          />
+        )}
 
-      <UserProfileModal
-        isOpen={isUserProfileOpen}
-        onClose={() => setIsUserProfileOpen(false)}
-      />
+        {isUserProfileOpen && (
+          <UserProfileModal
+            isOpen={isUserProfileOpen}
+            onClose={() => setIsUserProfileOpen(false)}
+          />
+        )}
 
-      <FriendsModal
-        isOpen={isFriendsOpen}
-        onClose={() => setIsFriendsOpen(false)}
-      />
+        {isFriendsOpen && (
+          <FriendsModal
+            isOpen={isFriendsOpen}
+            onClose={() => setIsFriendsOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

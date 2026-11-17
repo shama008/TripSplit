@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Trip } from '../domain/types';
 import { KittySummary, getKittyExpenses } from '../domain/calculator/kittyEngine';
+import { getCurrencySymbol } from '../domain/currencyRates';
+import { useToast } from '../context/ToastContext';
 import {
   Coins,
   PiggyBank,
@@ -40,6 +42,8 @@ export function GroupKittyWidget({
   // Setup modal state
   const [isEnableModalOpen, setIsEnableModalOpen] = useState(false);
   const [initialAmount, setInitialAmount] = useState<number>(1000);
+  const { confirmAction, showToast } = useToast();
+  const baseSymbol = getCurrencySymbol(trip.baseCurrency);
 
   const isEnabled = kittySummary.isEnabled;
   const kittyExpenses = isEnabled ? getKittyExpenses(trip.expenses) : [];
@@ -84,7 +88,7 @@ export function GroupKittyWidget({
 
           <button
             onClick={() => setIsEnableModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-accent font-semibold text-xs shadow-xs transition shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl btn-accent font-semibold text-xs shadow-sm transition shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Увімкнути спільну касу</span>
@@ -93,7 +97,7 @@ export function GroupKittyWidget({
 
         {/* Enable Modal */}
         {isEnableModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
             <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full shadow-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-fade-in-up">
               <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -141,7 +145,7 @@ export function GroupKittyWidget({
                             : 'bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100'
                         }`}
                       >
-                        {preset} ₴
+                        {preset} {baseSymbol}
                       </button>
                     ))}
                   </div>
@@ -234,7 +238,7 @@ export function GroupKittyWidget({
 
           <button
             onClick={() => setIsTopUpOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg btn-accent text-xs font-semibold transition shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg btn-accent text-xs font-semibold transition shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Поповнити</span>
@@ -242,9 +246,15 @@ export function GroupKittyWidget({
 
           {onToggleKitty && (
             <button
-              onClick={() => {
-                if (confirm('Призупинити використання спільної каси? Ви зможете увімкнути її знову будь-коли.')) {
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: 'Призупинити спільну касу?',
+                  message: 'Ви зможете увімкнути її знову будь-коли без втрати історії.',
+                  confirmLabel: 'Призупинити',
+                });
+                if (ok) {
                   onToggleKitty(false);
+                  showToast('Спільну касу призупинено', 'info');
                 }
               }}
               title="Призупинити касу"
@@ -352,11 +362,11 @@ export function GroupKittyWidget({
                         {c.notes || 'Поповнення фонду'}
                       </div>
                       <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono-num">
-                        {c.date} • по {c.amountPerPerson.toLocaleString('uk-UA')} ₴ з {participantCount} друзів
+                        {c.date} • по {c.amountPerPerson.toLocaleString('uk-UA')} {baseSymbol} з {participantCount} друзів
                       </div>
                     </div>
                     <span className="font-bold font-mono-num text-emerald-600 dark:text-emerald-400">
-                      +{(c.amountPerPerson * participantCount).toLocaleString('uk-UA')} ₴
+                      +{(c.amountPerPerson * participantCount).toLocaleString('uk-UA')} {baseSymbol}
                     </span>
                   </div>
                 ))}
@@ -379,7 +389,7 @@ export function GroupKittyWidget({
                         </div>
                       </div>
                       <span className="font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
-                        -{exp.amount.toLocaleString('uk-UA')} ₴
+                        -{Math.round(exp.amount * (exp.exchangeRateToBase || 1)).toLocaleString('uk-UA')} {baseSymbol}
                       </span>
                     </div>
                   ))}
@@ -392,7 +402,7 @@ export function GroupKittyWidget({
 
       {/* Top-up Modal */}
       {isTopUpOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full shadow-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-fade-in-up">
             <div className="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -438,7 +448,7 @@ export function GroupKittyWidget({
                           : 'bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100'
                       }`}
                     >
-                      +{preset} ₴
+                      +{preset} {baseSymbol}
                     </button>
                   ))}
                 </div>

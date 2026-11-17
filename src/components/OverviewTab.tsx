@@ -1,6 +1,7 @@
 import { Trip, ParticipantSummary, SimplifiedDebt } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
 import { BudgetSummary } from '../domain/calculator/budgetEngine';
+import { getCurrencySymbol } from '../domain/currencyRates';
 import { QuickSplitWidget } from './QuickSplitWidget';
 import { BudgetTrackerWidget } from './BudgetTrackerWidget';
 import { VaultQuickWidget } from './VaultQuickWidget';
@@ -14,6 +15,8 @@ interface OverviewTabProps {
   packingProgress: number;
   kittySummary?: KittySummary;
   budgetSummary: BudgetSummary;
+  activeParticipantId?: string;
+  onSelectActiveParticipant?: (id: string) => void;
   onNavigateTab: (tabId: string) => void;
   onOpenSetBudget: () => void;
   onOpenDataPortability: () => void;
@@ -29,14 +32,19 @@ export function OverviewTab({
   packingProgress,
   kittySummary,
   budgetSummary,
+  activeParticipantId,
+  onSelectActiveParticipant,
   onNavigateTab,
   onOpenSetBudget,
   onOpenDataPortability,
   onOpenEditTrip,
   onOpenShareTrip,
 }: OverviewTabProps) {
-  const myBalance = balances[trip.participants[0]?.id]?.netBalance ?? 0;
-  const myName = trip.participants[0]?.name ?? 'Ви';
+  const activeParticipant =
+    trip.participants.find((p) => p.id === activeParticipantId) || trip.participants[0];
+  const myBalance = activeParticipant ? (balances[activeParticipant.id]?.netBalance ?? 0) : 0;
+  const myName = activeParticipant?.name ?? 'Ви';
+  const baseSymbol = getCurrencySymbol(trip.baseCurrency);
   const visitedCount = trip.itinerary.filter((i) => i.status === 'visited').length;
 
   return (
@@ -81,7 +89,7 @@ export function OverviewTab({
               <button
                 type="button"
                 onClick={onOpenShareTrip}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm"
                 title="Поділитися посиланням або QR-кодом"
               >
                 <Share2 className="w-3.5 h-3.5" />
@@ -104,7 +112,7 @@ export function OverviewTab({
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total Spent */}
-        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Бюджет витрат</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
@@ -112,19 +120,34 @@ export function OverviewTab({
             </div>
           </div>
           <div className="text-xl sm:text-2xl font-bold font-mono-num text-neutral-900 dark:text-neutral-100">
-            {totalSpending.toLocaleString('uk-UA')} {trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}
+            {totalSpending.toLocaleString('uk-UA')} {baseSymbol}
           </div>
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">{trip.expenses.length} чеків зафіксовано</p>
         </div>
 
         {/* My Net Balance */}
-        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider truncate">
-              Баланс ({myName})
-            </span>
+        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            {onSelectActiveParticipant && trip.participants.length > 1 ? (
+              <select
+                aria-label="Обрати ваш профіль у поїздці"
+                value={activeParticipant?.id || ''}
+                onChange={(e) => onSelectActiveParticipant(e.target.value)}
+                className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-300 uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md px-1.5 py-0.5 max-w-[140px] truncate focus:outline-none focus:ring-1 focus:ring-neutral-400"
+              >
+                {trip.participants.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Я: {p.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider truncate">
+                Баланс ({myName})
+              </span>
+            )}
             <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                 myBalance >= 0
                   ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
                   : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
@@ -139,8 +162,8 @@ export function OverviewTab({
             }`}
           >
             {myBalance > 0
-              ? `+${myBalance.toLocaleString('uk-UA')} ${trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}`
-              : `${myBalance.toLocaleString('uk-UA')} ${trip.baseCurrency === 'UAH' ? '₴' : trip.baseCurrency}`}
+              ? `+${myBalance.toLocaleString('uk-UA')} ${baseSymbol}`
+              : `${myBalance.toLocaleString('uk-UA')} ${baseSymbol}`}
           </div>
           <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-1">
             {myBalance > 0 ? 'Вам повертають' : myBalance < 0 ? 'Вам слід переказати' : 'Усе розраховано'}
@@ -148,7 +171,7 @@ export function OverviewTab({
         </div>
 
         {/* Packing Readiness */}
-        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
+        <div className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Збори речей</span>
             <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
@@ -170,7 +193,7 @@ export function OverviewTab({
         <button
           type="button"
           onClick={() => onNavigateTab('itinerary')}
-          className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-xs text-left hover:border-sky-500/50 transition group cursor-pointer"
+          className="bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm text-left hover:border-sky-500/50 transition group cursor-pointer"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider group-hover:text-sky-500 transition">
@@ -216,7 +239,7 @@ export function OverviewTab({
         </div>
         <button
           onClick={() => onNavigateTab('itinerary')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-xs whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-sm whitespace-nowrap"
         >
           <Map className="w-3.5 h-3.5" />
           <span>Відкрити живу мапу</span>
@@ -245,7 +268,7 @@ export function OverviewTab({
         </div>
         <button
           onClick={() => onNavigateTab('settlements')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold btn-accent transition shadow-xs whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold btn-accent transition shadow-sm whitespace-nowrap"
         >
           <span>Дивитися розрахунок</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -265,17 +288,17 @@ export function OverviewTab({
                   Спільна каса: <span className="font-mono-num">{kittySummary.balance.toLocaleString('uk-UA')}</span> {trip.baseCurrency}
                 </h4>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  {kittySummary.refundPerPerson > 0 ? <><span className="font-mono-num">+{kittySummary.refundPerPerson.toLocaleString('uk-UA')}</span> ₴ кожному</> : 'У балансі'}
+                  {kittySummary.refundPerPerson > 0 ? <><span className="font-mono-num">+{kittySummary.refundPerPerson.toLocaleString('uk-UA')}</span> {baseSymbol} кожному</> : 'У балансі'}
                 </span>
               </div>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Зібрано <span className="font-mono-num">{kittySummary.totalCollected.toLocaleString('uk-UA')}</span> ₴ • Витрачено з каси <span className="font-mono-num">{kittySummary.totalSpent.toLocaleString('uk-UA')}</span> ₴ (<span className="font-mono-num">{kittySummary.spentPercentage}%</span> фонду)
+                Зібрано <span className="font-mono-num">{kittySummary.totalCollected.toLocaleString('uk-UA')}</span> {baseSymbol} • Витрачено з каси <span className="font-mono-num">{kittySummary.totalSpent.toLocaleString('uk-UA')}</span> {baseSymbol} (<span className="font-mono-num">{kittySummary.spentPercentage}%</span> фонду)
               </p>
             </div>
           </div>
           <button
             onClick={() => onNavigateTab('settlements')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition shadow-xs whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm whitespace-nowrap"
           >
             <span>Керувати касою</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -300,7 +323,7 @@ export function OverviewTab({
         </div>
         <button
           onClick={onOpenDataPortability}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-xs whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition shadow-sm whitespace-nowrap"
         >
           <span>Відкрити</span>
           <ArrowRight className="w-3.5 h-3.5" />

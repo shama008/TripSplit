@@ -1,0 +1,18 @@
+{
+  "name": "TripSplit — Групові подорожі та спільні витрати",
+  "short_name": "TripSplit",
+  "description": "Спільне планування маршруту, списки речей, сейф бронювань та оптимізація взаєморозрахунків без зайвих переказів.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
