@@ -41,6 +41,7 @@ interface AuthState {
 
   signUp: (email: string, password: string, fullName: string, username: string) => Promise<{ error?: string }>;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
+  signInWithGoogle: () => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   updateProfile: (data: Partial<Pick<UserProfile, 'fullName' | 'avatarUrl' | 'avatarColor' | 'bankName' | 'cardNumber' | 'paymentLink' | 'iban' | 'bio'>>) => Promise<{ error?: string }>;
 }
@@ -306,6 +307,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [isCloud]
   );
 
+  // ── Google OAuth ──────────────────────────────────────────────────────────
+  const signInWithGoogle = useCallback(async (): Promise<{ error?: string }> => {
+    const client = isCloud ? await getSupabaseClient() : null;
+    if (!client) {
+      return { error: 'Google OAuth доступний лише після підключення Supabase.' };
+    }
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+      },
+    });
+    if (error) return { error: error.message };
+    return {};
+  }, [isCloud]);
+
   // ── Sign Out ──────────────────────────────────────────────────────────────
   const signOut = useCallback(async () => {
     const client = isCloud ? await getSupabaseClient() : null;
@@ -384,17 +401,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, isCloud, signUp, signIn, signOut, updateProfile }),
-    [user, loading, isCloud, signUp, signIn, signOut, updateProfile]
+    () => ({ user, loading, isCloud, signUp, signIn, signInWithGoogle, signOut, updateProfile }),
+    [user, loading, isCloud, signUp, signIn, signInWithGoogle, signOut, updateProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// ─── Hook ────────────────────────────────────────────────────────────────────
+// ─── Hooks ───────────────────────────────────────────────────────────────────
 
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within <AuthProvider>');
   return ctx;
+}
+
+export function useOptionalAuth(): AuthState | null {
+  return useContext(AuthContext) ?? null;
 }

@@ -145,6 +145,9 @@ export default function App() {
     activeParticipantId,
     setActiveParticipantForTrip,
     storageWarning,
+    syncStatus,
+    lastSyncedAt,
+    syncNow,
     trip,
     switchTrip,
     createTrip,
@@ -192,6 +195,11 @@ export default function App() {
       showToast(storageWarning, 'error');
     }
   }, [storageWarning, showToast]);
+
+  const handleSyncNow = async () => {
+    const result = await syncNow();
+    showToast(result.message, result.ok ? 'success' : 'info');
+  };
 
   const handleTabChange = (tabId: string) => {
     setActiveTab(tabId);
@@ -379,6 +387,9 @@ export default function App() {
         onOpenUserProfile={() => setIsUserProfileOpen(true)}
         onOpenFriends={() => setIsFriendsOpen(true)}
         onOpenGuideModal={() => handleOpenGuide()}
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        onSyncNow={handleSyncNow}
       />
 
       {/* Main Container */}

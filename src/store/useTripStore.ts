@@ -23,6 +23,16 @@ import { simplifyDebts } from '../domain/calculator/settlementOptimizer';
 import { calculateKittySummary } from '../domain/calculator/kittyEngine';
 import { calculateBudgetSummary } from '../domain/calculator/budgetEngine';
 import { getDefaultRateToBase } from '../domain/currencyRates';
+import { useOptionalAuth } from '../context/AuthContext';
+import {
+  CloudSyncStatus,
+  deleteCloudTrip,
+  ensureTripHasUuidIds,
+  fetchCloudTrips,
+  mergeTripsWithCloud,
+  subscribeToCloudTrips,
+  syncTripToCloud,
+} from '../domain/tripSyncService';
 
 const TRIPS_COLLECTION_KEY = 'tripsplit_trips_collection_v2';
 const ACTIVE_TRIP_ID_KEY = 'tripsplit_active_trip_id_v2';
@@ -213,6 +223,220 @@ export function useTripStore() {
     }
   }, [activeParticipantByTrip]);
 
+  // --- Supabase Cloud Sync (автоматично активується коли є підключення + вхід) ---
+  const auth = useOptionalAuth();
+  const cloudUserId = auth?.isCloud ? auth.user?.id : undefined;
+
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(() =>
+    cloudUserId ? 'syncing' : 'local'
+  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const cloudUserIdRef = useRef(cloudUserId);
+  cloudUserIdRef.current = cloudUserId;
+
+  const activeTripIdRef = useRef(activeTripId);
+  activeTripIdRef.current = activeTripId;
+
+  const dirtyTripIdsRef = useRef<Set<string>>(new Set());
+  const cloudSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isSyncingCloudRef = useRef(false);
+  const suppressRealtimeUntilRef = useRef(0);
+
+  const flushDirtyTripsToCloud = useCallback(async () => {
+    const uid = cloudUserIdRef.current;
+    if (!uid) return;
+    if (dirtyTripIdsRef.current.size === 0) return;
+    if (isSyncingCloudRef.current) return;
+
+    isSyncingCloudRef.current = true;
+    setSyncStatus('syncing');
+
+    const idsToSync = Array.from(dirtyTripIdsRef.current);
+    dirtyTripIdsRef.current.clear();
+
+    let hadError = false;
+    try {
+      for (const tripId of idsToSync) {
+        const rawTrip = latestTripsRef.current.find((t) => t.id === tripId);
+        if (!rawTrip) continue;
+
+        const prepared = ensureTripHasUuidIds(rawTrip, uid);
+        const idRemapped =
+          prepared.id !== rawTrip.id ||
+          prepared.participants.some((p, idx) => p.id !== rawTrip.participants[idx]?.id) ||
+          prepared.expenses.some((e, idx) => e.id !== rawTrip.expenses[idx]?.id) ||
+          prepared.itinerary.some((it, idx) => it.id !== rawTrip.itinerary[idx]?.id) ||
+          prepared.packingList.some((pk, idx) => pk.id !== rawTrip.packingList[idx]?.id) ||
+          (prepared.vaultItems || []).some((v, idx) => v.id !== rawTrip.vaultItems?.[idx]?.id) ||
+          prepared.settlements.some((s, idx) => s.id !== rawTrip.settlements[idx]?.id);
+
+        if (idRemapped) {
+          setTrips((prev) => prev.map((t) => (t.id === rawTrip.id ? prepared : t)));
+          if (prepared.id !== rawTrip.id && activeTripIdRef.current === rawTrip.id) {
+            setActiveTripId(prepared.id);
+          }
+        }
+
+        suppressRealtimeUntilRef.current = Date.now() + 2000;
+        const { error } = await syncTripToCloud(prepared, uid);
+        if (error) {
+          console.error('Supabase sync error:', error);
+          dirtyTripIdsRef.current.add(prepared.id);
+          hadError = true;
+        }
+      }
+
+      if (hadError) {
+        setSyncStatus('offline_error');
+      } else {
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      }
+    } finally {
+      isSyncingCloudRef.current = false;
+      if (!hadError && dirtyTripIdsRef.current.size > 0) {
+        if (cloudSyncTimerRef.current) clearTimeout(cloudSyncTimerRef.current);
+        cloudSyncTimerRef.current = setTimeout(() => {
+          void flushDirtyTripsToCloud();
+        }, 400);
+      }
+    }
+  }, []);
+
+  const queueTripSync = useCallback(
+    (tripId: string) => {
+      if (!cloudUserIdRef.current) return;
+      dirtyTripIdsRef.current.add(tripId);
+      setSyncStatus('syncing');
+
+      if (cloudSyncTimerRef.current) {
+        clearTimeout(cloudSyncTimerRef.current);
+      }
+      cloudSyncTimerRef.current = setTimeout(() => {
+        void flushDirtyTripsToCloud();
+      }, 800);
+    },
+    [flushDirtyTripsToCloud]
+  );
+
+  const pullAndMergeCloudTrips = useCallback(
+    async (uploadLocalAdditions: boolean) => {
+      const uid = cloudUserIdRef.current;
+      if (!uid) return { ok: false, count: 0, error: 'Not signed in' };
+
+      setSyncStatus('syncing');
+      const { trips: cloudTrips, error } = await fetchCloudTrips();
+      if (error) {
+        console.error('Failed to fetch cloud trips:', error);
+        setSyncStatus('offline_error');
+        return { ok: false, count: 0, error };
+      }
+
+      const { merged, tripsToUpload } = mergeTripsWithCloud(
+        latestTripsRef.current,
+        cloudTrips,
+        DEMO_TRIP
+      );
+
+      const sanitizedMerged = merged.map(sanitizeTripData);
+      setTrips(sanitizedMerged);
+
+      if (!sanitizedMerged.some((t) => t.id === activeTripIdRef.current)) {
+        setActiveTripId(sanitizedMerged[0]?.id || DEMO_TRIP.id);
+      }
+
+      if (uploadLocalAdditions && tripsToUpload.length > 0) {
+        for (const localTrip of tripsToUpload) {
+          dirtyTripIdsRef.current.add(localTrip.id);
+        }
+        await flushDirtyTripsToCloud();
+      } else {
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      }
+
+      return { ok: true, count: sanitizedMerged.length };
+    },
+    [flushDirtyTripsToCloud]
+  );
+
+  useEffect(() => {
+    if (!cloudUserId) {
+      if (cloudSyncTimerRef.current) {
+        clearTimeout(cloudSyncTimerRef.current);
+        cloudSyncTimerRef.current = null;
+      }
+      dirtyTripIdsRef.current.clear();
+      setSyncStatus('local');
+      setLastSyncedAt(null);
+      return;
+    }
+
+    let cancelled = false;
+    let cleanupRealtime: (() => void) | undefined;
+    let realtimeDebounce: ReturnType<typeof setTimeout> | null = null;
+
+    void pullAndMergeCloudTrips(true);
+
+    void subscribeToCloudTrips(() => {
+      if (cancelled) return;
+      if (Date.now() < suppressRealtimeUntilRef.current) return;
+      if (realtimeDebounce) clearTimeout(realtimeDebounce);
+      realtimeDebounce = setTimeout(() => {
+        if (!cancelled) {
+          void pullAndMergeCloudTrips(false);
+        }
+      }, 700);
+    }).then((unsub) => {
+      if (cancelled) {
+        unsub();
+      } else {
+        cleanupRealtime = unsub;
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (realtimeDebounce) clearTimeout(realtimeDebounce);
+      if (cleanupRealtime) cleanupRealtime();
+    };
+  }, [cloudUserId, pullAndMergeCloudTrips]);
+
+  const syncNow = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
+    if (!auth?.isCloud) {
+      return {
+        ok: false,
+        message: 'Хмарна БД Supabase ще не підключена (перевірте .env та інструкцію).',
+      };
+    }
+    if (!cloudUserIdRef.current) {
+      return {
+        ok: false,
+        message: 'Увійдіть в акаунт, щоб увімкнути хмарну синхронізацію.',
+      };
+    }
+
+    if (cloudSyncTimerRef.current) {
+      clearTimeout(cloudSyncTimerRef.current);
+      cloudSyncTimerRef.current = null;
+    }
+
+    await flushDirtyTripsToCloud();
+    const result = await pullAndMergeCloudTrips(true);
+    if (!result.ok) {
+      return {
+        ok: false,
+        message: result.error || 'Помилка синхронізації з Supabase',
+      };
+    }
+
+    return {
+      ok: true,
+      message: `Синхронізовано з хмарою (${result.count} поїзд.)`,
+    };
+  }, [auth?.isCloud, flushDirtyTripsToCloud, pullAndMergeCloudTrips]);
+
   // Cross-tab synchronization
   useEffect(() => {
     const handleStorageSync = (e: StorageEvent) => {
@@ -256,9 +480,11 @@ export function useTripStore() {
 
   // Helper to mutate active trip
   const updateActiveTrip = (updater: (prev: Trip) => Trip) => {
+    const targetId = trip.id;
     setTrips((prevTrips) =>
-      prevTrips.map((t) => (t.id === trip.id ? updater(t) : t))
+      prevTrips.map((t) => (t.id === targetId ? updater(t) : t))
     );
+    queueTripSync(targetId);
   };
 
   // Switch active trip
@@ -273,6 +499,7 @@ export function useTripStore() {
     const sanitized = sanitizeTripData(newTrip);
     setTrips((prev) => [sanitized, ...prev]);
     setActiveTripId(sanitized.id);
+    queueTripSync(sanitized.id);
   };
 
   // Duplicate an existing trip
@@ -281,10 +508,24 @@ export function useTripStore() {
     const cloned = cloneTripDomain(tripToClone);
     setTrips((prev) => [cloned, ...prev]);
     setActiveTripId(cloned.id);
+    queueTripSync(cloned.id);
   };
 
   // Delete a trip
   const deleteTripById = (tripId: string) => {
+    dirtyTripIdsRef.current.delete(tripId);
+    if (cloudUserIdRef.current) {
+      suppressRealtimeUntilRef.current = Date.now() + 1500;
+      void deleteCloudTrip(tripId).then(({ error }) => {
+        if (error) {
+          console.error('Failed to delete cloud trip:', error);
+          setSyncStatus('offline_error');
+        } else {
+          setSyncStatus('synced');
+          setLastSyncedAt(new Date().toISOString());
+        }
+      });
+    }
     const { updatedTrips, nextActiveId } = deleteTripFromList(
       trips,
       tripId,
@@ -313,6 +554,7 @@ export function useTripStore() {
       return [sanitized, ...prev];
     });
     setActiveTripId(sanitized.id);
+    queueTripSync(sanitized.id);
   };
 
   // Direct setTrip for full compatibility
@@ -391,6 +633,7 @@ export function useTripStore() {
     const details: Partial<Omit<Participant, 'id'>> = typeof input === 'string' ? {} : input;
     const newParticipant: Participant = {
       id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      userId: details.userId,
       name: rawName.trim(),
       email: details.email,
       avatarColor:
@@ -801,6 +1044,9 @@ export function useTripStore() {
     activeParticipantId,
     setActiveParticipantForTrip,
     storageWarning,
+    syncStatus,
+    lastSyncedAt,
+    syncNow,
     setTrip,
     switchTrip,
     createTrip,

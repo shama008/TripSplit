@@ -9,6 +9,7 @@ export interface CurrencyConfig {
 
 export interface Participant {
   id: string;
+  userId?: string; // Optional linked Supabase profile ID
   name: string;
   email?: string;
   avatarColor: string;

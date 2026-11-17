@@ -18,9 +18,14 @@ import {
   LogIn,
   UserCircle2,
   BookOpen,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  HardDrive,
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { Trip } from '../domain/types';
+import type { CloudSyncStatus } from '../domain/tripSyncService';
 import { Theme } from '../hooks/useTheme';
 import { ThemePicker } from './ThemePicker';
 import { useAuth } from '../context/AuthContext';
@@ -44,6 +49,9 @@ interface NavbarProps {
   onOpenUserProfile?: () => void;
   onOpenFriends?: () => void;
   onOpenGuideModal?: () => void;
+  syncStatus?: CloudSyncStatus;
+  lastSyncedAt?: string | null;
+  onSyncNow?: () => void;
 }
 
 export function Navbar({
@@ -64,6 +72,9 @@ export function Navbar({
   onOpenUserProfile,
   onOpenFriends,
   onOpenGuideModal,
+  syncStatus = 'local',
+  lastSyncedAt,
+  onSyncNow,
 }: NavbarProps) {
   const { user, signOut } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -214,6 +225,51 @@ export function Navbar({
             >
               <Keyboard className="w-3.5 h-3.5" />
               <span className="hidden lg:inline text-[9px] font-mono-num font-semibold text-neutral-400 border border-neutral-200 dark:border-neutral-800 px-1 rounded">?</span>
+            </button>
+
+            {/* Cloud Sync Status Pill */}
+            <button
+              type="button"
+              onClick={onSyncNow}
+              disabled={syncStatus === 'syncing'}
+              title={
+                syncStatus === 'synced'
+                  ? `Синхронізовано з Supabase${lastSyncedAt ? ` (${new Date(lastSyncedAt).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })})` : ''}. Натисніть для оновлення.`
+                  : syncStatus === 'syncing'
+                  ? 'Йде хмарна синхронізація...'
+                  : syncStatus === 'offline_error'
+                  ? 'Збережено в офлайн-кеші. Натисніть для повторної синхронізації.'
+                  : 'Локальний режим браузера. Натисніть для деталей підключення Supabase.'
+              }
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${
+                syncStatus === 'synced'
+                  ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40'
+                  : syncStatus === 'syncing'
+                  ? 'border-sky-200 dark:border-sky-800/70 bg-sky-50/70 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300'
+                  : syncStatus === 'offline_error'
+                  ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100/80 dark:hover:bg-amber-900/40'
+                  : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/60 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
+              aria-label="Статус хмарної синхронізації"
+            >
+              {syncStatus === 'syncing' ? (
+                <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : syncStatus === 'synced' ? (
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+              ) : syncStatus === 'offline_error' ? (
+                <CloudOff className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden xl:inline">
+                {syncStatus === 'syncing'
+                  ? 'Синхронізація...'
+                  : syncStatus === 'synced'
+                  ? 'Хмара ✓'
+                  : syncStatus === 'offline_error'
+                  ? 'Офлайн-кеш'
+                  : 'Локально'}
+              </span>
             </button>
 
             {/* Theme Picker */}

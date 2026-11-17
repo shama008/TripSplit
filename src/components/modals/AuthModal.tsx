@@ -10,7 +10,7 @@ interface AuthModalProps {
 type AuthTab = 'login' | 'register';
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const { signIn, signUp, isCloud } = useAuth();
+  const { signIn, signUp, signInWithGoogle, isCloud } = useAuth();
   const [tab, setTab] = useState<AuthTab>('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +88,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
     }
   };
 
+  const handleGoogleLogin = async () => {
+    setLoading(true);
+    setError(null);
+    const res = await signInWithGoogle();
+    setLoading(false);
+    if (res.error) setError(res.error);
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
@@ -149,9 +157,13 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         </div>
 
         {/* Mode indicator */}
-        {!isCloud && (
+        {isCloud ? (
+          <div className="mx-5 mt-4 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+            Підключено хмарну БД Supabase — ваші подорожі синхронізуються між пристроями.
+          </div>
+        ) : (
           <div className="mx-5 mt-4 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-400 font-medium">
-            Локальний режим (без Supabase). Профіль зберігається у вашому браузері.
+            Локальний режим (без ключів Supabase у .env). Профіль зберігається у вашому браузері.
           </div>
         )}
 
@@ -281,6 +293,17 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               </>
             )}
           </button>
+
+          {isCloud && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 transition disabled:opacity-60"
+            >
+              <span>Продовжити через Google</span>
+            </button>
+          )}
 
           {/* Switch prompt */}
           <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">

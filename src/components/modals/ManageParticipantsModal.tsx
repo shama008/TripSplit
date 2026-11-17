@@ -140,6 +140,7 @@ export function ManageParticipantsModal({
   const handleInviteFriend = (friend: FriendProfile) => {
     if (existingNames.has(friend.fullName.toLowerCase())) return;
     onAddParticipant({
+      userId: friend.id,
       name: friend.fullName,
       avatarColor: friend.avatarColor,
       bankName: friend.bankName,
