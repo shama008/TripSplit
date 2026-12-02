@@ -4,7 +4,7 @@
  * Logic and helpers for organizing travel documents, booking confirmations,
  * Wi-Fi passwords, door/keybox codes, transport tickets, and emergency contacts.
  */
-
+/* Test */
 import { VaultCategory, VaultItem } from './types';
 
 export interface VaultCategoryMeta {
