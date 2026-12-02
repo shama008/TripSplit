@@ -21,8 +21,8 @@ export const DEMO_TRIP: Trip = {
   participants: [
     {
       id: 'p1',
-      name: 'Олексій (Ви)',
-      email: 'oleksiy@example.com',
+      name: 'Ростик (Ви)',
+      email: 'rostik@example.com',
       avatarColor: '#10b981',
       bankName: 'Monobank',
       cardNumber: '4441 1144 8920 3110',
@@ -30,16 +30,16 @@ export const DEMO_TRIP: Trip = {
     },
     {
       id: 'p2',
-      name: 'Дарина',
-      email: 'daryna@example.com',
+      name: 'Віталій',
+      email: 'vitaliy@example.com',
       avatarColor: '#8b5cf6',
       bankName: 'ПриватБанк',
       cardNumber: '5168 7573 8819 4402',
     },
     {
       id: 'p3',
-      name: 'Максим',
-      email: 'maksym@example.com',
+      name: 'Ангеліна',
+      email: 'angelina@example.com',
       avatarColor: '#0ea5e9',
       bankName: 'Monobank',
       cardNumber: '4441 1144 5592 1893',
@@ -47,8 +47,8 @@ export const DEMO_TRIP: Trip = {
     },
     {
       id: 'p4',
-      name: 'Юля',
-      email: 'yulia@example.com',
+      name: 'Ліза',
+      email: 'elyzaveta@example.com',
       avatarColor: '#f59e0b',
       bankName: 'Sense Bank',
       cardNumber: '4149 4991 7820 6341',
