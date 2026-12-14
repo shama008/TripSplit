@@ -296,15 +296,17 @@ export function AddExpenseModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={editExpense ? 'Редагувати чек' : 'Додати новий чек'}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden my-8">
+      <div className="bg-white dark:bg-neutral-900 rounded-xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-sm border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <Receipt className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
             <div>
@@ -314,13 +316,18 @@ export function AddExpenseModal({
               <p className="text-xs text-neutral-500 dark:text-neutral-400">Гнучкий спліт з банківською точністю</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition">
+          <button
+            type="button"
+            aria-label="Закрити"
+            onClick={onClose}
+            className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
           {/* Smart Receipt & Bank Parser Accordion */}
           <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50/70 via-indigo-50/30 to-purple-50/20 dark:from-indigo-950/30 dark:via-neutral-900 dark:to-purple-950/20 p-3.5 space-y-3">
             <div className="flex items-center justify-between">

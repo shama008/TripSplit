@@ -105,14 +105,14 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#0a0b0e]/90 backdrop-blur-md border-b border-neutral-200/80 dark:border-neutral-800 transition-colors">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Top Bar: Brand, Info & Actions */}
-        <div className="flex items-center justify-between h-14">
+        <div className="flex items-center justify-between gap-2 h-14">
           {/* Brand & Active Trip */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => onTabChange('landing')}
-              className="flex items-center gap-2 group text-left"
+              className="flex items-center gap-2 group text-left shrink-0"
               title="Головна сторінка"
             >
               <div className="w-8 h-8 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 flex items-center justify-center font-black text-sm tracking-wider shadow-sm group-hover:scale-105 transition-transform">
@@ -130,18 +130,18 @@ export function Navbar({
               </div>
             </button>
 
-            <div className="h-4 w-px bg-neutral-200 dark:border-neutral-800 hidden sm:block" />
+            <div className="h-4 w-px bg-neutral-200 dark:border-neutral-800 hidden sm:block shrink-0" />
 
             {/* Interactive Trip Switcher Trigger */}
             <button
               onClick={onOpenTripSwitcher}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 border border-neutral-200/80 dark:border-neutral-800 transition max-w-[220px]"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 border border-neutral-200/80 dark:border-neutral-800 transition max-w-[160px] xl:max-w-[200px] min-w-0"
               title="Мої подорожі (M)"
             >
               <Compass className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
               <span className="truncate">{trip.name}</span>
               {trips && trips.length > 1 && (
-                <span className="text-[10px] font-mono-num font-bold px-1.5 py-0.2 rounded bg-neutral-200/60 dark:bg-neutral-700/60 text-neutral-600 dark:text-neutral-300">
+                <span className="text-[10px] font-mono-num font-bold px-1.5 py-0.2 rounded bg-neutral-200/60 dark:bg-neutral-700/60 text-neutral-600 dark:text-neutral-300 shrink-0">
                   {trips.length}
                 </span>
               )}
@@ -150,14 +150,14 @@ export function Navbar({
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Create New Trip */}
             <button
               onClick={onOpenCreateTripModal}
               title="Створити нову подорож (T)"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold btn-accent transition shadow-sm whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">Нова поїздка</span>
             </button>
 
@@ -210,10 +210,10 @@ export function Navbar({
               <button
                 onClick={onOpenGuideModal}
                 title="Гід користувача та інструкції"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-800 transition"
+                className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-neutral-200/80 dark:border-neutral-800 transition whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 text-accent" />
-                <span className="hidden lg:inline">Інструкції</span>
+                <BookOpen className="w-3.5 h-3.5 text-accent shrink-0" />
+                <span className="hidden 2xl:inline">Інструкції</span>
               </button>
             )}
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { X, Mail, Lock, User, AtSign, LogIn, UserPlus, AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -10,7 +10,7 @@ interface AuthModalProps {
 type AuthTab = 'login' | 'register';
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const { signIn, signUp, signInWithGoogle, isCloud } = useAuth();
+  const { user, signIn, signUp, signInWithGoogle, isCloud } = useAuth();
   const [tab, setTab] = useState<AuthTab>('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,16 +22,24 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
 
-  if (!isOpen) return null;
-
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setEmail('');
     setPassword('');
     setFullName('');
     setUsername('');
     setError(null);
     setSuccess(null);
-  };
+  }, []);
+
+  // Автоматично закриваємо модалку, щойно Supabase/локальний вхід або реєстрація створили активну сесію
+  useEffect(() => {
+    if (isOpen && user) {
+      resetForm();
+      onClose();
+    }
+  }, [isOpen, user, onClose, resetForm]);
+
+  if (!isOpen) return null;
 
   const handleTabSwitch = (newTab: AuthTab) => {
     setTab(newTab);
@@ -102,7 +110,9 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label="Авторизація"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden">
         {/* Header */}

@@ -84,6 +84,18 @@ export function SettlementQrModal({
     };
   }, [isOpen, qrPayload]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !toPerson) return null;
 
   const handleCopyComment = async () => {
@@ -111,7 +123,9 @@ export function SettlementQrModal({
       role="dialog"
       aria-modal="true"
       aria-label="QR-код для оплати боргу"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-sm w-full shadow-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-in zoom-in-95 duration-150">
         <div className="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -123,8 +137,9 @@ export function SettlementQrModal({
           </div>
           <button
             type="button"
+            aria-label="Закрити вікно QR-оплати"
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1"
+            className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 p-1 rounded-lg transition"
           >
             <X className="w-4 h-4" />
           </button>
