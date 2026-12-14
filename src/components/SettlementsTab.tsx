@@ -1,7 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Trip, ParticipantSummary, SimplifiedDebt, Participant } from '../domain/types';
 import { KittySummary } from '../domain/calculator/kittyEngine';
-import { GroupKittyWidget } from './GroupKittyWidget';
 import { LiveSettlementGraph } from './LiveSettlementGraph';
 import { BalanceInspectorModal } from './modals/BalanceInspectorModal';
 import { SettlementQrModal } from './modals/SettlementQrModal';
@@ -54,11 +53,6 @@ export function SettlementsTab({
   balances,
   simplifiedDebts,
   onSettleDebt,
-  kittySummary,
-  onEnableKitty,
-  onAddKittyContribution,
-  onToggleKitty,
-  onOpenAddExpense,
   onUpdatePaymentDetails,
   onOpenGuide,
 }: SettlementsTabProps) {
@@ -134,30 +128,17 @@ export function SettlementsTab({
   const isAllSettled = simplifiedDebts.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <FeatureHintBanner tabId="settlements" onOpenGuide={onOpenGuide} />
 
-      {/* Group Kitty / Shared Fund Widget */}
-      <GroupKittyWidget
-        trip={trip}
-        kittySummary={kittySummary}
-        onEnableKitty={onEnableKitty}
-        onAddContribution={onAddKittyContribution}
-        onToggleKitty={onToggleKitty}
-        onOpenAddExpense={onOpenAddExpense}
-      />
-
-      {/* Algorithm Explainer Banner */}
-      <div className="card-theme p-6 rounded-xl border border-neutral-200 dark:border-neutral-800">
-        <div className="max-w-2xl">
-          <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight mb-2">
-            Розумне погашення боргів
-          </h2>
-          <p className="text-neutral-500 dark:text-neutral-400 text-xs sm:text-sm leading-relaxed">
-            Замість десятків заплутаних переказів між усіма друзями система обчислює чисті баланси 
-            та зводить розрахунки до <strong>мінімальної кількості прямих транзакцій</strong> (не більше ніж N - 1).
-          </p>
-        </div>
+      {/* Clean Header */}
+      <div>
+        <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+          Розрахунки
+        </h2>
+        <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">
+          Хто кому скільки винен — зведено до мінімуму переказів (Min-Cash-Flow)
+        </p>
       </div>
 
       {/* Participant Net Balances Grid */}

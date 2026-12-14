@@ -96,10 +96,10 @@ export function ExpensesTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-            Спільні витрати та аналітика
+            Витрати
           </h2>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Діаграми за категоріями, рейтинг спонсорів та реєстр чеків з мультивалютним сплітом
+            Додавайте чеки у будь-якій валюті — сума автоматично поділиться між друзями
           </p>
         </div>
 
